@@ -301,6 +301,33 @@
               "crud": "json",
               "component": "input-json",
               "label": "componentes del kit"
+            },
+            {
+              "name": "categoria",
+              "mongo": "categoria",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "categoría"
+            }
+          ]
+        },
+        {
+          "resource": "product-category",
+          "table": "product_category",
+          "name": "Categorías de producto",
+          "path": "/product-category",
+          "collection": "product-category",
+          "model_file": "components/product-category/product-category.model.ts",
+          "menu_ref": "product-category-menu-management-0",
+          "columns": [
+            {
+              "name": "mostrar_en_pos",
+              "mongo": "mostrar_en_pos",
+              "pg": "boolean",
+              "crud": "boolean",
+              "component": "input-checkbox",
+              "label": "mostrar en POS"
             }
           ]
         },
