@@ -36,6 +36,14 @@ export async function ensure_user_device_table(sql: Bun.SQL): Promise<void> {
 	);
 }
 
+export async function count_active_user_devices(sql: Bun.SQL, user_id: string): Promise<number> {
+	const rows = (await sql.unsafe(
+		`SELECT count(*)::int AS n FROM public.user_device WHERE user_id = $1 AND status = 'activo'`,
+		[user_id],
+	)) as Array<{ n: number | string }>;
+	return Number(rows[0]?.n ?? 0);
+}
+
 export async function insert_user_device(sql: Bun.SQL, row: UserDeviceInput): Promise<void> {
 	await sql.unsafe(
 		`INSERT INTO public.user_device

@@ -11,6 +11,7 @@ import {
 import { management_mode } from './management-mode.ts';
 import extra from './extra-routes.json';
 import type { BootState } from './health.ts';
+import { add_cors } from './cors.ts';
 import {
 	assert_http_access,
 	current_user,
@@ -1053,18 +1054,4 @@ export function clone_for_request_log(res: Response): Response {
 	return res.clone();
 }
 
-export function add_cors(req: Request, res: Response | null): Response | null {
-	if (!res) return null;
-	const origin = req.headers.get('origin');
-	if (!origin) return res;
-	const headers = new Headers(res.headers);
-	headers.set('access-control-allow-origin', origin);
-	headers.set('access-control-allow-credentials', 'true');
-	headers.set(
-		'access-control-allow-headers',
-		req.headers.get('access-control-request-headers') ??
-			'content-type,authorization,x-user-pin-token,x-imperium-client',
-	);
-	headers.set('access-control-allow-methods', 'GET,POST,PUT,PATCH,DELETE,HEAD,OPTIONS');
-	return new Response(res.body, { status: res.status, headers });
-}
+export { add_cors };

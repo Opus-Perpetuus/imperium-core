@@ -30,7 +30,18 @@ import {
 import { read_public_registration } from './public-registration.ts';
 import { ensure_auth_attempts_table } from './auth-attempts.ts';
 import { ensure_user_device_table } from './user-device.ts';
-import { BADGE_SESSION, authenticate_badge } from './badge.ts';
+import {
+	handle_push_login_enroll,
+	handle_push_login_link,
+	handle_push_login_nonce,
+} from './push-login-enroll.ts';
+import {
+	BADGE_RESOURCE,
+	BADGE_SESSION,
+	authenticate_badge,
+	issue_badge,
+	reset_badge_pin,
+} from './badge.ts';
 import { share_binding_of } from './share-binding.ts';
 import {
 	find_user_by_define_token,
@@ -124,6 +135,27 @@ export function ensure_session_table(sql: Bun.SQL): Promise<void> {
 			`CREATE INDEX IF NOT EXISTS imperium_sessions_user_id_idx ON public.imperium_sessions ((payload->>'_id'))`,
 		);
 		await ensure_auth_attempts_table(sql);
+		await sql.unsafe(`
+    CREATE TABLE IF NOT EXISTS public.imperium_system_flag (
+      key TEXT PRIMARY KEY,
+      enabled BOOLEAN NOT NULL,
+      minutes INTEGER,
+      ${FEATURE_MAP_TEST_COLUMN_DDL}
+    )
+  `);
+		await sql.unsafe(
+			`ALTER TABLE public.imperium_system_flag ADD COLUMN IF NOT EXISTS minutes INTEGER`,
+		);
+		await sql.unsafe(
+			`INSERT INTO public.imperium_system_flag (key, enabled)
+       VALUES ('login_badge', TRUE)
+       ON CONFLICT (key) DO NOTHING`,
+		);
+		await sql.unsafe(
+			`INSERT INTO public.imperium_system_flag (key, enabled, minutes)
+       VALUES ('badge_idle_minutes', TRUE, 15)
+       ON CONFLICT (key) DO NOTHING`,
+		);
 		await ensure_user_device_table(sql);
 	})().catch((err) => {
 		session_tables_ready = null;
@@ -204,6 +236,21 @@ export async function handle_auth(
 	}
 	if (method === 'POST' && (rest === '/badge/login' || rest === '/badge/login/')) {
 		return login_with_badge(store, sql, req);
+	}
+	if (method === 'POST' && (rest === '/badge/issue' || rest === '/badge/issue/')) {
+		return issue_badge_for_session(store, sql, req);
+	}
+	if (method === 'POST' && (rest === '/badge/pin' || rest === '/badge/pin/')) {
+		return set_own_badge_pin(store, sql, req);
+	}
+	if (method === 'POST' && (rest === '/push/enroll' || rest === '/push/enroll/')) {
+		return handle_push_login_enroll(store, sql, req);
+	}
+	if (method === 'POST' && (rest === '/push/link' || rest === '/push/link/')) {
+		return handle_push_login_link(store, sql, req);
+	}
+	if (method === 'POST' && (rest === '/push/nonce' || rest === '/push/nonce/')) {
+		return handle_push_login_nonce(store, sql, req);
 	}
 
 	if (
@@ -293,7 +340,7 @@ export async function handle_auth(
 			);
 		}
 		if (rest === '/branding' || rest === '/branding/') {
-			return branding_json(store);
+			return branding_json(store, sql);
 		}
 		return new Response('No encontrado', { status: 404 });
 	}
@@ -684,6 +731,74 @@ async function login_on_surface(
 	);
 }
 
+async function issue_badge_for_session(
+	store: ImperiumStore,
+	sql: Bun.SQL,
+	req: Request,
+): Promise<Response> {
+	const user = await gui_session_user(sql, req);
+	if (!user) {
+		return Response.json({ message: 'No estás autenticado' }, { status: 401 });
+	}
+	if (!(await read_login_badge_enabled(store, sql))) {
+		return Response.json({ message: 'El gafete está apagado' }, { status: 403 });
+	}
+	const user_id = String(user._id ?? user.id ?? '');
+	const fresh = (await store.find_id('user', user_id)) ?? user;
+	if (fresh.badge_can_issue !== true) {
+		return Response.json(
+			{ message: 'Este usuario no puede emitir gafetes' },
+			{ status: 403 },
+		);
+	}
+	try {
+		const issued = await issue_badge(store, sql, user_id, user_id);
+		return Response.json({
+			token: issued.token,
+			serie: issued.serie,
+			token_prefix: issued.token_prefix,
+		});
+	} catch (err) {
+		const message = err instanceof Error ? err.message : 'No se pudo emitir el gafete';
+		return Response.json({ message }, { status: 400 });
+	}
+}
+
+const OWN_BADGE_PIN_RE = /^\d{4}$/;
+
+async function set_own_badge_pin(
+	store: ImperiumStore,
+	sql: Bun.SQL,
+	req: Request,
+): Promise<Response> {
+	const user = await gui_session_user(sql, req);
+	if (!user) {
+		return Response.json({ message: 'No estás autenticado' }, { status: 401 });
+	}
+	const body = await read_imperium_body(req);
+	const pin = typeof body.pin === 'string' ? body.pin.trim() : '';
+	if (!OWN_BADGE_PIN_RE.test(pin)) {
+		return Response.json({ message: 'El PIN debe tener 4 dígitos' }, { status: 400 });
+	}
+	const user_id = String(user._id ?? user.id ?? '');
+	const badge = user_id
+		? await store.find_where(BADGE_RESOURCE, { user_id, estado: 'activo' })
+		: null;
+	if (!badge?._id) {
+		return Response.json({ message: 'No tienes un gafete activo' }, { status: 404 });
+	}
+	try {
+		const updated = await reset_badge_pin(store, String(badge._id), pin);
+		if (!updated) {
+			return Response.json({ message: 'No tienes un gafete activo' }, { status: 404 });
+		}
+	} catch (err) {
+		const message = err instanceof Error ? err.message : 'No se pudo guardar el PIN';
+		return Response.json({ message }, { status: 400 });
+	}
+	return Response.json({ ok: true });
+}
+
 async function login_with_badge(
 	store: ImperiumStore,
 	sql: Bun.SQL,
@@ -691,12 +806,16 @@ async function login_with_badge(
 ): Promise<Response> {
 	const auth = await authenticate_badge(store, sql, req, await read_imperium_body(req));
 	if (!auth.ok) return Response.json(auth.body, { status: auth.status });
+	const global_idle_ms = await read_badge_idle_ms(sql);
+	const idle = resolve_badge_idle_ms(auth.user, global_idle_ms);
 	const safe: ImperiumDoc = {
 		...public_user(auth.user),
 		auth_method: 'badge',
 		badge_id: String(auth.badge._id),
 		badge_serie: auth.badge.serie,
-		idle_ms: BADGE_SESSION.idle_unregistered_ms,
+		badge_entry_mode: auth.user.badge_entry_mode === 'kiosk' ? 'kiosk' : 'normal',
+		badge_idle_locked: idle.locked,
+		idle_ms: idle.idle_ms,
 		last_seen: Date.now(),
 	};
 	const session = await create_session(sql, safe, BADGE_SESSION.ttl_ms);
@@ -881,7 +1000,16 @@ async function stored_session(sql: Bun.SQL, id: string): Promise<Session | null>
 }
 
 async function enforce_idle(sql: Bun.SQL, session: Session, now: number): Promise<Session | null> {
-	const idle_ms = Number(session.user.idle_ms ?? 0);
+	if (session.user.auth_method === 'badge' && session.user.badge_idle_locked === true) {
+		const own = Number(session.user.idle_ms ?? 0);
+		if (!own) return session;
+	}
+	const idle_ms =
+		session.user.auth_method === 'badge'
+			? session.user.badge_idle_locked === true
+				? Number(session.user.idle_ms ?? 0)
+				: await read_badge_idle_ms(sql)
+			: Number(session.user.idle_ms ?? 0);
 	if (!idle_ms) return session;
 	const last_seen = Number(session.user.last_seen ?? 0);
 	if (now - last_seen > idle_ms) {
@@ -1937,7 +2065,7 @@ async function config_by_ref(store: ImperiumStore, ref: string) {
 	return store.find_where('configuration', { _ref: ref });
 }
 
-async function branding_json(store: ImperiumStore): Promise<Response> {
+async function branding_json(store: ImperiumStore, sql: Bun.SQL): Promise<Response> {
 	const docs = new Map<string, ImperiumDoc>();
 	for (const ref of BRANDING_REFS) {
 		const doc = await config_by_ref(store, ref);
@@ -1981,12 +2109,81 @@ async function branding_json(store: ImperiumStore): Promise<Response> {
 				unwrap_config(docs.get('configuration-default-theme')?.value) ??
 					'default',
 			).trim() || 'default',
+		login_badge: await read_login_badge_enabled(store, sql),
 	};
 	return Response.json({
 		data: [payload],
 		total_elementos: 1,
 		message: 'Branding cargado correctamente',
 	});
+}
+
+const BADGE_IDLE_DEFAULT_MIN = 15;
+const BADGE_IDLE_MIN_MIN = 5;
+const BADGE_IDLE_MAX_MIN = 120;
+
+export function resolve_badge_idle_ms(
+	user: { badge_idle_minutes?: unknown },
+	global_ms: number,
+): { idle_ms: number; locked: boolean } {
+	const raw = user.badge_idle_minutes;
+	if (raw === 0 || raw === '0') return { idle_ms: 0, locked: true };
+	if (raw === null || raw === undefined || raw === '') {
+		return { idle_ms: global_ms, locked: false };
+	}
+	const minutes = typeof raw === 'number' ? raw : Number(String(raw).trim());
+	if (!Number.isInteger(minutes) || minutes < BADGE_IDLE_MIN_MIN || minutes > BADGE_IDLE_MAX_MIN) {
+		return { idle_ms: global_ms, locked: false };
+	}
+	return { idle_ms: minutes * 60 * 1000, locked: true };
+}
+
+export async function read_badge_idle_ms(sql: Bun.SQL): Promise<number> {
+	try {
+		const rows = (await sql.unsafe(
+			`SELECT minutes FROM public.imperium_system_flag WHERE key = 'badge_idle_minutes'`,
+		)) as Array<{ minutes?: number | null }>;
+		const minutes = Number(rows[0]?.minutes);
+		if (
+			!Number.isInteger(minutes) ||
+			minutes < BADGE_IDLE_MIN_MIN ||
+			minutes > BADGE_IDLE_MAX_MIN
+		) {
+			return BADGE_IDLE_DEFAULT_MIN * 60 * 1000;
+		}
+		return minutes * 60 * 1000;
+	} catch {
+		return BADGE_IDLE_DEFAULT_MIN * 60 * 1000;
+	}
+}
+
+const LOGIN_BADGE_CONFIGURATION_REF = 'configuration-login-badge';
+
+function configuration_flag_enabled(value: unknown): boolean | null {
+	if (value === undefined || value === null || value === '') return null;
+	if (typeof value === 'boolean') return value;
+	if (typeof value === 'number') return value !== 0;
+	const raw = String(value).trim().toLowerCase().replace(/^"+|"+$/g, '');
+	if (raw === '') return null;
+	return !['0', 'false', 'off', 'no'].includes(raw);
+}
+
+async function read_login_badge_enabled(
+	store: ImperiumStore,
+	sql: Bun.SQL,
+): Promise<boolean> {
+	const doc = await config_by_ref(store, LOGIN_BADGE_CONFIGURATION_REF);
+	const from_row = configuration_flag_enabled(doc?.value);
+	if (from_row !== null) return from_row;
+	try {
+		const rows = (await sql.unsafe(
+			`SELECT enabled FROM public.imperium_system_flag WHERE key = 'login_badge'`,
+		)) as Array<{ enabled?: boolean }>;
+		if (!rows.length) return true;
+		return rows[0]?.enabled !== false;
+	} catch {
+		return true;
+	}
 }
 
 function unwrap_config(value: unknown): unknown {

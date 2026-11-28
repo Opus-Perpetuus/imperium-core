@@ -126,6 +126,15 @@
 		"value": true
 	},
 	{
+		"_ref": "configuration-login-badge",
+		"description": "Muestra el botón de entrar con gafete en el login y la opción de emitirlo. Apagado los oculta.",
+		"is_system": true,
+		"module_id": "NA",
+		"name": "Login con gafete (QR)",
+		"type": "switch",
+		"value": true
+	},
+	{
 		"_ref": "configuration-support-public-enabled",
 		"description": "Habilita el formulario público de tickets de soporte en la ruta /public.",
 		"is_system": true,

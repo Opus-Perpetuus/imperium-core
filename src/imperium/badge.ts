@@ -169,10 +169,12 @@ export async function authenticate_badge(
 	}
 	const gate = authenticate_for_surface('staff', user, true);
 	if (!gate.ok) return fail('superficie', user_id);
-	if (!pin) return fail('pin_requerido', user_id, { pin_required: true });
+	const now = new Date().toISOString();
+	if (!pin) {
+		return fail('pin_ausente', user_id, { pin_required: true, message: 'El PIN del gafete es obligatorio' });
+	}
 
 	const pin_hash = String(badge.pin_hash ?? '');
-	const now = new Date().toISOString();
 	if (!pin_hash) {
 		if (!PIN_RE.test(pin)) return fail('pin_formato', user_id, { pin_required: true });
 		await store.update(BADGE_RESOURCE, badge_id, {

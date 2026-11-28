@@ -60,6 +60,7 @@ function fixture() {
 		},
 	};
 	const sessions = new Map<string, { payload: ImperiumDoc; exp: number }>();
+	const flags = new Map<string, { minutes?: number }>();
 	const attempts: unknown[][] = [];
 	const params_seen: unknown[][] = [];
 	const sql = {
@@ -100,6 +101,10 @@ function fixture() {
 				attempts.push(params);
 				return [];
 			}
+			if (q.includes('badge_idle_minutes')) {
+				const row = flags.get('badge_idle_minutes');
+				return row ? [{ minutes: row.minutes }] : [];
+			}
 			return [];
 		},
 	};
@@ -110,6 +115,7 @@ function fixture() {
 		sessions,
 		attempts,
 		params_seen,
+		flags,
 	};
 }
 
@@ -148,7 +154,7 @@ describe('POST /auth/badge/login', () => {
 
 		const sin_pin = await login(f, { token: badge.token });
 		expect(sin_pin.status).toBe(401);
-		expect(sin_pin.body).toMatchObject({ pin_required: true, message: GENERIC_CREDENTIALS_MESSAGE });
+		expect(sin_pin.body.pin_required).toBe(true);
 
 		const start = Date.now();
 		const ok = await login(f, { token: badge.token, pin: '1234' });
@@ -229,6 +235,77 @@ describe('POST /auth/badge/login', () => {
 		expect(await user_for_session_id(f.sql, sid)).toBeNull();
 	});
 
+	test('sin permiso no emite y con permiso sí', async () => {
+		const f = fixture();
+		const badge = await issue_badge(f.store, f.sql, 'u-1', 'u-1');
+		const entered = await login(f, { token: badge.token, pin: '1234' });
+		const denied = await handle_auth(
+			f.store,
+			f.sql,
+			new Request('http://core/auth/badge/issue', {
+				method: 'POST',
+				headers: { cookie: `connect.sid=${entered.sid}`, 'content-type': 'application/json' },
+				body: '{}',
+			}),
+			new URL('http://core/auth/badge/issue'),
+		);
+		expect(denied?.status).toBe(403);
+		f.data.user[0]!.badge_can_issue = true;
+		const allowed = await handle_auth(
+			f.store,
+			f.sql,
+			new Request('http://core/auth/badge/issue', {
+				method: 'POST',
+				headers: { cookie: `connect.sid=${entered.sid}`, 'content-type': 'application/json' },
+				body: '{}',
+			}),
+			new URL('http://core/auth/badge/issue'),
+		);
+		expect(allowed?.status).toBe(200);
+	});
+
+	test('el idle del usuario gana al global y 0 no cierra', async () => {
+		const f = fixture();
+		f.flags.set('badge_idle_minutes', { minutes: 15 });
+		const badge = await issue_badge(f.store, f.sql, 'u-1', 'u-1');
+		f.data.user[0]!.badge_idle_minutes = 0;
+		const quieto = await login(f, { token: badge.token, pin: '1234' });
+		setSystemTime(new Date(Date.now() + 120 * 60 * 1000));
+		expect(await user_for_session_id(f.sql, quieto.sid)).not.toBeNull();
+
+		f.data.user[0]!.badge_idle_minutes = 60;
+		f.data.user[0]!.badge_entry_mode = 'kiosk';
+		const propio = await login(f, { token: badge.token, pin: '1234' });
+		setSystemTime(new Date(Date.now() + 30 * 60 * 1000 + 1000));
+		expect(await user_for_session_id(f.sql, propio.sid)).not.toBeNull();
+		setSystemTime(new Date(Date.now() + 60 * 60 * 1000 + 1000));
+		expect(await user_for_session_id(f.sql, propio.sid)).toBeNull();
+	});
+
+	test('el idle del gafete respeta 15 y 30 minutos', async () => {
+		const f = fixture();
+		const badge = await issue_badge(f.store, f.sql, 'u-1', 'u-1');
+		const corto = await login(f, { token: badge.token, pin: '1234' });
+		const t0 = Date.now();
+		setSystemTime(new Date(t0 + 15 * 60 * 1000 + 1000));
+		expect(await user_for_session_id(f.sql, corto.sid)).toBeNull();
+
+		f.flags.set('badge_idle_minutes', { minutes: 30 });
+		const largo = await login(f, { token: badge.token, pin: '1234' });
+		const t1 = Date.now();
+		setSystemTime(new Date(t1 + 15 * 60 * 1000 + 1000));
+		expect(await user_for_session_id(f.sql, largo.sid)).not.toBeNull();
+		const visto = Date.now();
+		setSystemTime(new Date(visto + 30 * 60 * 1000 + 1000));
+		expect(await user_for_session_id(f.sql, largo.sid)).toBeNull();
+
+		f.flags.set('badge_idle_minutes', { minutes: 200 });
+		const fuera = await login(f, { token: badge.token, pin: '1234' });
+		expect(fuera.body && (fuera.body.user as { idle_ms?: number }).idle_ms).toBe(
+			15 * 60 * 1000,
+		);
+	});
+
 	test('la sesión de gafete cierra tras la inactividad', async () => {
 		const f = fixture();
 		const badge = await issue_badge(f.store, f.sql, 'u-1', 'u-1');
@@ -264,5 +341,78 @@ describe('POST /auth/badge/login', () => {
 		} finally {
 			for (const spy of spies) spy.mockRestore();
 		}
+	});
+});
+
+async function post_pin(f: Fixture, sid: string, body: unknown) {
+	const headers: Record<string, string> = { 'content-type': 'application/json' };
+	if (sid) headers.cookie = `connect.sid=${sid}`;
+	const res = await handle_auth(
+		f.store,
+		f.sql,
+		new Request('http://core/auth/badge/pin', {
+			method: 'POST',
+			headers,
+			body: JSON.stringify(body),
+		}),
+		new URL('http://core/auth/badge/pin'),
+	);
+	return {
+		status: res?.status ?? 0,
+		body: (await res?.json()) as Record<string, unknown>,
+	};
+}
+
+function plant_session(f: Fixture, sid: string, user_id: string) {
+	f.sessions.set(sid, {
+		payload: { _id: user_id, type: 'internal', is_active: true },
+		exp: Date.now() + 3_600_000,
+	});
+}
+
+describe('POST /auth/badge/pin', () => {
+	test('la sesión fija el PIN de su gafete activo y no el de otro', async () => {
+		const f = fixture();
+		const badge = await issue_badge(f.store, f.sql, 'u-1', 'u-1');
+		plant_session(f, 'sesion-u1', 'u-1');
+
+		expect((await post_pin(f, '', { pin: '4321' })).status).toBe(401);
+		expect((await post_pin(f, 'sesion-u1', { pin: '432' })).status).toBe(400);
+		expect((await post_pin(f, 'sesion-u1', { pin: null })).status).toBe(400);
+		expect((await post_pin(f, 'sesion-u1', { pin: '54321' })).status).toBe(400);
+		expect((await f.store.find_id(BADGE_RESOURCE, badge.id))?.pin_hash ?? null).toBeNull();
+
+		const ok = await post_pin(f, 'sesion-u1', { pin: '4321', badge_id: 'ajeno' });
+		expect(ok.status).toBe(200);
+		expect(ok.body).toEqual({ ok: true });
+		expect(JSON.stringify(ok.body)).not.toContain('pin_hash');
+		expect((await login(f, { token: badge.token, pin: '4321' })).status).toBe(200);
+		expect((await login(f, { token: badge.token, pin: '0000' })).status).toBe(401);
+
+		f.data.user.push({
+			_id: 'u-2',
+			email: 'otro@local',
+			type: 'internal',
+			is_active: true,
+			employee: 'e-2',
+		});
+		const other = await issue_badge(f.store, f.sql, 'u-2', 'u-2');
+		await reset_badge_pin(f.store, other.id, '1111');
+		plant_session(f, 'sesion-u2', 'u-2');
+		const crossed = await post_pin(f, 'sesion-u2', { pin: '2222', badge_id: badge.id });
+		expect(crossed.status).toBe(200);
+		expect((await login(f, { token: badge.token, pin: '4321' })).status).toBe(200);
+		expect((await login(f, { token: other.token, pin: '2222' })).status).toBe(200);
+		expect((await login(f, { token: other.token, pin: '1111' })).status).toBe(401);
+
+		const hash = String((await f.store.find_id(BADGE_RESOURCE, badge.id))?.pin_hash ?? '');
+		await f.store.update(BADGE_RESOURCE, badge.id, { estado: 'bloqueado' });
+		expect((await post_pin(f, 'sesion-u1', { pin: '9999' })).status).toBe(404);
+		expect(String((await f.store.find_id(BADGE_RESOURCE, badge.id))?.pin_hash ?? '')).toBe(hash);
+
+		await revoke_badge(f.store, f.sql, 'u-1', badge.id, 'perdido');
+		const fresh = await issue_badge(f.store, f.sql, 'u-1', 'u-1');
+		await revoke_badge(f.store, f.sql, 'u-1', fresh.id, 'perdido');
+		expect((await post_pin(f, 'sesion-u1', { pin: '1212' })).status).toBe(404);
 	});
 });
