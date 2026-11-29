@@ -4833,7 +4833,9 @@ async function reclamar_surtir(ctx: Ctx) {
 		if (assigned && assigned !== employee_id) {
 			throw new Error('Este pedido ya lo está surtiendo otro empleado.');
 		}
-		await sync_pedido_status_reservation(ctx.store, pedido);
+		await sync_pedido_status_reservation(ctx.store, pedido, {
+			articulos_previos: pedido.articulos,
+		});
 		if (!assigned) {
 			const updated = await ctx.store.update('pedidos', id, {
 				assigned_employee: employee_id,
@@ -4858,7 +4860,9 @@ async function reclamar_surtir(ctx: Ctx) {
 			);
 		}
 	}
-	await sync_pedido_status_reservation(ctx.store, { ...pedido, estado: 'surtiendo' });
+	await sync_pedido_status_reservation(ctx.store, { ...pedido, estado: 'surtiendo' }, {
+		articulos_previos: pedido.articulos,
+	});
 	const updated = await ctx.store.update('pedidos', id, {
 		estado: 'surtiendo',
 		assigned_employee: employee_id,
@@ -4920,7 +4924,9 @@ async function asignar_empleado(ctx: Ctx) {
 		if (assigned && assigned !== employee_id) {
 			throw new Error('Este pedido ya lo está surtiendo otro empleado.');
 		}
-		await sync_pedido_status_reservation(ctx.store, pedido);
+		await sync_pedido_status_reservation(ctx.store, pedido, {
+			articulos_previos: pedido.articulos,
+		});
 		if (!assigned) {
 			const updated = await ctx.store.update('pedidos', id, {
 				assigned_employee: employee_id,
@@ -4941,7 +4947,9 @@ async function asignar_empleado(ctx: Ctx) {
 		throw new Error('Este pedido ya está asignado a otro empleado.');
 	}
 	await assert_state_transition_allowed(ctx.store, ctx.actor, estado, 'surtiendo');
-	await sync_pedido_status_reservation(ctx.store, { ...pedido, estado: 'surtiendo' });
+	await sync_pedido_status_reservation(ctx.store, { ...pedido, estado: 'surtiendo' }, {
+		articulos_previos: pedido.articulos,
+	});
 	const updated = await ctx.store.update('pedidos', id, {
 		estado: 'surtiendo',
 		assigned_employee: employee_id,

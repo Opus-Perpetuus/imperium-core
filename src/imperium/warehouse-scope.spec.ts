@@ -1151,6 +1151,78 @@ describe('apartado al pasar a Por surtir', () => {
 });
 
 
+describe('#383: pedido con un producto que después se desactivó', () => {
+	const NUEVO = '507f1f77bcf86cd799439015';
+	function escenario() {
+		const store = store_con([quant(ALM_RUTA, 10), { ...quant(ALM_RUTA, 20), _id: 'q-nuevo', producto: NUEVO }]);
+		store.data.products[0].existenciaApartada = 3;
+		store.data.products[0].is_active = false;
+		store.data.products.push({
+			_id: NUEVO,
+			name: 'Tubo',
+			codigo: 'TUB-1',
+			existencia: 20,
+			is_active: false,
+		});
+		const previo = {
+			_id: PEDIDO,
+			estado: 'por_surtir',
+			almacen: ALM_RUTA,
+			articulos: [{ product: PRODUCTO, cantidad: 3 }],
+		};
+		store.data.pedidos = [{ ...previo }];
+		store.data['inventory-movement'] = [
+			{
+				_id: 'mov-apart',
+				tipo_movimiento: 'apartado_logistica',
+				documento_tipo: 'pedido',
+				documento_id: PEDIDO,
+				producto: PRODUCTO,
+				cantidad: 3,
+			},
+		];
+		return { store, previo };
+	}
+
+	test('guardar el pedido con la línea inactiva existente', async () => {
+		const { store, previo } = escenario();
+		const cambios = { observaciones: 'Entregar temprano', articulos: previo.articulos };
+		const out = await prepare_pedido_update(store, cambios, ADMIN, previo);
+		await after_pedido_mutate(store, 'update', { ...previo, ...out }, previo);
+		expect(out.observaciones).toBe('Entregar temprano');
+		expect((await store.find_id('products', PRODUCTO))?.existenciaApartada).toBe(3);
+		expect(store.data['inventory-movement']).toHaveLength(1);
+	});
+
+	test('quitar la línea inactiva libera su apartado', async () => {
+		const { store, previo } = escenario();
+		const out = await prepare_pedido_update(store, { articulos: [] }, ADMIN, previo);
+		await after_pedido_mutate(store, 'update', { ...previo, ...out }, previo);
+		expect((await store.find_id('products', PRODUCTO))?.existenciaApartada).toBe(0);
+		expect(
+			store.data['inventory-movement'].filter((row) => row.tipo_movimiento === 'liberacion_logistica'),
+		).toMatchObject([{ producto: PRODUCTO, cantidad: 3 }]);
+	});
+
+	test('agregar una línea con producto inactivo se rechaza nombrando el producto', async () => {
+		const { store, previo } = escenario();
+		const articulos = [...previo.articulos, { product: NUEVO, cantidad: 1 }];
+		await expect(prepare_pedido_update(store, { articulos }, ADMIN, previo)).rejects.toThrow(
+			'No se puede agregar Tubo (TUB-1): ya no existe o está inactivo',
+		);
+	});
+
+	test('agregar un producto activo aparta solo ese y conserva la línea inactiva', async () => {
+		const { store, previo } = escenario();
+		store.data.products[1].is_active = true;
+		const articulos = [...previo.articulos, { product: NUEVO, cantidad: 2 }];
+		const out = await prepare_pedido_update(store, { articulos }, ADMIN, previo);
+		await after_pedido_mutate(store, 'update', { ...previo, ...out }, previo);
+		expect((await store.find_id('products', PRODUCTO))?.existenciaApartada).toBe(3);
+		expect((await store.find_id('products', NUEVO))?.existenciaApartada).toBe(2);
+	});
+});
+
 describe('#217: producto con lote y línea sin lote al pasar a Por surtir', () => {
 	const OTRO = '507f1f77bcf86cd799439063';
 	const con_lote = (ubicacion: string, cantidad: number, lote: string) => ({

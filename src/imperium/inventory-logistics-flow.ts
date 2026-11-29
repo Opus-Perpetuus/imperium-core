@@ -34,6 +34,13 @@ function ref_id(value: unknown): string {
 	return String(value).trim();
 }
 
+function etiqueta_producto(product: ImperiumDoc | null, product_id: string): string {
+	const name = text(product?.name);
+	const codigo = text(product?.codigo);
+	if (name && codigo) return `${name} (${codigo})`;
+	return name || codigo || product_id;
+}
+
 function is_id(value: string): boolean {
 	return /^[a-f0-9]{24}$/i.test(value);
 }
@@ -325,7 +332,7 @@ export async function sync_order_logistics_reservation(
 export async function sync_pedido_status_reservation(
 	store: ImperiumStore,
 	pedido: ImperiumDoc,
-	opts?: { deleted?: boolean; dry_run?: boolean },
+	opts?: { deleted?: boolean; dry_run?: boolean; articulos_previos?: unknown },
 ): Promise<void> {
 	const pedido_id = text(pedido._id);
 	const dry_run = opts?.dry_run === true;
@@ -350,6 +357,12 @@ export async function sync_pedido_status_reservation(
 		: new Map<string, number>();
 	const affected = [...new Set([...desired.keys(), ...current.keys()])];
 	if (!affected.length) return;
+	const existentes = new Set(
+		as_array(opts?.articulos_previos).map((raw) => {
+			const articulo = as_object(raw);
+			return ref_id(articulo.product) || text(articulo.product);
+		}),
+	);
 
 	const scope = await warehouse_scope(store, await pedido_warehouse_id(store, pedido));
 	const apartado_en_scope = scope
@@ -363,10 +376,12 @@ export async function sync_pedido_status_reservation(
 	for (const product_id of affected) {
 		const product = await store.find_id('products', product_id);
 		if (!product || product.is_active === false) {
-			if (should_hold) {
-				throw new Error('Uno de los productos del pedido ya no existe o está inactivo');
+			if (should_hold && desired.has(product_id) && !existentes.has(product_id)) {
+				throw new Error(
+					`No se puede agregar ${etiqueta_producto(product, product_id)}: ya no existe o está inactivo`,
+				);
 			}
-			continue;
+			if (!product) continue;
 		}
 		const desired_quantity = desired.get(product_id) ?? 0;
 		const current_quantity = current.get(product_id) ?? 0;

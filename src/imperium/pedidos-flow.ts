@@ -189,7 +189,10 @@ export async function prepare_pedido_update(
 		}
 		// Validar el apartado antes de guardar: si no alcanza, el pedido no
 		// cambia de etapa (antes quedaba en Por surtir sin apartar nada).
-		await sync_pedido_status_reservation(store, pedido, { dry_run: true });
+		await sync_pedido_status_reservation(store, pedido, {
+			dry_run: true,
+			articulos_previos: previous.articulos,
+		});
 	}
 	if (
 		previous &&
@@ -336,6 +339,7 @@ export async function after_pedido_mutate(
 		// disponible para descontar al pasar a surtido.
 		await sync_pedido_status_reservation(store, con_lineas, {
 			deleted: kind === 'delete',
+			articulos_previos: previous?.articulos,
 		});
 	}
 	if (
