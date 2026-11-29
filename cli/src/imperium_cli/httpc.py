@@ -7,7 +7,7 @@ import ssl
 import urllib.error
 import urllib.request
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import SplitResult, urljoin, urlsplit
 
 from .exits import CliError, RED, code_for_status
 
@@ -19,6 +19,45 @@ def join(base: str, path: str) -> str:
     origin = base.rstrip("/") + "/"
     rel = path if path.startswith("/") else "/" + path
     return urljoin(origin, rel[1:] if False else rel)
+
+
+def _clave_origen(parts: SplitResult) -> tuple[str, str, int | None, str] | None:
+    """scheme, host, puerto y userinfo. Host en minúsculas; el puerto por defecto queda explícito."""
+    scheme = (parts.scheme or "").lower()
+    try:
+        host = parts.hostname
+        port = parts.port
+    except ValueError:
+        return None
+    if not scheme or not host:
+        return None
+    if port is None:
+        port = {"https": 443, "http": 80}.get(scheme)
+    user = parts.netloc.rsplit("@", 1)[0] if "@" in parts.netloc else ""
+    return scheme, host.lower(), port, user
+
+
+def _red_ajena(path: str, base: SplitResult) -> bool:
+    """`//host` y `///host` (WHATWG) cuyo host no es el del perfil.
+
+    urljoin deja `///host/...` en el perfil; un navegador lo manda a ese host.
+    """
+    i = 0
+    while i < len(path) and path[i] == "/":
+        i += 1
+    if i < 2:
+        return False
+    authority = path[i:].split("/", 1)[0]
+    if not authority:
+        return True
+    try:
+        host = urlsplit(f"//{authority}").hostname
+        base_host = base.hostname
+    except ValueError:
+        return True
+    if not host:
+        return True
+    return host.lower() != (base_host or "").lower()
 
 
 def request(
@@ -34,6 +73,11 @@ def request(
     extra_headers: dict[str, str] | None = None,
 ) -> tuple[int, dict[str, str], bytes]:
     url = join(base, path)
+    if token or cookie:
+        destino, propio = urlsplit(url), urlsplit(base)
+        mismo = _clave_origen(destino) == _clave_origen(propio)
+        if not mismo or not destino.netloc or _red_ajena(path, propio):
+            raise CliError("La ruta apunta a otro origen: no se manda la sesión")
     data = None
     headers = {
         "accept": accept,
