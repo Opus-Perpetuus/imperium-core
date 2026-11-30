@@ -1,6 +1,6 @@
 {
   "name": "imperium-core",
-  "version": "13.145.2",
+  "version": "13.146.0",
   "private": true,
   "type": "module",
   "scripts": {
