@@ -419,6 +419,53 @@ export function plan_hidden_empty_folders(
 	return candidates.filter((row) => off.has(row_id(row)));
 }
 
+export function plan_menu_repairs(
+	sub: Pick<SubjectInfo, 'menu_ref' | 'modules' | 'menus'>,
+	existing: MenuRow[],
+): Array<{ row: MenuRow; patch: { parent_id?: string; path?: string } }> {
+	const root_ref = String(sub.menu_ref ?? '').trim();
+	const declared = new Map<string, { path?: string; parent_ref: string }>();
+	for (const mod of sub.modules ?? []) {
+		declared.set(String(mod.menu_ref ?? '').trim(), { path: mod.path, parent_ref: root_ref });
+	}
+	for (const menu of sub.menus ?? []) {
+		const ref = String(menu.menu_ref ?? '').trim();
+		declared.set(ref, {
+			path: menu.path ?? declared.get(ref)?.path,
+			parent_ref: String(menu.parent_ref ?? root_ref).trim(),
+		});
+	}
+	const counts = ref_counts(existing);
+	const by_ref = new Map<string, MenuRow>();
+	for (const row of existing) {
+		const ref = String(row._ref ?? '');
+		if ((counts.get(ref) ?? 0) === 1) by_ref.set(ref, row);
+	}
+	const by_id = new Map(existing.map((row) => [row_id(row), row]));
+	const is_under = (row: MenuRow, ancestor: string): boolean => {
+		const seen = new Set<string>();
+		let pid = String(row.parent_id ?? '');
+		while (pid && !seen.has(pid)) {
+			if (pid === ancestor) return true;
+			seen.add(pid);
+			pid = String(by_id.get(pid)?.parent_id ?? '');
+		}
+		return false;
+	};
+	const out: Array<{ row: MenuRow; patch: { parent_id?: string; path?: string } }> = [];
+	for (const [ref, item] of declared) {
+		const row = ref && ref !== root_ref ? by_ref.get(ref) : undefined;
+		if (!row) continue;
+		const patch: { parent_id?: string; path?: string } = {};
+		const parent_id = row_id(by_ref.get(item.parent_ref));
+		if (parent_id && !is_under(row, parent_id)) patch.parent_id = parent_id;
+		const path = norm_path(item.path);
+		if (path && norm_path(row.path) !== path) patch.path = path;
+		if (patch.parent_id || patch.path) out.push({ row, patch });
+	}
+	return out;
+}
+
 function row_id(row: MenuRow | ImperiumDoc | null | undefined): string {
 	return String(row?._id ?? row?.id ?? '').trim();
 }
@@ -446,10 +493,18 @@ export async function ensure_installed_subject_menus(
 	store: ImperiumStore,
 	installed: SubjectInfo[],
 	sql?: RegistrySql | null,
-): Promise<{ menus: string[]; rights: string[]; retired?: string[]; repathed?: string[] }> {
+	opts: { repair?: boolean } = {},
+): Promise<{
+	menus: string[];
+	rights: string[];
+	retired?: string[];
+	repathed?: string[];
+	repaired?: string[];
+}> {
 	const created_menus: string[] = [];
 	const retired: string[] = [];
 	const repathed: string[] = [];
+	const repaired: string[] = [];
 	const created_rights: string[] = [];
 	if (!installed.length) return { menus: created_menus, rights: created_rights };
 
@@ -531,6 +586,14 @@ export async function ensure_installed_subject_menus(
 			row.is_active = false;
 			retired.push(String(row._ref ?? id));
 		}
+		if (!opts.repair) continue;
+		for (const { row, patch } of plan_menu_repairs(sub, menus)) {
+			const id = row_id(row);
+			if (!id) continue;
+			await store.update('menu-management', id, patch);
+			Object.assign(row, patch);
+			repaired.push(String(row._ref ?? id));
+		}
 	}
 
 	if (store.has('access-rights')) {
@@ -546,5 +609,5 @@ export async function ensure_installed_subject_menus(
 		}
 	}
 
-	return { menus: created_menus, rights: created_rights, retired, repathed };
+	return { menus: created_menus, rights: created_rights, retired, repathed, repaired };
 }

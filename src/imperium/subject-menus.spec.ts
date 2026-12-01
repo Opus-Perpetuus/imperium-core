@@ -932,3 +932,153 @@ describe('reshape_subject_menus: path compartido con app sin instalar', () => {
 		expect(out.some((m) => m.path === '/pedidos' && m.parent_id === 'root')).toBe(true);
 	});
 });
+
+describe('reshape_subject_menus: /pedidos en Almacén, Logística y Ventas (ticket 405)', () => {
+	const store = new ImperiumStore(
+		null as unknown as Bun.SQL,
+		load_catalog_path(),
+	);
+	const installed = ['almacen', 'logistica', 'ventas'];
+	const disabled = new Set(
+		store.subjects.map((sub) => sub.slug).filter((slug) => !installed.includes(slug)),
+	);
+	const seeded_rows = () =>
+		store.subjects
+			.filter((sub) => installed.includes(sub.slug))
+			.flatMap((sub) => plan_subject_menus(sub, []))
+			.map((plan) => ({
+				_id: `id-${plan._ref}`,
+				_ref: plan._ref,
+				name: plan.name,
+				path: plan.path,
+				parent_id: plan.parent_ref ? `id-${plan.parent_ref}` : null,
+				order: plan.order,
+				model: plan.model,
+				is_active: true,
+			}));
+	const trail = (menus: Array<Record<string, unknown>>, ref: string) => {
+		const by_id = new Map(menus.map((m) => [String(m._id), m]));
+		let cursor = menus.find((m) => m._ref === ref);
+		const names: string[] = [];
+		while (cursor) {
+			names.unshift(String(cursor.name));
+			cursor = cursor.parent_id ? by_id.get(String(cursor.parent_id)) : undefined;
+		}
+		return names.join(' > ');
+	};
+
+	test('admin con filas sembradas: cada app conserva su menú de /pedidos', () => {
+		const out = reshape_subject_menus(store, seeded_rows(), disabled, true);
+		expect(trail(out, 'logistics-pedidos-empaque-menu-0')).toBe('Logística > Pedidos por empacar');
+		expect(trail(out, 'pedidos-ventas-menu-0')).toBe('Ventas > Pedidos');
+		expect(trail(out, 'Pedido-menu-management-0')).toBe('Almacén > Pedidos (almacén)');
+	});
+
+	test('admin sin filas: el árbol en memoria también trae Pedidos por empacar', () => {
+		const out = reshape_subject_menus(store, [], disabled, true);
+		expect(trail(out, 'logistics-pedidos-empaque-menu-0')).toBe('Logística > Pedidos por empacar');
+		expect(trail(out, 'pedidos-ventas-menu-0')).toBe('Ventas > Pedidos');
+	});
+
+	test('usuario con los menús de Logística: Pedidos por empacar cuelga de Logística, no de Ventas', () => {
+		const rows = seeded_rows();
+		const logistica = rows.filter(
+			(row) => row._ref === 'logistics_menu_root' || row.parent_id === 'id-logistics_menu_root',
+		);
+		const access = {
+			has_user_groups: true,
+			menu_ids: logistica.map((row) => row._id),
+			models: [],
+		};
+		const filtered = filter_menus_for_access(rows, access);
+		const out = keep_reshaped_menus_for_access(
+			filtered,
+			reshape_subject_menus(store, filtered, disabled, false),
+		);
+		expect(trail(out, 'logistics-pedidos-empaque-menu-0')).toBe('Logística > Pedidos por empacar');
+		expect(out.some((m) => m.name === 'Ventas')).toBe(false);
+	});
+
+	// Árbol de admin con el código previo a este arreglo (93a41c7fa).
+	const before_empty = [
+		'Almacén /almacen',
+		'Almacén > Categorías de producto /product-category',
+		'Almacén > Conteo físico /inventory-physical-count',
+		'Almacén > Entradas de costo /inventory-cost-entry',
+		'Almacén > Existencias por ubicación /inventory-stock-quant',
+		'Almacén > Lotes y series /inventory-lot',
+		'Almacén > Movimientos de inventario /inventory-movement',
+		'Almacén > Por surtir /pedidos/surtir',
+		'Almacén > Productos /products',
+		'Almacén > Recepciones /inventory-reception',
+		'Almacén > Surtido',
+		'Almacén > Surtido > Por surtir /pedidos/surtir',
+		'Almacén > Traslados /inventory-movement/traslado',
+		'Almacén > Ubicaciones internas /inventory-internal-location',
+		'Almacén > Unidades de medida /unit-of-measure',
+		'Logística /logistica',
+		'Logística > Bultos /delivery-package',
+		'Logística > Cola chofer (carga/entrega) /entregas',
+		'Logística > Devoluciones /delivery-return',
+		'Logística > Manifiesto de carga /delivery-package/manifiesto',
+		'Logística > Mapa de rutas /delivery-route/mapa',
+		'Logística > Reparto (chofer) /reparto',
+		'Logística > Rutas de entrega /delivery-route',
+		'Rastreador/Catálogo de tablas SQL /postgres-table-tracker',
+		'Ventas /ventas',
+		'Ventas > Contacto /contacto',
+		'Ventas > Envíos a comercial /comercial-envio',
+		'Ventas > Facturas de proveedor /supplier-invoice',
+		'Ventas > Lista de precios /lista-de-precios',
+		'Ventas > Pagos a proveedor /supplier-payment',
+		'Ventas > Pedidos /pedidos',
+		'Ventas > Productos /sku',
+		'Ventas > Solicitudes de compra /purchase-request',
+		'Ventas > Solicitudes de facturación /invoice-request',
+		'Ventas > Órdenes de compra /purchase-order',
+	];
+	const before_seeded = before_empty.map((line) =>
+		line === 'Ventas > Pedidos /pedidos' ? 'Ventas > Pedidos (almacén) /pedidos' : line,
+	);
+	const tree = (menus: Array<Record<string, unknown>>) => {
+		const by_id = new Map(menus.map((m) => [String(m._id), m]));
+		return menus
+			.map((m) => {
+				const names: string[] = [];
+				let cursor: Record<string, unknown> | undefined = m;
+				while (cursor) {
+					names.unshift(String(cursor.name));
+					cursor = cursor.parent_id ? by_id.get(String(cursor.parent_id)) : undefined;
+				}
+				return `${names.join(' > ')} ${m.path ?? ''}`.trimEnd();
+			})
+			.sort();
+	};
+	const tree_diff = (before: string[], after: string[]) => [
+		...before.filter((line) => !after.includes(line)).map((line) => `- ${line}`),
+		...after.filter((line) => !before.includes(line)).map((line) => `+ ${line}`),
+	];
+
+	test('árbol completo antes/después: solo cambian los menús de /pedidos; Ventas tiene un solo «Productos»', () => {
+		const seeded = tree(reshape_subject_menus(store, seeded_rows(), disabled, true));
+		const empty = tree(reshape_subject_menus(store, [], disabled, true));
+		const seeded_diff = tree_diff(before_seeded, seeded);
+		const empty_diff = tree_diff(before_empty, empty);
+		console.log(['admin con filas sembradas:', ...seeded_diff, 'admin sin filas:', ...empty_diff].join('\n'));
+		expect(seeded_diff).toEqual([
+			'- Ventas > Pedidos (almacén) /pedidos',
+			'+ Almacén > Pedidos (almacén) /pedidos',
+			'+ Logística > Pedidos por empacar /pedidos',
+			'+ Ventas > Pedidos /pedidos',
+		]);
+		expect(empty_diff).toEqual([
+			'+ Almacén > Pedidos (almacén) /pedidos',
+			'+ Logística > Pedidos por empacar /pedidos',
+		]);
+		for (const lines of [seeded, empty]) {
+			expect(lines.filter((line) => line.startsWith('Ventas > Productos '))).toEqual([
+				'Ventas > Productos /sku',
+			]);
+		}
+	});
+});

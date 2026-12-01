@@ -765,9 +765,8 @@ export function catalog_row(
 			sub.technical_id,
 			is_ready,
 		),
-		// Un recurso compartido (`/pedidos`, `/products`) se atribuye a su dueña,
-		// igual que en el menú (`reshape_subject_menus`): si no, el front casaba
-		// el recurso con la primera app que lo declarara.
+		// Un recurso compartido (`/pedidos`, `/products`) se atribuye a su dueña:
+		// si no, el front casaba el recurso con la primera app que lo declarara.
 		modules: sub.modules
 			.filter(
 				(m) =>

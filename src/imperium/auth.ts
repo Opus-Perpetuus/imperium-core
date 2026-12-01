@@ -1888,6 +1888,26 @@ export function reshape_subject_menus(
 	const by_ref = new Map(menus.map((m) => [String(m._ref ?? ''), m]));
 	const root_ids = new Set<string>();
 	const norm = (p: unknown) => String(p ?? '').replace(/\/+$/, '');
+	const twin_owner = (sub: SubjectInfo, mod: SubjectInfo['modules'][number]) => {
+		const prefer = PREFER_OWNER[mod.resource];
+		if (!prefer || prefer === sub.slug) return '';
+		const owner = store.subjects.find((s) => s.slug === prefer);
+		const twin = owner?.modules.some(
+			(m) => norm(m.path) === norm(mod.path) && m.name === mod.name,
+		);
+		return twin ? prefer : '';
+	};
+	const ref_owner = new Map<string, string>();
+	for (const sub of store.subjects) {
+		if (sub.menu_ref) ref_owner.set(sub.menu_ref, sub.slug);
+		for (const mod of sub.modules) {
+			if (mod.menu_ref)
+				ref_owner.set(mod.menu_ref, twin_owner(sub, mod) || sub.slug);
+		}
+		for (const menu of sub.menus ?? []) {
+			if (menu.menu_ref) ref_owner.set(menu.menu_ref, sub.slug);
+		}
+	}
 
 	store.subjects.forEach((sub, i) => {
 		if (disabled_subjects.has(sub.slug)) return;
@@ -1928,16 +1948,18 @@ export function reshape_subject_menus(
 
 		for (const mod of sub.modules) {
 			if (should_hide_tracker_menu(mod, has_full_access)) continue;
-			const prefer = PREFER_OWNER[mod.resource];
-			if (prefer && prefer !== sub.slug) continue;
+			if (twin_owner(sub, mod)) continue;
 			let found = false;
 			for (const m of menus) {
 				if (String(m._id) === String(root._id)) continue;
 				const by_ref_hit =
 					!!mod.menu_ref && String(m._ref ?? '') === mod.menu_ref;
+				const owner = ref_owner.get(String(m._ref ?? ''));
 				const hit =
 					by_ref_hit ||
-					(!!mod.path && norm(m.path) === norm(mod.path));
+					(!!mod.path &&
+						norm(m.path) === norm(mod.path) &&
+						(!owner || owner === sub.slug));
 				if (!hit) continue;
 				if (!menu_is_under_root(m, String(root._id), by_id)) {
 					m.parent_id = root._id;

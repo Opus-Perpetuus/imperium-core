@@ -863,7 +863,8 @@ export async function run_default_seed_steps(steps: DefaultSeedStep[]) {
  * apps instaladas y las guías del manual interactivo —los mismos sembradores
  * idempotentes del arranque—, no los
  * `module.data` del árbol Express. Lo único que sí pisa es el superadministrador
- * (correo, contraseña e imagen), y por eso solo lo corre él.
+ * (correo, contraseña e imagen) y la carpeta o ruta de los menús de app; por
+ * eso solo lo corre él.
  */
 export async function seed_default_data(ctx: ModuleCtx) {
 	const { is_seed_admin } = await import('./group-access.ts');
@@ -896,6 +897,7 @@ export async function seed_default_data(ctx: ModuleCtx) {
 					ctx.store,
 					ctx.store.subjects.filter((sub) => !disabled.has(sub.slug)),
 					ctx.sql,
+					{ repair: true },
 				);
 				return created.menus.length + created.rights.length;
 			},

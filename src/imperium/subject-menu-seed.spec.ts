@@ -9,7 +9,7 @@ import {
 	ensure_installed_subject_menus,
 	existing_menu_twins,
 } from './subject-menu-seed.ts';
-import type { ImperiumStore, SubjectInfo } from './store.ts';
+import { ImperiumStore, load_catalog_path, type SubjectInfo } from './store.ts';
 
 const ce = {
 	slug: 'control-emergencias',
@@ -339,5 +339,86 @@ describe('rutas renombradas y carpetas vacías marcadas por el catálogo (G85 ta
 		expect(plan_hidden_empty_folders(herr, off).map((r) => r._id).sort()).toEqual(['men', 'rep']);
 		const with_path = tree.map((r) => (r._id === 'rut' ? { ...r, path: '/ruta' } : r));
 		expect(plan_hidden_empty_folders(herr, with_path).map((r) => r._id).sort()).toEqual(['men', 'rep']);
+	});
+});
+
+describe('«Sembrar opciones» repara los menús de app por _ref (ticket 405)', () => {
+	type Row = Record<string, unknown>;
+	const catalog = new ImperiumStore(null as unknown as Bun.SQL, load_catalog_path());
+	const apps = catalog.subjects.filter((sub) => ['logistica', 'ventas'].includes(sub.slug));
+	function fake_store(rows: Row[]) {
+		const inserts: Row[] = [];
+		const updates: Array<{ id: string; patch: Row }> = [];
+		let n = 0;
+		const store = {
+			has: (resource: string) => resource === 'menu-management',
+			async *scan(resource: string) {
+				if (resource === 'menu-management') yield rows.map((row) => ({ ...row }));
+			},
+			async insert(_resource: string, doc: Row) {
+				const row = { ...doc, _id: `new-${++n}` };
+				rows.push(row);
+				inserts.push(row);
+				return row;
+			},
+			async update(_resource: string, id: string, patch: Row) {
+				updates.push({ id, patch });
+				const row = rows.find((r) => r._id === id);
+				if (row) Object.assign(row, patch);
+				return row;
+			},
+		} as unknown as ImperiumStore;
+		return { store, inserts, updates };
+	}
+	const base_rows = (): Row[] => [
+		{ _id: 'log', _ref: 'logistics_menu_root', name: 'Logística', path: '/logistica', parent_id: null, is_active: true },
+		{ _id: 'ven', _ref: 'pedidos_menu_root', name: 'Ventas', path: '/ventas', parent_id: null, is_active: true },
+		{ _id: 'ped', _ref: 'pedidos-ventas-menu-0', name: 'Pedidos', path: '/pedidos', parent_id: 'ven', is_active: true },
+	];
+
+	test('crea Pedidos por empacar bajo Logística si falta, una sola vez', async () => {
+		const rows = base_rows();
+		const first = fake_store(rows);
+		await ensure_installed_subject_menus(first.store, apps, null, { repair: true });
+		const empaque = rows.filter((row) => row._ref === 'logistics-pedidos-empaque-menu-0');
+		expect(empaque).toHaveLength(1);
+		expect(empaque[0]).toMatchObject({ parent_id: 'log', path: '/pedidos', name: 'Pedidos por empacar' });
+		expect(rows.find((row) => row._id === 'ped')).toMatchObject({ parent_id: 'ven', path: '/pedidos' });
+		const second = fake_store(rows);
+		await ensure_installed_subject_menus(second.store, apps, null, { repair: true });
+		expect(second.inserts).toEqual([]);
+		expect(second.updates).toEqual([]);
+	});
+
+	test('regresa a Logística la fila con carpeta o ruta equivocada, sin duplicarla', async () => {
+		const rows = [
+			...base_rows(),
+			{ _id: 'emp', _ref: 'logistics-pedidos-empaque-menu-0', name: 'Pedidos por empacar', path: '/pedidos-viejo', parent_id: 'ven', is_active: true },
+		];
+		const run = fake_store(rows);
+		const out = await ensure_installed_subject_menus(run.store, apps, null, { repair: true });
+		expect(out.repaired).toEqual(['logistics-pedidos-empaque-menu-0']);
+		expect(run.updates).toEqual([{ id: 'emp', patch: { parent_id: 'log', path: '/pedidos' } }]);
+		expect(run.inserts.map((row) => row._ref)).not.toContain('logistics-pedidos-empaque-menu-0');
+		expect(rows.filter((row) => row._ref === 'logistics-pedidos-empaque-menu-0')).toHaveLength(1);
+	});
+
+	test('el arranque no mueve filas; una subcarpeta dentro de la app no es error', async () => {
+		const mal = [
+			...base_rows(),
+			{ _id: 'emp', _ref: 'logistics-pedidos-empaque-menu-0', path: '/pedidos', parent_id: 'ven', is_active: true },
+		];
+		const boot = fake_store(mal);
+		await ensure_installed_subject_menus(boot.store, apps);
+		expect(boot.updates).toEqual([]);
+
+		const en_carpeta = [
+			...base_rows(),
+			{ _id: 'dir', _ref: '', name: 'Empaque', path: '', parent_id: 'log', is_active: true },
+			{ _id: 'emp', _ref: 'logistics-pedidos-empaque-menu-0', path: '/pedidos', parent_id: 'dir', is_active: true },
+		];
+		const run = fake_store(en_carpeta);
+		await ensure_installed_subject_menus(run.store, apps, null, { repair: true });
+		expect(run.updates).toEqual([]);
 	});
 });
