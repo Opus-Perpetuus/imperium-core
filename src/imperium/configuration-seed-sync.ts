@@ -16,6 +16,7 @@ import type { ImperiumStore, SubjectInfo } from './store.ts';
 import { plan_escritorio_menu } from './escritorio-menu-seed.ts';
 import { plan_portal_menus } from './portal-menu-seed.ts';
 import { plan_reuniones_menu } from './reuniones-menu-seed.ts';
+import { ensure_almacen_pedidos_access } from './almacen-pedidos-acceso-seed.ts';
 import { ensure_devoluciones_access } from './devoluciones-acceso-seed.ts';
 import { ensure_almacen_traslado_access } from './inventario-traslado-acceso-seed.ts';
 import { ensure_installed_subject_menus } from './subject-menu-seed.ts';
@@ -164,6 +165,13 @@ export async function apply_missing_configuration_seeds(
 	} catch (err) {
 		console.warn(
 			`No se pudieron sembrar los permisos de traslados de Almacén: ${err instanceof Error ? err.message : String(err)}`,
+		);
+	}
+	try {
+		await ensure_almacen_pedidos_access(store);
+	} catch (err) {
+		console.warn(
+			`No se pudieron sembrar los permisos de pedidos de Almacén: ${err instanceof Error ? err.message : String(err)}`,
 		);
 	}
 	await ensure_installed_subject_menus(

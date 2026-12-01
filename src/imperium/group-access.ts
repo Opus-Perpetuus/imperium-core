@@ -17,6 +17,8 @@ const TRANSITION_GROUPS: Record<string, string[]> = {
 	'confirmado->por_surtir': [GROUP_REF_VENTAS],
 	'por_surtir->surtiendo': [GROUP_REF_ALMACEN, GROUP_REF_SURTIDORES],
 	'surtiendo->surtido': [GROUP_REF_ALMACEN, GROUP_REF_SURTIDORES],
+	'por_surtir->surtido': [GROUP_REF_ALMACEN, GROUP_REF_SURTIDORES],
+	'surtido->enviado': [GROUP_REF_ALMACEN, GROUP_REF_LOGISTICA],
 };
 
 export function is_seed_admin(actor: ImperiumDoc | null): boolean {
