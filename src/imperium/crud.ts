@@ -645,6 +645,7 @@ export async function handle_crud(
 		const b = await body();
 		const items = Array.isArray(b) ? b : Array.isArray(b.rows) ? b.rows : [];
 		const match = String(url.searchParams.get('batch_match_field') ?? '').trim();
+		const lista_id = String(url.searchParams.get('lista_id') ?? '').trim();
 		return json(
 			resource,
 			await run_batch_import({
@@ -652,6 +653,7 @@ export async function handle_crud(
 				resource,
 				rows: items,
 				match_field: match || null,
+				lista_id: lista_id || null,
 				dry_run,
 				persist_create: async (doc) =>
 					store.insert(

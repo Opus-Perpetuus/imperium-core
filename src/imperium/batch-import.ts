@@ -2,7 +2,7 @@
  * Importación masiva: mismo envelope y resolución de `*_name*` que el
  * `$Service.batch` original.
  */
-import { as_object, type ImperiumDoc } from './envelope.ts';
+import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
 import type { ImperiumStore } from './store.ts';
 
 const AUTOMATIC_MATCH = new Set(['_id', 'name', 'description']);
@@ -25,7 +25,11 @@ export async function run_batch_import(params: {
 	persist_update: (id: string, doc: ImperiumDoc) => Promise<ImperiumDoc | null>;
 	/** Simulación (#458): misma preparación y coincidencia, sin persistir. */
 	dry_run?: boolean;
+	lista_id?: string | null;
 }): Promise<Record<string, unknown>> {
+	if (params.resource === 'lista-de-precios') {
+		return run_price_list_flat_import(params);
+	}
 	const requested = text(params.match_field);
 	if (requested && !AUTOMATIC_MATCH.has(requested) && !allowed_match_field(params.store, params.resource, requested)) {
 		throw new Error(
@@ -399,4 +403,206 @@ function looks_like_id(value: unknown) {
 
 function text(value: unknown) {
 	return String(value ?? '').trim();
+}
+
+async function run_price_list_flat_import(params: {
+	store: ImperiumStore;
+	rows: unknown[];
+	dry_run?: boolean;
+	lista_id?: string | null;
+	persist_update: (id: string, doc: ImperiumDoc) => Promise<ImperiumDoc | null>;
+}): Promise<Record<string, unknown>> {
+	const lista_id = text(params.lista_id);
+	if (!lista_id) throw new Error('Elige una lista de precios.');
+	const lista = await params.store.find_id('lista-de-precios', lista_id);
+	if (!lista?._id) throw new Error('No se encontró la lista de precios.');
+
+	const lines = clone_price_lines(price_list_source(lista));
+	const index_by_product = new Map<string, number[]>();
+	lines.forEach((line, index) => {
+		const id = text(line.product);
+		if (!id) return;
+		const hits = index_by_product.get(id) ?? [];
+		hits.push(index);
+		index_by_product.set(id, hits);
+	});
+
+	const prepared = params.rows.map((row, index) => prepare_price_row(row, index + 1));
+	const last_of_code = new Map<string, number>();
+	prepared.forEach((row, index) => {
+		if (row.code) last_of_code.set(row.code, index);
+	});
+	prepared.forEach((row, index) => {
+		if (!row.code || row.reason) return;
+		if (last_of_code.get(row.code) !== index) row.reason = 'código repetido';
+	});
+
+	const product_by_code = new Map<string, { id: string } | { reason: string }>();
+	const success: Array<Record<string, unknown>> = [];
+	const errors: Array<Record<string, unknown>> = [];
+	for (const row of prepared) {
+		if (row.reason || row.price === null) {
+			errors.push({ row: row.row, data: row.raw, errors: [row.reason ?? 'precio vacío'] });
+			continue;
+		}
+		let product = product_by_code.get(row.code);
+		if (!product) {
+			product = await lookup_product_by_code(params.store, row.code);
+			product_by_code.set(row.code, product);
+		}
+		if ('reason' in product) {
+			errors.push({ row: row.row, data: row.raw, errors: [product.reason] });
+			continue;
+		}
+		const hits = index_by_product.get(product.id) ?? [];
+		if (!hits.length) {
+			lines.push({ product: product.id, precio: row.price });
+			index_by_product.set(product.id, [lines.length - 1]);
+			success.push({ row: row.row, _id: lista_id, operation: 'create' });
+			continue;
+		}
+		if (hits.every((index) => prices_equal(lines[index]?.precio, row.price as number))) {
+			success.push({ row: row.row, _id: lista_id, operation: 'unchanged' });
+			continue;
+		}
+		for (const index of hits) {
+			const line = lines[index];
+			if (line) line.precio = row.price;
+		}
+		success.push({ row: row.row, _id: lista_id, operation: 'update' });
+	}
+
+	const created = success.filter((row) => row.operation === 'create').length;
+	const unchanged = success.filter((row) => row.operation === 'unchanged').length;
+	const updated = success.length - created - unchanged;
+	if (!params.dry_run && (created > 0 || updated > 0)) {
+		const saved = await params.persist_update(lista_id, { product: lines });
+		if (!saved?._id) throw new Error('No se pudo guardar la lista de precios.');
+	}
+
+	const summary = {
+		total_rows: params.rows.length,
+		successful: created + updated,
+		failed: errors.length,
+		warnings: 0,
+		created,
+		updated,
+		skipped: errors.length,
+		unchanged,
+	};
+	const counts = `${cuenta(updated, 'actualiza', 'actualizan')}, ${cuenta(created, 'agrega', 'agregan')}, ${cuenta(errors.length, 'omite', 'omiten')}, ${cuenta(unchanged, 'sin cambio', 'sin cambio')}`;
+	return {
+		data: [],
+		total_elementos: 0,
+		price_list: true,
+		...(params.dry_run ? { dry_run: true } : {}),
+		message: params.dry_run ? `Simulación: ${counts}` : `Importación completada: ${counts}`,
+		summary,
+		success,
+		errors,
+		warnings: [],
+	};
+}
+
+function cuenta(n: number, uno: string, varios: string) {
+	return `${n} ${n === 1 ? uno : varios}`;
+}
+
+function price_list_source(lista: ImperiumDoc): unknown {
+	const primary = as_array(lista.product);
+	if (primary.length) return lista.product;
+	return lista.productos;
+}
+
+function clone_price_lines(raw: unknown): Array<Record<string, unknown>> {
+	return as_array(raw).map((item) => {
+		const obj = as_object(item);
+		const id = product_id_of(obj.product);
+		if (!id) return { ...obj };
+		return { ...obj, product: id };
+	});
+}
+
+function product_id_of(product: unknown): string {
+	if (product && typeof product === 'object') {
+		return text((product as { _id?: unknown })._id);
+	}
+	return text(product);
+}
+
+function prepare_price_row(row: unknown, row_number: number): {
+	row: number;
+	raw: Record<string, unknown>;
+	code: string;
+	price: number | null;
+	reason: string | null;
+} {
+	const raw = as_object(row);
+	const code_value = named_cell(raw, 'codigo');
+	const normalized = normalize_code_value(code_value);
+	const code = normalized === null || normalized === undefined ? '' : text(normalized);
+	if (!code) {
+		return { row: row_number, raw, code: '', price: null, reason: 'código vacío' };
+	}
+	const parsed = parse_precio(named_cell(raw, 'precio'));
+	if (!parsed.ok) {
+		return { row: row_number, raw, code, price: null, reason: parsed.reason };
+	}
+	return { row: row_number, raw, code, price: parsed.n, reason: null };
+}
+
+function parse_precio(value: unknown): { ok: true; n: number } | { ok: false; reason: string } {
+	if (value === null || value === undefined) return { ok: false, reason: 'precio vacío' };
+	if (typeof value === 'number') {
+		if (!Number.isFinite(value)) return { ok: false, reason: 'precio no numérico' };
+		return classify_precio(value);
+	}
+	const raw = text(value);
+	if (!raw) return { ok: false, reason: 'precio vacío' };
+	let numeric = raw;
+	if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(numeric)) numeric = numeric.replace(/,/g, '');
+	if (!/^-?\d+(\.\d+)?$/.test(numeric)) return { ok: false, reason: 'precio no numérico' };
+	return classify_precio(Number(numeric));
+}
+
+function classify_precio(n: number): { ok: true; n: number } | { ok: false; reason: string } {
+	if (n === 0) return { ok: false, reason: 'precio 0' };
+	if (n < 0) return { ok: false, reason: 'precio negativo' };
+	return { ok: true, n };
+}
+
+function prices_equal(current: unknown, next: number) {
+	const n = typeof current === 'number' ? current : Number(text(current));
+	return Number.isFinite(n) && Math.abs(n - next) < 1e-6;
+}
+
+async function lookup_product_by_code(
+	store: ImperiumStore,
+	code: string,
+): Promise<{ id: string } | { reason: string }> {
+	const active = await store.find_many('products', {
+		where: { codigo: code },
+		include_inactive: false,
+		take: 2,
+		populate: false,
+	});
+	if (active.rows.length > 1) return { reason: 'varios productos activos con el mismo código' };
+	const active_id = active.rows[0]?._id ? String(active.rows[0]._id) : '';
+	if (active_id) return { id: active_id };
+	const inactive = await store.find_many('products', {
+		where: { codigo: code },
+		include_inactive: true,
+		take: 1,
+		populate: false,
+	});
+	if (inactive.rows.length) return { reason: 'producto inactivo' };
+	return { reason: 'código inexistente' };
+}
+
+function named_cell(raw: Record<string, unknown>, wanted: string): unknown {
+	for (const [key, value] of Object.entries(raw)) {
+		const normalized = key.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+		if (normalized === wanted) return value;
+	}
+	return undefined;
 }
