@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
+import { build_report_qr_payload, qr_payload_to_data_url } from "./report-qr.ts";
 import { interpolate_report_template } from "./reports-flow.ts";
 
 // #273: las observaciones del pedido salen una vez, aparte; cada partida
@@ -71,6 +72,38 @@ describe("formatos de pedido: observaciones y número de partida (#273)", () => 
         const html = await render(plantilla, PEDIDO);
         expect(html).toMatch(/<th[^>]*>No\.<\/th>/);
         expect(celdas(html, "report-partida")).toEqual(["1", "2", "3"]);
+      },
+    );
+
+    test.skipIf(!hay_seed)(
+      `${nombre}: el QR de la cabecera es el del pedido que lee el almacén`,
+      async () => {
+        const qr = plantilla.indexOf("{{qr}}");
+        expect(qr).toBeGreaterThan(-1);
+        expect(qr).toBeLessThan(plantilla.indexOf("{{#each articulos}}"));
+        expect(plantilla).toContain('class="report-pedido-qr"');
+
+        const record = { ...PEDIDO, _id: "pedido-1" };
+        const payload = build_report_qr_payload(record, "Pedidos");
+        expect(JSON.parse(decodeURIComponent(payload))).toEqual({
+          id: "pedido-1",
+          m: 1,
+          ac: 0,
+        });
+        const data_url = await qr_payload_to_data_url(payload);
+        const html = await interpolate_report_template(
+          plantilla,
+          record,
+          "Ana",
+          new Date(2026, 10, 18),
+          { model_name: "Pedidos" },
+        );
+        const bloque = html.slice(
+          html.indexOf("report-pedido-qr"),
+          html.indexOf("<table"),
+        );
+        expect(bloque.split(data_url).length - 1).toBe(1);
+        expect(html.split(data_url).length - 1).toBe(1);
       },
     );
 

@@ -4,6 +4,7 @@
 import { toDataURL } from 'qrcode';
 
 export const REPORT_QR_MODELS = {
+	sale_order: 1,
 	delivery_package: 3,
 	contacto: 4,
 	inventory_location: 5,
@@ -111,6 +112,13 @@ export function build_report_qr_payload(
 			p: 'delivery-package',
 			m: REPORT_QR_MODELS.delivery_package,
 			c: String(rec.codigo_bulto ?? '').trim(),
+		});
+	}
+	if (model_matches(model_name, 'Pedidos', 'pedidos')) {
+		return encode_qr_payload({
+			id,
+			m: REPORT_QR_MODELS.sale_order,
+			ac: REPORT_QR_ACTIONS.none,
 		});
 	}
 	return id || codigo;
