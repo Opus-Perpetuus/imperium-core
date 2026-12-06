@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import {
+	DOMAIN_ALMACEN_HASTA_ENVIADO,
 	DOMAIN_ALMACEN_HASTA_SURTIDO,
 	DOMAIN_ALMACEN_POR_SURTIR,
 	ensure_almacen_pedidos_access,
+	plan_almacen_surtir_menu,
 } from './almacen-pedidos-acceso-seed.ts';
 import { assert_http_access, build_access } from './auth.ts';
+import { assert_pedido_readable } from './crud.ts';
 import type { ImperiumDoc } from './envelope.ts';
 import { record_rule_lookup_keys, record_rule_scope_from_access } from './record-rules.ts';
 import type { ImperiumStore } from './store.ts';
@@ -115,7 +118,7 @@ const derecho_pedidos_almacen = (): Row => ({
 });
 
 describe('permisos de pedidos del grupo Almacén', () => {
-	test('inserta lo que falta y amplía el domain viejo a surtido', async () => {
+	test('inserta lo que falta y amplía el domain viejo hasta enviado', async () => {
 		const store = memory_store({
 			'access-rights': [],
 			'record-rules': [regla_pedidos_almacen(DOMAIN_ALMACEN_POR_SURTIR)],
@@ -125,6 +128,7 @@ describe('permisos de pedidos del grupo Almacén', () => {
 			rights: ['pedidos-surtir-access-rights-almacen'],
 			rules: ['pedidos-surtir-record-rule-almacen-tablero'],
 			patched: ['pedidos-record-rule-almacen-tablero'],
+			groups: [],
 		});
 		expect(store.data['access-rights'][0]).toMatchObject({
 			model_id: 'PedidosSurtir',
@@ -145,8 +149,8 @@ describe('permisos de pedidos del grupo Almacén', () => {
 			allow_update: false,
 		});
 		const pedidos = store.data['record-rules'].find((row) => row._id === 'rr-almacen');
-		expect(pedidos?.domain).toBe(DOMAIN_ALMACEN_HASTA_SURTIDO);
-		expect(String(pedidos?.domain)).not.toContain('enviado');
+		expect(pedidos?.domain).toBe(DOMAIN_ALMACEN_HASTA_ENVIADO);
+		expect(String(pedidos?.domain)).not.toContain('confirmado');
 	});
 
 	test('la segunda corrida no cambia nada', async () => {
@@ -158,7 +162,7 @@ describe('permisos de pedidos del grupo Almacén', () => {
 		store.inserts.length = 0;
 		store.updates.length = 0;
 		const second = await ensure_almacen_pedidos_access(store);
-		expect(second).toEqual({ rights: [], rules: [], patched: [] });
+		expect(second).toEqual({ rights: [], rules: [], patched: [], groups: [] });
 		expect(store.inserts).toHaveLength(0);
 		expect(store.updates).toHaveLength(0);
 	});
@@ -204,7 +208,7 @@ describe('permisos de pedidos del grupo Almacén', () => {
 		expect(result.patched).toEqual(['pedidos-record-rule-almacen-tablero']);
 		expect(store.updates.map((row) => row.id)).toEqual(['rr-almacen']);
 		expect(store.data['record-rules'].find((row) => row._id === 'rr-almacen')?.domain).toBe(
-			DOMAIN_ALMACEN_HASTA_SURTIDO,
+			DOMAIN_ALMACEN_HASTA_ENVIADO,
 		);
 	});
 
@@ -235,7 +239,7 @@ describe('permisos de pedidos del grupo Almacén', () => {
 		store.inserts.length = 0;
 		store.updates.length = 0;
 		const second = await ensure_almacen_pedidos_access(store);
-		expect(second).toEqual({ rights: [], rules: [], patched: [] });
+		expect(second).toEqual({ rights: [], rules: [], patched: [], groups: [] });
 		expect(store.inserts).toHaveLength(0);
 		expect(store.updates).toHaveLength(0);
 	});
@@ -259,7 +263,7 @@ describe('permisos de pedidos del grupo Almacén', () => {
 		const scope = (resource: string) =>
 			record_rule_scope_from_access(access, almacen, record_rule_lookup_keys(resource), 'allow_read').match;
 		expect(scope('pedidos-surtir')).toEqual({ estado: { $in: ['por_surtir', 'surtiendo'] } });
-		expect(scope('pedidos')).toEqual({ estado: { $in: ['por_surtir', 'surtiendo', 'surtido'] } });
+		expect(scope('pedidos')).toEqual({ estado: { $in: ['por_surtir', 'surtiendo', 'surtido', 'enviado'] } });
 	});
 
 	test('configuration-seed-sync llama esta siembra sin tumbar el resto', () => {
@@ -273,3 +277,128 @@ describe('permisos de pedidos del grupo Almacén', () => {
 		expect(src).toContain('No se pudieron sembrar los permisos de pedidos de Almacén');
 	});
 });
+
+describe('pantalla Por surtir del grupo Almacén (#387)', () => {
+	const menus = (): Row[] => [
+		{ _id: 'm-surtir', _ref: 'almacen-pedidos-surtir', path: '/pedidos/surtir', is_active: true },
+		{ _id: 'm-otro', _ref: 'otro-menu', path: '/pedidos', is_active: true },
+	];
+	const grupos = (): Row[] => [
+		{ _id: 'g-almacen', _ref: 'user-group-almacen', name: 'Almacén', user_ids: ['u-almacen'], menus_ids: ['m-otro'] },
+		{ _id: 'g-ventas', _ref: 'user-group-ventas', name: 'Ventas', user_ids: ['u-ventas'], menus_ids: ['m-otro'] },
+	];
+
+	test('agrega el menú Por surtir solo al grupo Almacén y una vez', async () => {
+		const store = memory_store({ 'menu-management': menus(), 'user-group': grupos() });
+		const first = await ensure_almacen_pedidos_access(store);
+		expect(first.groups).toEqual(['g-almacen']);
+		const almacen = store.data['user-group']!.find((row) => row._id === 'g-almacen')!;
+		const ventas = store.data['user-group']!.find((row) => row._id === 'g-ventas')!;
+		expect(almacen.menus_ids).toEqual(['m-otro', 'm-surtir']);
+		expect(ventas.menus_ids).toEqual(['m-otro']);
+		const second = await ensure_almacen_pedidos_access(store);
+		expect(second.groups).toEqual([]);
+	});
+
+	test('sin _ref reconoce el menú por su ruta y no usa uno inactivo', () => {
+		expect(
+			plan_almacen_surtir_menu(
+				[{ _id: 'm-1', path: '/pedidos/surtir' }, { _id: 'm-2', path: '/pedidos-surtir', is_active: false }],
+				[{ _id: 'g-almacen', _ref: 'user-group-almacen', menus_ids: [] }],
+			),
+		).toEqual({ id: 'g-almacen', menus_ids: ['m-1'] });
+		expect(plan_almacen_surtir_menu([], grupos())).toBeNull();
+	});
+
+	test('con Almacén GET /pedidos-surtir pasa; sin el grupo sigue 403', async () => {
+		const almacen = { _id: 'u-almacen' };
+		const sin_grupo = { _id: 'u-sin-grupo' };
+		const store = memory_store({
+			'user-group': [
+				{ _id: 'g-almacen', _ref: 'user-group-almacen', name: 'Almacén', user_ids: ['u-almacen'] },
+				{ _id: 'g-ventas', _ref: 'user-group-ventas', name: 'Ventas', user_ids: ['u-sin-grupo'] },
+			],
+			'access-rights': [derecho_pedidos_almacen()],
+			'record-rules': [],
+			'menu-management': menus(),
+		});
+		await ensure_almacen_pedidos_access(store);
+		await assert_http_access(store, almacen, 'pedidos-surtir', 'GET');
+		await expect(assert_http_access(store, sin_grupo, 'pedidos-surtir', 'GET')).rejects.toThrow();
+	});
+});
+
+describe('Almacén lee los pedidos que envía y no cambia lo que no lee (#384)', () => {
+	const pedidos = (): Row[] => [
+		{ _id: 'p-surtido', estado: 'surtido' },
+		{ _id: 'p-enviado', estado: 'enviado' },
+		{ _id: 'p-confirmado', estado: 'confirmado' },
+	];
+	const matches = (row: Row, match: Record<string, unknown> | null | undefined) =>
+		!match ||
+		Object.entries(match).every(([key, cond]) => {
+			const value = row[key];
+			if (cond && typeof cond === 'object' && '$in' in (cond as object)) {
+				return ((cond as { $in: unknown[] }).$in ?? []).includes(value);
+			}
+			return value === cond;
+		});
+	function store_con_pedidos(domain: string) {
+		const store = memory_store({
+			'user-group': [
+				{ _id: 'g-almacen', _ref: 'user-group-almacen', name: 'Almacén', user_ids: ['u-almacen'] },
+			],
+			'access-rights': [derecho_pedidos_almacen()],
+			'record-rules': [regla_pedidos_almacen(domain)],
+			pedidos: pedidos(),
+		});
+		Object.assign(store, {
+			async find_many(resource: string, opts: { ids?: string[]; mongo_match?: Record<string, unknown> } = {}) {
+				const rows = (store.data[resource] ?? []).filter(
+					(row) => (!opts.ids || opts.ids.includes(String(row._id))) && matches(row, opts.mongo_match),
+				);
+				return { rows, total: rows.length };
+			},
+		});
+		return store;
+	}
+	const almacen = { _id: 'u-almacen' };
+	const fila = (store: ReturnType<typeof store_con_pedidos>, id: string) =>
+		store.data.pedidos!.find((row) => row._id === id)!;
+
+	test('una regla que ya llegaba hasta surtido se amplía a enviado', async () => {
+		const store = memory_store({ 'access-rights': [], 'record-rules': [regla_pedidos_almacen(DOMAIN_ALMACEN_HASTA_SURTIDO)] });
+		const result = await ensure_almacen_pedidos_access(store);
+		expect(result.patched).toEqual(['pedidos-record-rule-almacen-tablero']);
+		expect(store.data['record-rules'][0]?.domain).toBe(DOMAIN_ALMACEN_HASTA_ENVIADO);
+	});
+
+	test('tras la siembra Almacén puede leer (y por eso cambiar) un pedido surtido y uno enviado', async () => {
+		const store = store_con_pedidos(DOMAIN_ALMACEN_POR_SURTIR);
+		await expect(assert_pedido_readable(store, almacen, 'p-surtido', fila(store, 'p-surtido'))).rejects.toThrow();
+		await ensure_almacen_pedidos_access(store);
+		await assert_pedido_readable(store, almacen, 'p-surtido', fila(store, 'p-surtido'));
+		await assert_pedido_readable(store, almacen, 'p-enviado', fila(store, 'p-enviado'));
+	});
+
+	test('un pedido fuera de su lectura responde 403 antes de cambiarlo', async () => {
+		const store = store_con_pedidos(DOMAIN_ALMACEN_HASTA_ENVIADO);
+		const intento = assert_pedido_readable(store, almacen, 'p-confirmado', fila(store, 'p-confirmado'));
+		await expect(intento).rejects.toMatchObject({ status: 403 });
+		expect(fila(store, 'p-confirmado').estado).toBe('confirmado');
+	});
+
+	test('el PATCH y el PUT de pedidos revisan la lectura antes que la escritura', () => {
+		const src = readFileSync(new URL('./crud.ts', import.meta.url), 'utf8');
+		const calls = src.split('await assert_pedido_readable(store, actor,').length - 1;
+		expect(calls).toBe(2);
+		for (const ancla of ["await assert_pedido_readable(store, actor, segs[0]!, previous);", 'await assert_pedido_readable(store, actor, id, previous);']) {
+			const at = src.indexOf(ancla);
+			expect(at).toBeGreaterThan(-1);
+			const next_scope = src.indexOf('const scope = await record_rule_scope(store, actor, resource, method);', at);
+			expect(next_scope).toBeGreaterThan(at);
+			expect(next_scope - at).toBeLessThan(200);
+		}
+	});
+});
+

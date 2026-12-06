@@ -16,6 +16,7 @@ import {
 	type WarehouseScope,
 } from './warehouse-scope.ts';
 import type { ImperiumStore } from './store.ts';
+import { system_location } from './system-locations.ts';
 
 const WAREHOUSE_REF = 'inventory-internal-location-warehouse';
 const LOGISTICS_REF = 'inventory-internal-location-logistics';
@@ -46,11 +47,7 @@ function is_id(value: string): boolean {
 }
 
 async function location_by_ref(store: ImperiumStore, ref: string) {
-	if (!store.has('inventory-internal-location')) return null;
-	return (
-		(await store.find_where('inventory-internal-location', { _ref: ref })) ??
-		(await store.find_where('inventory-internal-location', { ref }))
-	);
+	return system_location(store, ref);
 }
 
 async function get_order_reserved_quantities(store: ImperiumStore, pedido_id: string) {

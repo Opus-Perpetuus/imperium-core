@@ -13,12 +13,36 @@ export const GROUP_REF_SURTIDORES = 'user-group-surtidores';
 export const GROUP_REF_LOGISTICA = 'user-group-logistica';
 export const GROUP_REF_CHOFERES = 'user-group-choferes';
 
-const TRANSITION_GROUPS: Record<string, string[]> = {
+/** Paso permitido sin grupo: basta poder editar el pedido. */
+const ANY_GROUP: string[] = [];
+
+/**
+ * Todas las transiciones de estado permitidas desde el pedido, con el grupo que
+ * las puede hacer (#386). Lo que no está aquí responde 400 y el estado no cambia
+ * (no se brincan pasos). `ANY_GROUP` = libre para quien puede editar el pedido.
+ * Espejo en `frontend/src/app/components/pedidos/pedidos.transitions.ts`.
+ * El admin semilla pasa siempre; el «enviado» por bultos entregados y PUT /batch
+ * escriben con `store.update` y no pasan por aquí.
+ */
+export const TRANSITION_GROUPS: Readonly<Record<string, readonly string[]>> = {
+	'borrador->confirmado': ANY_GROUP,
+	'confirmado->borrador': ANY_GROUP,
 	'confirmado->por_surtir': [GROUP_REF_VENTAS],
+	'por_surtir->confirmado': [GROUP_REF_VENTAS],
 	'por_surtir->surtiendo': [GROUP_REF_ALMACEN, GROUP_REF_SURTIDORES],
-	'surtiendo->surtido': [GROUP_REF_ALMACEN, GROUP_REF_SURTIDORES],
 	'por_surtir->surtido': [GROUP_REF_ALMACEN, GROUP_REF_SURTIDORES],
+	'surtiendo->por_surtir': [GROUP_REF_ALMACEN, GROUP_REF_SURTIDORES],
+	'surtiendo->surtido': [GROUP_REF_ALMACEN, GROUP_REF_SURTIDORES],
+	'surtido->surtiendo': [GROUP_REF_ALMACEN, GROUP_REF_SURTIDORES],
 	'surtido->enviado': [GROUP_REF_ALMACEN, GROUP_REF_LOGISTICA],
+	'enviado->surtido': [GROUP_REF_ALMACEN, GROUP_REF_LOGISTICA],
+	'borrador->cancelado': ANY_GROUP,
+	'confirmado->cancelado': ANY_GROUP,
+	'por_surtir->cancelado': ANY_GROUP,
+	'surtiendo->cancelado': ANY_GROUP,
+	'surtido->cancelado': ANY_GROUP,
+	'enviado->cancelado': ANY_GROUP,
+	'cancelado->borrador': ANY_GROUP,
 };
 
 export function is_seed_admin(actor: ImperiumDoc | null): boolean {
@@ -197,8 +221,18 @@ export async function assert_state_transition_allowed(
 ): Promise<void> {
 	if (!next_estado || next_estado === prev_estado) return;
 	if (is_seed_admin(actor)) return;
+	// Un pedido viejo sin estado no tiene de dónde validar el paso.
+	if (!prev_estado) return;
 	const required = TRANSITION_GROUPS[`${prev_estado}->${next_estado}`];
-	if (!required) return;
+	if (!required) {
+		throw Object.assign(
+			new Error(
+				`No se puede cambiar el pedido de "${prev_estado}" a "${next_estado}": ese paso no está permitido.`,
+			),
+			{ status: 400, code: 'transition_not_allowed' },
+		);
+	}
+	if (!required.length) return;
 	const refs = await actor_group_refs(store, actor);
 	if (!required.some((group) => refs.includes(group))) {
 		throw new Error(

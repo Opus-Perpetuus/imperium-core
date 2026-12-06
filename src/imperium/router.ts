@@ -31,6 +31,7 @@ import {
 import { handle_crud } from './crud.ts';
 import { imperium_sync_store, type ResourceStore } from './offline/durable.ts';
 import { handle_sync_http } from './offline/http.ts';
+import { postgres_sync_devices } from './offline/sync-device-auth.ts';
 import { meta_http_response } from './meta.ts';
 import { handle_action } from './actions.ts';
 import { handle_db_admin, is_db_admin_path } from './db-admin.ts';
@@ -315,7 +316,13 @@ async function dispatch(
 				};
 				return add_cors(
 					req,
-					await handle_sync_http(req, path, imperium_sync_store(sql, resources)),
+					await handle_sync_http(req, path, imperium_sync_store(sql, resources), {
+						devices: postgres_sync_devices(sql),
+						actor: async () => {
+							await ensure_session_table(sql);
+							return current_user(sql, req);
+						},
+					}),
 				);
 			}
 			if (path === '/media' || path.startsWith('/media/')) {

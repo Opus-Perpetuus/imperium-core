@@ -490,7 +490,7 @@ describe('scale contracts', () => {
 		expect(src).toContain('store.scan(');
 		expect(src).not.toContain('take: 20000');
 		expect(src).not.toContain('take: 5000');
-		const next = src.slice(src.indexOf('async function next_consecutive'));
+		const next = src.slice(src.indexOf('async function read_and_bump_consecutive'));
 		expect(next).toContain("store.scan('ticketing-system-turn'");
 	});
 

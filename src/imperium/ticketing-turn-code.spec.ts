@@ -149,3 +149,18 @@ describe('crear turno con prefijo de varias letras', () => {
 		expect(agua.name).toBe('AP051');
 	});
 });
+
+describe('folio único con kioscos simultáneos (#302)', () => {
+	test('diez turnos creados a la vez no repiten folio', async () => {
+		const store = store_with(catalog({ 'ticketing-system-consecutive': [] }));
+		const made = await Promise.all(
+			Array.from({ length: 10 }, () =>
+				prepare_ticketing_turn_create(store, { customer_type: 'general', services: ['actas'] }),
+			),
+		);
+		const names = made.map((turn) => String(turn.name));
+		expect(new Set(names).size).toBe(10);
+		expect(names.sort()).toEqual(Array.from({ length: 10 }, (_, i) => format_turn_code('A', i)));
+	});
+});
+

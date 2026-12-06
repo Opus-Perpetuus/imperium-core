@@ -39,6 +39,12 @@ import {
 import { confirmed_seqs, sqlite_imperium_sync } from "./durable";
 import { handle_sync_http } from "./http";
 import {
+	memory_sync_devices,
+	sign_sync_batch,
+	SYNC_DEVICE_HEADER,
+	SYNC_SIGNATURE_HEADER,
+} from "./sync-device-auth";
+import {
 	capturar_lectura,
 	queue_gps,
 	queue_lectura,
@@ -61,6 +67,31 @@ import { open_sqlite_wasm, sqlite_wasm_supports_opfs, wasm_vfs } from "./sqlite-
 import { remember_violation_outbox } from "../../../../../frontend/src/plugins/violation/violation-offline";
 
 const HOUR = 60 * 60 * 1000;
+
+/** Lotes de sync firmados por un aparato registrado (#382). */
+const sync_devices = memory_sync_devices();
+const spec_device = await sync_devices.register({ user_id: "u-spec", label: "spec" });
+const sync_auth = { devices: sync_devices, actor: async () => null };
+
+function signed_batch(payload: unknown): Request {
+	return new Request("http://local/sync/v1/mutaciones", {
+		method: "POST",
+		body: JSON.stringify(payload),
+	});
+}
+
+async function sync_post(req: Request, path: string, store: Parameters<typeof handle_sync_http>[2]) {
+	const raw = await req.text();
+	const headers = new Headers(req.headers);
+	headers.set(SYNC_DEVICE_HEADER, spec_device.device_id);
+	headers.set(SYNC_SIGNATURE_HEADER, sign_sync_batch(spec_device.device_secret, raw));
+	return handle_sync_http(
+		new Request(req.url, { method: req.method, headers, body: raw }),
+		path,
+		store,
+		sync_auth,
+	);
+}
 
 describe("ventanas de cambios", () => {
 	test("N escritores confirman fuera de orden y la unión cubre cada fila", () => {
@@ -588,11 +619,8 @@ describe("colas viejas y almacenes", () => {
 			],
 		};
 		const post = () =>
-			handle_sync_http(
-				new Request("http://local/sync/v1/mutaciones", {
-					method: "POST",
-					body: JSON.stringify(payload),
-				}),
+			sync_post(
+				signed_batch(payload),
 				"/sync/v1/mutaciones",
 				store,
 			);
@@ -612,11 +640,8 @@ describe("colas viejas y almacenes", () => {
 		store.close();
 		const file = join(import.meta.dir, `.sync-restart-${Date.now()}.sqlite`);
 		const disk = sqlite_imperium_sync(file);
-		await handle_sync_http(
-			new Request("http://local/sync/v1/mutaciones", {
-				method: "POST",
-				body: JSON.stringify(payload),
-			}),
+		await sync_post(
+			signed_batch(payload),
 			"/sync/v1/mutaciones",
 			disk,
 		);
@@ -625,11 +650,8 @@ describe("colas viejas y almacenes", () => {
 		disk.close();
 		const reopened = sqlite_imperium_sync(file);
 		const after_restart = (await (
-			await handle_sync_http(
-				new Request("http://local/sync/v1/mutaciones", {
-					method: "POST",
-					body: JSON.stringify(payload),
-				}),
+			await sync_post(
+				signed_batch(payload),
 				"/sync/v1/mutaciones",
 				reopened,
 			)
@@ -642,17 +664,14 @@ describe("colas viejas y almacenes", () => {
 		unlinkSync(file);
 		const other = sqlite_imperium_sync();
 		const isolated = (await (
-			await handle_sync_http(
-				new Request("http://local/sync/v1/mutaciones", {
-					method: "POST",
-					body: JSON.stringify(payload),
-				}),
+			await sync_post(
+				signed_batch(payload),
 				"/sync/v1/mutaciones",
 				other,
 			)
 		).json()) as { results: { status: string }[] };
 		expect(isolated.results[0]?.status).toBe("applied");
-		const missing = await handle_sync_http(
+		const missing = await sync_post(
 			new Request("http://local/sync/v1/otra", { method: "POST", body: "{}" }),
 			"/sync/v1/otra",
 			store,
@@ -677,7 +696,7 @@ describe("colas viejas y almacenes", () => {
 			],
 		};
 		await expect(
-			handle_sync_http(
+			sync_post(
 				new Request("http://local/sync/v1/mutaciones", {
 					method: "POST",
 					body: JSON.stringify(incomplete),
@@ -725,11 +744,8 @@ describe("colas viejas y almacenes", () => {
 			mutations: pending_for_server(read_sync_device(storage), "local"),
 		};
 		const post = () =>
-			handle_sync_http(
-				new Request("http://local/sync/v1/mutaciones", {
-					method: "POST",
-					body: JSON.stringify(payload),
-				}),
+			sync_post(
+				signed_batch(payload),
 				"/sync/v1/mutaciones",
 				store,
 			);
@@ -739,7 +755,7 @@ describe("colas viejas y almacenes", () => {
 		expect((await store.find_id("pos-tickets", "ticket-9"))?.subtotal).toBe(10.5);
 		expect((await store.find_id("pos-tickets", "ticket-9"))?.change).toBe(9.5);
 		expect(store.inserted()).toBe(1);
-		const edited = await handle_sync_http(
+		const edited = await sync_post(
 			new Request("http://local/sync/v1/mutaciones", {
 				method: "POST",
 				body: JSON.stringify({
@@ -790,11 +806,8 @@ describe("colas viejas y almacenes", () => {
 			mutations: pending_for_server(read_sync_device(storage), "local"),
 		};
 		const post = () =>
-			handle_sync_http(
-				new Request("http://local/sync/v1/mutaciones", {
-					method: "POST",
-					body: JSON.stringify(payload),
-				}),
+			sync_post(
+				signed_batch(payload),
 				"/sync/v1/mutaciones",
 				store,
 			);
@@ -874,7 +887,7 @@ describe("colas pouch", () => {
 				const store = sqlite_imperium_sync();
 				const payload = { server_id: "local", mutations: [created] };
 				const post = () =>
-					handle_sync_http(
+					sync_post(
 						new Request("http://local/sync/v1/mutaciones", {
 							method: "POST",
 							body: JSON.stringify(payload),
@@ -900,7 +913,7 @@ describe("colas pouch", () => {
 						(item) => item.name === "edit",
 					);
 					expect(edit?.payload.patch).toEqual(patch);
-					const edited_post = await handle_sync_http(
+					const edited_post = await sync_post(
 						new Request("http://local/sync/v1/mutaciones", {
 							method: "POST",
 							body: JSON.stringify({ server_id: "local", mutations: [edit] }),

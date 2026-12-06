@@ -261,6 +261,7 @@ import {
 	install_module_data,
 	migrate_legacy_modules,
 	seed_default_data,
+	menu_audit,
 	recreate_indexes,
 } from './module-data.ts';
 import { last_driver_location } from './socket-stub.ts';
@@ -948,6 +949,8 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return migrate_legacy_modules(ctx);
 		case 'module-management:seed_default_data':
 			return seed_default_data(ctx);
+		case 'module-management:menu_audit':
+			return menu_audit(ctx);
 		case 'payroll-period:generate_drafts':
 			return payroll_drafts(ctx);
 		case 'payroll-receipt:prepare_stamp':

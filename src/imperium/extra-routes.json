@@ -1212,6 +1212,12 @@
     "action": "seed_default_data"
   },
   {
+    "resource": "module-management",
+    "method": "get",
+    "path": "/menu-audit",
+    "action": "menu_audit"
+  },
+  {
     "resource": "payroll-period",
     "method": "post",
     "path": "/:id/generate-drafts",

@@ -26,6 +26,7 @@ export { ALLOW_NEGATIVE_STOCK_REF, allow_negative_stock };
 import { read_config_value } from './subject-versions.ts';
 import { broadcast_event } from './socket-stub.ts';
 import type { ImperiumStore } from './store.ts';
+import { system_location } from './system-locations.ts';
 
 const WAREHOUSE_REF = 'inventory-internal-location-warehouse';
 const CUSTOMER_REF = 'inventory-internal-location-customer';
@@ -238,11 +239,7 @@ async function pedido_search_field(store: ImperiumStore, doc: ImperiumDoc): Prom
 }
 
 async function location_by_ref(store: ImperiumStore, ref: string) {
-	if (!store.has('inventory-internal-location')) return null;
-	return (
-		(await store.find_where('inventory-internal-location', { _ref: ref })) ??
-		(await store.find_where('inventory-internal-location', { ref }))
-	);
+	return system_location(store, ref);
 }
 
 export async function register_order_fulfillment_exit(

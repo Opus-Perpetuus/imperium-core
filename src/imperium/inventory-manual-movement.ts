@@ -5,7 +5,6 @@
  */
 import {
 	apply_quant_delta,
-	find_warehouse_location,
 	product_has_quants,
 	recompute_product_existencia,
 } from './delivery-return-flow.ts';
@@ -13,6 +12,7 @@ import type { ImperiumDoc } from './envelope.ts';
 import { is_record_id } from './record-id.ts';
 import type { ImperiumStore } from './store.ts';
 import { allow_negative_stock } from './negative-stock.ts';
+import { SYSTEM_LOCATION_REFS, system_location } from './system-locations.ts';
 
 export const MANUAL_ENTRY = 'entrada_manual';
 export const MANUAL_EXIT = 'salida_manual';
@@ -67,7 +67,7 @@ export async function register_manual_movement(
 		ubicacion = await store.find_id('inventory-internal-location', ubicacion_id);
 		if (!ubicacion) throw new Error('No se encontró la ubicación indicada');
 	} else if (store.has('inventory-internal-location')) {
-		ubicacion = await find_warehouse_location(store);
+		ubicacion = await system_location(store, SYSTEM_LOCATION_REFS.warehouse);
 	}
 
 	const es_salida = tipo === MANUAL_EXIT;

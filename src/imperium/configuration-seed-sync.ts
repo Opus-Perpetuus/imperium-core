@@ -17,7 +17,9 @@ import { plan_escritorio_menu } from './escritorio-menu-seed.ts';
 import { plan_portal_menus } from './portal-menu-seed.ts';
 import { plan_reuniones_menu } from './reuniones-menu-seed.ts';
 import { ensure_almacen_pedidos_access } from './almacen-pedidos-acceso-seed.ts';
+import { ensure_vendedores_pedidos_propios } from './vendedores-pedidos-propios-seed.ts';
 import { ensure_devoluciones_access } from './devoluciones-acceso-seed.ts';
+import { ensure_system_locations } from './system-locations.ts';
 import { ensure_almacen_traslado_access } from './inventario-traslado-acceso-seed.ts';
 import { ensure_installed_subject_menus } from './subject-menu-seed.ts';
 
@@ -154,6 +156,13 @@ export async function apply_missing_configuration_seeds(
 	await ensure_escritorio_menu(store);
 	await ensure_reuniones_menu(store);
 	try {
+		await ensure_system_locations(store);
+	} catch (err) {
+		console.warn(
+			`No se pudieron sembrar las ubicaciones del sistema: ${err instanceof Error ? err.message : String(err)}`,
+		);
+	}
+	try {
 		await ensure_devoluciones_access(store);
 	} catch (err) {
 		console.warn(
@@ -172,6 +181,13 @@ export async function apply_missing_configuration_seeds(
 	} catch (err) {
 		console.warn(
 			`No se pudieron sembrar los permisos de pedidos de Almacén: ${err instanceof Error ? err.message : String(err)}`,
+		);
+	}
+	try {
+		await ensure_vendedores_pedidos_propios(store);
+	} catch (err) {
+		console.warn(
+			`No se pudieron sembrar los permisos de pedidos de Vendedores: ${err instanceof Error ? err.message : String(err)}`,
 		);
 	}
 	await ensure_installed_subject_menus(

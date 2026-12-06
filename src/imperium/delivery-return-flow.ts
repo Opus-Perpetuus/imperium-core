@@ -6,6 +6,7 @@
 import { assign_capture_gps, resolve_capture_gps } from './delivery-gps.ts';
 import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
 import type { ImperiumStore } from './store.ts';
+import { find_system_location } from './system-locations.ts';
 
 const STATE_DRAFT = 'borrador';
 const STATE_SIGNED = 'firmado';
@@ -386,11 +387,7 @@ export async function apply_quant_delta(
 
 /** Ubicación del almacén general, por `_ref` o por `ref`. */
 export async function find_warehouse_location(store: ImperiumStore): Promise<ImperiumDoc | null> {
-	if (!store.has('inventory-internal-location')) return null;
-	return (
-		(await store.find_where('inventory-internal-location', { _ref: WAREHOUSE_REF })) ??
-		(await store.find_where('inventory-internal-location', { ref: WAREHOUSE_REF }))
-	);
+	return find_system_location(store, WAREHOUSE_REF);
 }
 
 /** El producto tiene al menos una fila en `inventory-stock-quant`. */

@@ -385,6 +385,20 @@ function assert_inventory_ledger_write(
  * `doc` es la fila ya leída por la ruta. Una que no existe y una del chat responden igual, 404,
  * antes que la regla de registro: su 403 confirmaría que la fila existe.
  */
+/**
+ * Antes de cambiar un pedido, el usuario debe poder leerlo con sus reglas de
+ * lectura (#384). Si no, 403 y el estado no cambia.
+ */
+export async function assert_pedido_readable(
+	store: ImperiumStore,
+	actor: ImperiumDoc | null,
+	id: string,
+	previous: ImperiumDoc | null,
+) {
+	const read_scope = await record_rule_scope(store, actor, 'pedidos', 'GET');
+	await assert_id_in_scope(store, 'pedidos', id, previous, read_scope, 'GET');
+}
+
 async function assert_id_in_scope(
 	store: ImperiumStore,
 	resource: string,
@@ -1199,6 +1213,9 @@ export async function handle_crud(
 				{ skip_assignee_check: prompt.ask_pin },
 			);
 		}
+		if (resource === 'pedidos') {
+			await assert_pedido_readable(store, actor, id, previous);
+		}
 		const scope = await record_rule_scope(store, actor, resource, method);
 		await assert_id_in_scope(store, resource, id, previous, scope, method);
 		let b = await prepare_user_write(
@@ -1410,6 +1427,10 @@ export async function handle_crud(
 					{ skip_assignee_check: true },
 				);
 			}
+		}
+		// #384: un pedido que no se puede leer tampoco se puede cambiar.
+		if (resource === 'pedidos') {
+			await assert_pedido_readable(store, actor, segs[0]!, previous);
 		}
 		const scope = await record_rule_scope(store, actor, resource, method);
 		await assert_id_in_scope(store, resource, segs[0]!, previous, scope, method);

@@ -71,6 +71,14 @@ import {
 	start_restore_preview,
 	start_undo,
 } from './db-admin-restore.ts';
+import {
+	discard_merge_analysis,
+	get_merge_analysis,
+	start_merge,
+	start_merge_analysis,
+	valid_strategy,
+	type MergeChoice,
+} from './db-admin-merge.ts';
 import { restore_gate_state } from './db-admin-restore-gate.ts';
 import { verify_user_password } from './auth.ts';
 import {
@@ -386,6 +394,14 @@ async function route(
 		return Response.json(ok(task, 'Mantenimiento en curso'), { status: 202 });
 	}
 
+	if (head === 'backups' && tail[1] === 'merge') {
+		return merge_analyze_route(sql, req, tail, method, actor);
+	}
+
+	if (head === 'merges') {
+		return merges_route(store, sql, req, tail, method, actor, user);
+	}
+
 	if (head === 'backups' && tail[1] === 'restore') {
 		return restore_route(store, sql, req, tail, method, actor, user);
 	}
@@ -635,6 +651,77 @@ async function restore_route(
 			actor,
 		);
 		return Response.json(ok(record, 'Restauración en curso'), { status: 202 });
+	}
+	return json_status(fail('Ruta desconocida del gestor.', 404));
+}
+
+/**
+ * Combinar un respaldo con lo que existe (#372). Analizar no toca la base
+ * activa (restaura en una temporal y compara); aplicar pide contraseña.
+ */
+async function merge_analyze_route(
+	sql: Bun.SQL,
+	req: Request,
+	tail: string[],
+	method: string,
+	actor: ConsoleActor,
+): Promise<Response> {
+	if (actor.origin !== 'session') {
+		return json_status(fail('Combinar solo se puede desde la sesión de un administrador.', 403));
+	}
+	if (tail[2] === 'analyze' && method === 'POST') {
+		const body = (await read_json(req)) as Record<string, unknown>;
+		const task = start_merge_analysis(sql, tail[0]!, {
+			allow_foreign: body.allow_foreign === true,
+			allow_version_mismatch: body.allow_version_mismatch === true,
+		});
+		return Response.json(ok(task, 'Analizando la combinación'), { status: 202 });
+	}
+	return json_status(fail('Ruta desconocida del gestor.', 404));
+}
+
+async function merges_route(
+	store: ImperiumStore,
+	sql: Bun.SQL,
+	req: Request,
+	tail: string[],
+	method: string,
+	actor: ConsoleActor,
+	user: ImperiumDoc | null,
+): Promise<Response> {
+	if (actor.origin !== 'session') {
+		return json_status(fail('Combinar solo se puede desde la sesión de un administrador.', 403));
+	}
+	const id = tail[0] ?? '';
+	if (tail.length === 1 && method === 'GET') {
+		const analysis = get_merge_analysis(id);
+		if (!analysis) return json_status(fail('El análisis caducó o no existe.', 404));
+		return Response.json(ok(analysis, 'Análisis de combinación'));
+	}
+	if (tail.length === 1 && method === 'DELETE') {
+		const gone = await discard_merge_analysis(id);
+		return Response.json(ok({ discarded: gone }, 'Análisis descartado'));
+	}
+	if (tail[1] === 'apply' && method === 'POST') {
+		const body = (await read_json(req)) as Record<string, unknown>;
+		const denied = await require_password(store, sql, actor, user, body.password);
+		if (denied) return denied;
+		const strategy = valid_strategy(body.strategy);
+		if (!strategy) return json_status(fail('Elige qué hacer con los conflictos.', 400));
+		const record = await start_merge(
+			sql,
+			id,
+			{
+				strategy,
+				decisions: (body.decisions ?? {}) as Record<string, MergeChoice>,
+				merge_attachments: body.merge_attachments === true,
+				allow_foreign: body.allow_foreign === true,
+				allow_version_mismatch: body.allow_version_mismatch === true,
+			},
+			String(body.confirm ?? ''),
+			actor,
+		);
+		return Response.json(ok(record, 'Combinación en curso'), { status: 202 });
 	}
 	return json_status(fail('Ruta desconocida del gestor.', 404));
 }

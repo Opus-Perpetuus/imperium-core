@@ -61,6 +61,8 @@ import { writable_upload_folder } from './uploads.ts';
 
 export type RestorePhase =
 	| 'validando'
+	| 'analizando'
+	| 'combinando'
 	| 'respaldo_seguridad'
 	| 'restaurando_temporal'
 	| 'validando_temporal'
@@ -73,7 +75,7 @@ export type RestoreStatus = 'corriendo' | 'listo' | 'fallo' | 'revertido' | 'int
 
 export type RestoreRecord = {
 	id: string;
-	kind: 'restaurar' | 'deshacer';
+	kind: 'restaurar' | 'deshacer' | 'combinar';
 	task_id: string | null;
 	backup_id: string | null;
 	backup_label: string | null;
@@ -95,6 +97,8 @@ export type RestoreRecord = {
 	restart_scheduled: boolean;
 	logs: Array<{ at: string; message: string }>;
 	error: string | null;
+	/** Solo `combinar`: qué se eligió y qué pasó por tabla (`db-admin-merge.ts`). */
+	merge?: unknown;
 };
 
 export type RestoreOptions = {
@@ -115,7 +119,7 @@ function restores_dir(): string {
 	return dir;
 }
 
-function save_record(record: RestoreRecord): void {
+export function save_record(record: RestoreRecord): void {
 	if (record.logs.length > MAX_RECORD_LOGS) {
 		record.logs.splice(0, record.logs.length - MAX_RECORD_LOGS);
 	}
@@ -185,7 +189,7 @@ export function derived_db_name(base: string, tag: string, stamp: string): strin
 	return `${base.slice(0, Math.max(1, 63 - suffix.length))}${suffix}`;
 }
 
-function url_for_database(database: string): string {
+export function url_for_database(database: string): string {
 	const raw = process.env.DATABASE_URL?.trim();
 	if (!raw) throw new BackupError('No hay DATABASE_URL en el núcleo.', 500);
 	const url = new URL(raw);
@@ -194,13 +198,13 @@ function url_for_database(database: string): string {
 }
 
 /** Conexión aparte a la base de mantenimiento `postgres`, para renombrar. */
-function maintenance_sql(): Bun.SQL {
+export function maintenance_sql(): Bun.SQL {
 	return new Bun.SQL(url_for_database(process.env.DB_ADMIN_MAINTENANCE_DB?.trim() || 'postgres'), {
 		max: 1,
 	});
 }
 
-async function close(sql: Bun.SQL | null): Promise<void> {
+export async function close(sql: Bun.SQL | null): Promise<void> {
 	if (!sql) return;
 	try {
 		await sql.end();
@@ -209,12 +213,12 @@ async function close(sql: Bun.SQL | null): Promise<void> {
 	}
 }
 
-async function database_exists(admin: Bun.SQL, name: string): Promise<boolean> {
+export async function database_exists(admin: Bun.SQL, name: string): Promise<boolean> {
 	const rows = (await admin.unsafe('SELECT 1 FROM pg_database WHERE datname = $1', [name])) as unknown[];
 	return rows.length > 0;
 }
 
-async function terminate_connections(admin: Bun.SQL, name: string): Promise<void> {
+export async function terminate_connections(admin: Bun.SQL, name: string): Promise<void> {
 	await admin.unsafe(
 		'SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()',
 		[name],
@@ -270,7 +274,7 @@ export type RestorePreview = {
 	can_restore_attachments: boolean;
 };
 
-async function privileges_problem(sql: Bun.SQL): Promise<string | null> {
+export async function privileges_problem(sql: Bun.SQL): Promise<string | null> {
 	try {
 		const [row] = (await sql.unsafe(
 			`SELECT r.rolsuper AS super, r.rolcreatedb AS createdb,
@@ -412,7 +416,7 @@ export async function restore_preview(sql: Bun.SQL, backup_id: string): Promise<
 
 //   #region Restaurar
 
-function new_record(
+export function new_record(
 	kind: RestoreRecord['kind'],
 	actor: BackupActor,
 	database: string,
@@ -420,7 +424,7 @@ function new_record(
 ): RestoreRecord {
 	const stamp = Date.now().toString(36);
 	return {
-		id: `${kind === 'restaurar' ? 'restauracion' : 'deshacer'}-${stamp}-${Math.random().toString(36).slice(2, 6)}`,
+		id: `${kind === 'restaurar' ? 'restauracion' : kind === 'combinar' ? 'combinacion' : 'deshacer'}-${stamp}-${Math.random().toString(36).slice(2, 6)}`,
 		kind,
 		task_id: null,
 		backup_id: null,
@@ -502,7 +506,7 @@ export async function start_restore(
 	return record;
 }
 
-function logger(record: RestoreRecord, handle: TaskHandle): (message: string) => void {
+export function logger(record: RestoreRecord, handle: TaskHandle): (message: string) => void {
 	return (message: string) => {
 		handle.log(message);
 		record.logs.push({ at: new Date().toISOString(), message });
@@ -510,12 +514,12 @@ function logger(record: RestoreRecord, handle: TaskHandle): (message: string) =>
 	};
 }
 
-function enter(record: RestoreRecord, phase: RestorePhase, log: (m: string) => void, message: string): void {
+export function enter(record: RestoreRecord, phase: RestorePhase, log: (m: string) => void, message: string): void {
 	record.phase = phase;
 	log(message);
 }
 
-async function audit(
+export async function audit(
 	sql: Bun.SQL,
 	actor: BackupActor,
 	operation: string,
@@ -809,7 +813,7 @@ async function drop_old_previous(admin: Bun.SQL, live: string, keep_name: string
  * instaladas, permisos, el pool con conexiones cortadas). Docker
  * (`restart: always`) lo levanta de nuevo.
  */
-function schedule_core_restart(options: RestoreOptions, log: (m: string) => void): boolean {
+export function schedule_core_restart(options: RestoreOptions, log: (m: string) => void): boolean {
 	if (options.skip_restart || process.env.DB_ADMIN_RESTART_AFTER_RESTORE === '0') {
 		log('El núcleo NO se reinicia solo (DB_ADMIN_RESTART_AFTER_RESTORE=0): reinícialo para soltar cachés.');
 		return false;

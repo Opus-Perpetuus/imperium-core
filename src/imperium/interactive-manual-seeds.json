@@ -588,6 +588,120 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-database-manager-restaurar-combinar",
+    "name": "Restaurar un respaldo en modo Combinar con lo que existe",
+    "description": "Al restaurar se puede elegir «Combinar con lo que existe» en vez de reemplazar: se analiza el respaldo en una base aparte, se ven los registros nuevos y los que chocan por id, y se elige quedarse con lo existente, con lo nuevo o revisar uno por uno antes de aplicar (#372).",
+    "icon": "fa-database",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "restaurar-combinar-paso-1",
+        "title": "Haz clic en «Acciones»",
+        "body": "Primero se hace un respaldo de la base de prueba para tener qué combinar. En un respaldo nuevo se guarda desde el menú Acciones.",
+        "route": "/internal/database-manager/backups/new",
+        "route_kind": "inicio",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "restaurar-combinar-paso-2",
+        "title": "Haz clic en «Guardar cambios»",
+        "body": "«Guardar cambios» vuelca la base (el avance va en el preloader) y al terminar regresa a la lista con el respaldo nuevo.",
+        "route": "/internal/database-manager/backups/new",
+        "route_kind": "heredada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "restaurar-combinar-paso-3",
+        "title": "Haz clic en «Subir respaldo»",
+        "body": "Restaurar se abre desde el menú Acciones de Respaldos.",
+        "route": "/internal/database-manager/backups/new",
+        "route_kind": "heredada",
+        "anchor_attr": "header-actions-menu",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "restaurar-combinar-paso-4",
+        "title": "Haz clic en «Subir respaldo»",
+        "body": "Se abre la pantalla de restaurar.",
+        "route": "/internal/database-manager/backups/new",
+        "route_kind": "heredada",
+        "anchor_attr": "dbm-backups-subir",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "restaurar-combinar-paso-5",
+        "title": "Haz clic en «En el servidor»",
+        "body": "En la pestaña «En el servidor» se elige el respaldo recién hecho.",
+        "route": "/internal/database-manager/restore",
+        "route_kind": "confirmada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "restaurar-combinar-paso-6",
+        "title": "Haz clic en «Respaldo»",
+        "body": "El selector lista los respaldos del servidor.",
+        "route": "/internal/database-manager/restore",
+        "route_kind": "heredada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "restaurar-combinar-paso-7",
+        "title": "Haz clic en «Respaldo manual»",
+        "body": "Al elegirlo se revisa solo (suma, contenido, versión) y aparece la pregunta «¿Cómo aplicar el respaldo?».",
+        "route": "/internal/database-manager/restore",
+        "route_kind": "heredada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "restaurar-combinar-paso-8",
+        "title": "Presiona «Combinar con lo que existe»",
+        "body": "«Combinar con lo que existe» (se elige con clic o con el teclado) no borra nada; primero se analiza en una base aparte.",
+        "route": "/internal/database-manager/restore",
+        "route_kind": "heredada",
+        "anchor_attr": "dbm-merge-analyze",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "restaurar-combinar-paso-9",
+        "title": "Haz clic en el control señalado",
+        "body": "«Analizar combinación» compara el respaldo con la base por id y muestra cuántos registros son nuevos, iguales o en conflicto, por tabla, y el resumen de lo que se va a hacer.",
+        "route": "/internal/database-manager/restore",
+        "route_kind": "heredada",
+        "anchor_attr": "dbm-merge-analyze",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 10,
+        "step_id": "restaurar-combinar-paso-10",
+        "title": "Revisa «No se borra nada de lo que existe.»",
+        "body": "El resumen dice qué se agrega y qué se reemplaza y que no se borra nada. Si hay conflictos se elige quedarse con lo existente, con lo nuevo o revisar uno por uno (lista con selección múltiple, por teclado y lector de pantalla). Aplicar pide el nombre de la base y tu contraseña y hace antes un respaldo automático.",
+        "route": "/internal/database-manager/restore",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-database-manager-salud-bd",
     "name": "Monitor de salud de base de datos",
     "description": "Consulta la pantalla de salud del administrador de base de datos y actualiza el estado en vivo.",
@@ -1745,6 +1859,71 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-logistica-pedidos-lista-resoluciones",
+    "name": "La lista de Pedidos se ve completa en celular, tableta y escritorio",
+    "description": "Logística > Pedidos (view-list genérica) en la matriz de resoluciones: la barra de la lista cabe en la pantalla, el botón de estado no parte la palabra, el título se lee completo, con el cel acostado se ve al menos una fila y «Cargando…» queda junto al logo (#420–#423).",
+    "icon": "fa-truck-fast",
+    "module_model_id": "DeliveryPackage",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pedidos-lista-resoluciones-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Con encabezado, barra de la lista, buscador y barra inferior, al menos una fila se ve completa y se puede tocar, también a 640×360 (#423).",
+        "route": "/internal/pedidos",
+        "route_kind": "inicio",
+        "anchor_attr": "view-list-row-select",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pedidos-lista-resoluciones-paso-2",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Acciones, Crear, contador, páginas y selector de vista caben en la pantalla; si no caben en una fila, pasan a la siguiente (#420).",
+        "route": "/internal/pedidos",
+        "route_kind": "confirmada",
+        "anchor_attr": "view-list-barra",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pedidos-lista-resoluciones-paso-3",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El botón de estado de cada tarjeta y los demás botones muestran la palabra completa («Confirmado», no «Confir/mado») (#421).",
+        "route": "/internal/pedidos",
+        "route_kind": "confirmada",
+        "anchor_attr": "view-list",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "pedidos-lista-resoluciones-paso-4",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El título de la pantalla se lee desde la primera letra: el degradado de la orilla solo sale cuando hay texto escondido que deslizar (#422).",
+        "route": "/internal/pedidos",
+        "route_kind": "confirmada",
+        "anchor_attr": "breadcrumb-actual",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "pedidos-lista-resoluciones-paso-5",
+        "title": "Espera a que cargue la pantalla",
+        "body": "El aviso «Cargando…» queda centrado debajo del logo (celular vertical) o a su lado (cel acostado, tableta y escritorio) (#423).",
+        "route": "/internal/pedidos",
+        "route_kind": "confirmada",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-manuales-reproducir-guia",
     "name": "Reproducir una guía sin saltos de página ni resaltes errados (#333)",
     "description": "Inicia una guía generada desde flujos, avanza pasos y confirma que el coachmark señala su objetivo y que la página no regresa sola a la ruta de inicio.",
@@ -2247,6 +2426,266 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-pos-pos-pin-recarga",
+    "name": "Al recargar la caja se vuelve a pedir el PIN (#417)",
+    "description": "El cajero toma la caja de prueba con su PIN, recarga la página y la caja le pide el PIN otra vez antes de seguir vendiendo.",
+    "icon": "fa-cash-register",
+    "module_model_id": "PosSession",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pos-pin-recarga-paso-1",
+        "title": "Haz clic en el control señalado",
+        "body": "Elige la caja QA-IA de la lista.",
+        "route": "/internal/pos",
+        "route_kind": "inicio",
+        "anchor_attr": "pos-sesion-opcion",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pos-pin-recarga-paso-2",
+        "title": "Haz clic en «Usar sesión seleccionada»",
+        "body": "Toma la caja fija QA-IA (abierta y libre).",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-sesion-usar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pos-pin-recarga-paso-3",
+        "title": "Escribe en «PIN»",
+        "body": "PIN de la caja (el seed lo fija en 2468).",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-input",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "pos-pin-recarga-paso-4",
+        "title": "Haz clic en «Validar PIN»",
+        "body": "Haz clic en «Validar PIN».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-submit",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "pos-pin-recarga-paso-5",
+        "title": "Revisa «Sesión asignada correctamente»",
+        "body": "La caja queda asignada.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "pos-pin-recarga-paso-6",
+        "title": "Recarga la página (F5)",
+        "body": "Recarga la caja (F5).",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "pos-pin-recarga-paso-7",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Después de recargar, la caja pide el PIN otra vez; el desbloqueo anterior ya no vale.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-input",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "pos-pin-recarga-paso-8",
+        "title": "Escribe en «PIN»",
+        "body": "Con el PIN la caja sigue donde estaba.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-input",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "pos-pin-recarga-paso-9",
+        "title": "Haz clic en «Validar PIN»",
+        "body": "Ya desbloqueada, se ve el catálogo para seguir vendiendo.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-submit",
+        "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-pos-pos-sin-conexion-tableta",
+    "name": "Venta del POS sin conexión en tableta (vertical y horizontal)",
+    "description": "En tableta, el cajero toma la caja con red y se queda sin conexión: el aviso «Sin conexión» se lee en un renglón sin tapar el botón de cobrar, la venta se guarda en el equipo y al volver la red se sincroniza sola (#425).",
+    "icon": "fa-cash-register",
+    "module_model_id": "PosSession",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pos-sin-conexion-tableta-paso-1",
+        "title": "Haz clic en el control señalado",
+        "body": "Elige la caja QA-IA",
+        "route": "/internal/pos",
+        "route_kind": "inicio",
+        "anchor_attr": "pos-sesion-opcion",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pos-sin-conexion-tableta-paso-2",
+        "title": "Haz clic en «Usar sesión seleccionada»",
+        "body": "Haz clic en «Usar sesión seleccionada».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-sesion-usar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pos-sin-conexion-tableta-paso-3",
+        "title": "Escribe en «PIN»",
+        "body": "Escribe en «PIN».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-input",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "pos-sin-conexion-tableta-paso-4",
+        "title": "Haz clic en «Validar PIN»",
+        "body": "Haz clic en «Validar PIN».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-submit",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "pos-sin-conexion-tableta-paso-5",
+        "title": "Revisa «Sesión asignada correctamente»",
+        "body": "Revisa «Sesión asignada correctamente».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "pos-sin-conexion-tableta-paso-6",
+        "title": "Haz clic en el control señalado",
+        "body": "Agrega el producto con red",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-catalogo-producto",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "pos-sin-conexion-tableta-paso-7",
+        "title": "Simula modo sin conexión «Sin conexión»",
+        "body": "Se va la red con la venta en curso; sale el aviso «Sin conexión»",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "pos-sin-conexion-tableta-paso-8",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Icono y texto del aviso en un solo renglón (en tableta vertical el icono quedaba solo y el texto partido, #425).",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "aviso-sin-conexion",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "pos-sin-conexion-tableta-paso-9",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El aviso no tapa «Cobrar ahora».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "aviso-sin-conexion",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 10,
+        "step_id": "pos-sin-conexion-tableta-paso-10",
+        "title": "Haz clic en «Cobrar ahora»",
+        "body": "Haz clic en «Cobrar ahora».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-cobrar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 11,
+        "step_id": "pos-sin-conexion-tableta-paso-11",
+        "title": "Escribe en el campo señalado",
+        "body": "Escribe en el campo señalado. Valor: 500.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-pago-efectivo",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "500"
+      },
+      {
+        "order": 12,
+        "step_id": "pos-sin-conexion-tableta-paso-12",
+        "title": "Haz clic en «modo OFFLINE»",
+        "body": "Sin red la venta se guarda en el equipo con su folio y queda pendiente de sincronizar",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-pago-finalizar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 13,
+        "step_id": "pos-sin-conexion-tableta-paso-13",
+        "title": "Restablece la conexión",
+        "body": "Vuelve la red: el POS regresa solo a modo ONLINE y sube la venta guardada en el equipo (sincronización, #425).",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-pos-pos-venta",
     "name": "Venta de mostrador en efectivo",
     "description": "El cajero toma la caja de prueba, agrega un producto desde el catálogo, cobra en efectivo y ve el cambio.",
@@ -2620,6 +3059,28 @@
       {
         "order": 3,
         "step_id": "navegacion-menu-paso-3",
+        "title": "Haz clic en el control señalado",
+        "body": "En el celular el botón de manuales vive en «Más» (barra inferior).",
+        "route": "/internal/interactive-manual/board",
+        "route_kind": "confirmada",
+        "anchor_attr": "mobile-nav-more",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "navegacion-menu-paso-4",
+        "title": "Haz clic en el control señalado",
+        "body": "«Manuales» abre el mismo tablero de manuales interactivos.",
+        "route": "/internal/interactive-manual/board",
+        "route_kind": "heredada",
+        "anchor_attr": "mobile-more-manuales",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "navegacion-menu-paso-5",
         "title": "Haz clic en «Menú»",
         "body": "Abre el menú principal (modal) y deja visible el buscador a todo el ancho, con la lupa en su slot.",
         "route": "/internal/interactive-manual/board",
@@ -2629,8 +3090,8 @@
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "navegacion-menu-paso-4",
+        "order": 6,
+        "step_id": "navegacion-menu-paso-6",
         "title": "Escribe en el campo señalado",
         "body": "Filtra las rutas disponibles escribiendo «Usuarios».",
         "route": "/internal/interactive-manual/board",
@@ -2782,6 +3243,49 @@
         "route_kind": "confirmada",
         "anchor_attr": "turn-board-fullscreen",
         "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "turnos-tablero-paso-4",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Sin marco no hay encabezado: el menú de cuenta del tablero trae cerrar sesión y tema, y llena el clic derecho (#405)",
+        "route": "/internal/turn-dashboard",
+        "route_kind": "confirmada",
+        "anchor_attr": "turn-board-account",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "turnos-tablero-paso-5",
+        "title": "Presiona Control+k",
+        "body": "Ctrl+K abre el menú general también en el tablero (#405)",
+        "route": "/internal/turn-dashboard",
+        "route_kind": "confirmada",
+        "anchor_attr": "main-menu-search",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "turnos-tablero-paso-6",
+        "title": "Presiona Escape",
+        "body": "Presiona Escape.",
+        "route": "/internal/turn-dashboard",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "turnos-tablero-paso-7",
+        "title": "Haz clic en «Salir»",
+        "body": "Salir deja la pantalla completa y vuelve al inicio (#405)",
+        "route": "/internal/turn-dashboard",
+        "route_kind": "heredada",
+        "anchor_attr": "turn-board-exit",
+        "action_hint": "click",
         "placement": "auto"
       }
     ]
@@ -2973,12 +3477,12 @@
       {
         "order": 1,
         "step_id": "buscador-lista-escritorio-paso-1",
-        "title": "Revisa esta parte de la pantalla",
-        "body": "La barra superior de la lista trae el buscador.",
+        "title": "Haz clic en «Buscar»",
+        "body": "La lupa de la barra superior de la lista abre el buscador.",
         "route": "/internal/pedidos",
         "route_kind": "inicio",
-        "anchor_attr": "header-actions-buscar-campo",
-        "action_hint": "observe",
+        "anchor_attr": "header-actions-buscar",
+        "action_hint": "click",
         "placement": "auto"
       },
       {
@@ -2987,7 +3491,7 @@
         "title": "Escribe en «Buscar...»",
         "body": "Lo escrito queda en el campo sin invertirse ni perderse.",
         "route": "/internal/pedidos",
-        "route_kind": "confirmada",
+        "route_kind": "heredada",
         "anchor_attr": "header-actions-buscar-campo",
         "action_hint": "input",
         "placement": "auto",
@@ -3041,17 +3545,28 @@
       {
         "order": 1,
         "step_id": "clientes-por-vendedor-paso-1",
-        "title": "Haz clic en «Abrir opciones de usuario»",
-        "body": "Haz clic en «Abrir opciones de usuario».",
+        "title": "Haz clic en «Cuenta y más opciones»",
+        "body": "En el celular las opciones de la cuenta se abren con «Cuenta» de la barra inferior.",
         "route": "/offline/pedidos/mis-pedidos",
         "route_kind": "inicio",
-        "anchor_attr": "cuenta-opciones",
+        "anchor_attr": "offline-cuenta",
         "action_hint": "click",
         "placement": "auto"
       },
       {
         "order": 2,
         "step_id": "clientes-por-vendedor-paso-2",
+        "title": "Haz clic en «Abrir opciones de usuario»",
+        "body": "Haz clic en «Abrir opciones de usuario».",
+        "route": "/offline/pedidos/mis-pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "cuenta-opciones",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "clientes-por-vendedor-paso-3",
         "title": "Haz clic en «Sincronizar datos»",
         "body": "Baja al teléfono solo los clientes asignados al vendedor; el núcleo filtra la lista",
         "route": "/offline/pedidos/mis-pedidos",
@@ -3061,8 +3576,8 @@
         "placement": "auto"
       },
       {
-        "order": 3,
-        "step_id": "clientes-por-vendedor-paso-3",
+        "order": 4,
+        "step_id": "clientes-por-vendedor-paso-4",
         "title": "Haz clic en «Nuevo pedido»",
         "body": "Haz clic en «Nuevo pedido».",
         "route": "/offline/pedidos/mis-pedidos",
@@ -3072,8 +3587,8 @@
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "clientes-por-vendedor-paso-4",
+        "order": 5,
+        "step_id": "clientes-por-vendedor-paso-5",
         "title": "Escribe en «Buscar cliente»",
         "body": "El cliente de otro vendedor no sale aunque se escriba su nombre",
         "route": "/crear",
@@ -3084,8 +3599,8 @@
         "expected_value": "ajeno cliente"
       },
       {
-        "order": 5,
-        "step_id": "clientes-por-vendedor-paso-5",
+        "order": 6,
+        "step_id": "clientes-por-vendedor-paso-6",
         "title": "Escribe en «Buscar cliente»",
         "body": "Se busca por palabras del nombre, en otro orden y sin acento («Crédito»)",
         "route": "/crear",
@@ -3096,8 +3611,8 @@
         "expected_value": "credito cliente"
       },
       {
-        "order": 6,
-        "step_id": "clientes-por-vendedor-paso-6",
+        "order": 7,
+        "step_id": "clientes-por-vendedor-paso-7",
         "title": "Haz clic en el control señalado",
         "body": "Sale su cliente asignado y se elige",
         "route": "/crear",
@@ -4297,17 +4812,28 @@
       {
         "order": 1,
         "step_id": "ventas-ruta-enviar-pendientes-paso-1",
-        "title": "Haz clic en «Abrir opciones de usuario»",
-        "body": "Haz clic en «Abrir opciones de usuario».",
+        "title": "Haz clic en «Cuenta y más opciones»",
+        "body": "En el celular las opciones de la cuenta se abren con «Cuenta» de la barra inferior.",
         "route": "/offline/pedidos/mis-pedidos",
         "route_kind": "inicio",
-        "anchor_attr": "cuenta-opciones",
+        "anchor_attr": "offline-cuenta",
         "action_hint": "click",
         "placement": "auto"
       },
       {
         "order": 2,
         "step_id": "ventas-ruta-enviar-pendientes-paso-2",
+        "title": "Haz clic en «Abrir opciones de usuario»",
+        "body": "Haz clic en «Abrir opciones de usuario».",
+        "route": "/offline/pedidos/mis-pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "cuenta-opciones",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "ventas-ruta-enviar-pendientes-paso-3",
         "title": "Haz clic en «Sincronizar datos»",
         "body": "Baja al teléfono el catálogo vendible, los clientes y la existencia del almacén del vendedor",
         "route": "/offline/pedidos/mis-pedidos",
@@ -4317,8 +4843,8 @@
         "placement": "auto"
       },
       {
-        "order": 3,
-        "step_id": "ventas-ruta-enviar-pendientes-paso-3",
+        "order": 4,
+        "step_id": "ventas-ruta-enviar-pendientes-paso-4",
         "title": "Haz clic en «Nuevo pedido»",
         "body": "Haz clic en «Nuevo pedido».",
         "route": "/offline/pedidos/mis-pedidos",
@@ -4328,8 +4854,8 @@
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "ventas-ruta-enviar-pendientes-paso-4",
+        "order": 5,
+        "step_id": "ventas-ruta-enviar-pendientes-paso-5",
         "title": "Simula modo sin conexión «Sin conexión»",
         "body": "El pedido se captura sin red con lo guardado en el teléfono",
         "route": "/crear",
@@ -4338,8 +4864,8 @@
         "placement": "auto"
       },
       {
-        "order": 5,
-        "step_id": "ventas-ruta-enviar-pendientes-paso-5",
+        "order": 6,
+        "step_id": "ventas-ruta-enviar-pendientes-paso-6",
         "title": "Escribe en «Buscar cliente»",
         "body": "Escribe en «Buscar cliente».",
         "route": "/crear",
@@ -4349,8 +4875,8 @@
         "placement": "auto"
       },
       {
-        "order": 6,
-        "step_id": "ventas-ruta-enviar-pendientes-paso-6",
+        "order": 7,
+        "step_id": "ventas-ruta-enviar-pendientes-paso-7",
         "title": "Haz clic en el control señalado",
         "body": "Haz clic en el control señalado.",
         "route": "/crear",
@@ -4359,8 +4885,8 @@
         "placement": "auto"
       },
       {
-        "order": 7,
-        "step_id": "ventas-ruta-enviar-pendientes-paso-7",
+        "order": 8,
+        "step_id": "ventas-ruta-enviar-pendientes-paso-8",
         "title": "Escribe en «Buscar artículos»",
         "body": "Escribe en «Buscar artículos».",
         "route": "/crear",
@@ -4370,8 +4896,8 @@
         "placement": "auto"
       },
       {
-        "order": 8,
-        "step_id": "ventas-ruta-enviar-pendientes-paso-8",
+        "order": 9,
+        "step_id": "ventas-ruta-enviar-pendientes-paso-9",
         "title": "Haz clic en el control señalado",
         "body": "Tiene existencia en el almacén del vendedor, así que entra al pedido aunque su precio sea $0",
         "route": "/crear",
@@ -4380,8 +4906,8 @@
         "placement": "auto"
       },
       {
-        "order": 9,
-        "step_id": "ventas-ruta-enviar-pendientes-paso-9",
+        "order": 10,
+        "step_id": "ventas-ruta-enviar-pendientes-paso-10",
         "title": "Haz clic en «Guardar»",
         "body": "Haz clic en «Guardar».",
         "route": "/crear",
@@ -4391,8 +4917,8 @@
         "placement": "auto"
       },
       {
-        "order": 10,
-        "step_id": "ventas-ruta-enviar-pendientes-paso-10",
+        "order": 11,
+        "step_id": "ventas-ruta-enviar-pendientes-paso-11",
         "title": "Haz clic en «No ahora»",
         "body": "Haz clic en «No ahora».",
         "route": "/crear",
@@ -4401,8 +4927,8 @@
         "placement": "auto"
       },
       {
-        "order": 11,
-        "step_id": "ventas-ruta-enviar-pendientes-paso-11",
+        "order": 12,
+        "step_id": "ventas-ruta-enviar-pendientes-paso-12",
         "title": "Restablece la conexión",
         "body": "Vuelve la señal",
         "route": "/crear",
@@ -4411,8 +4937,8 @@
         "placement": "auto"
       },
       {
-        "order": 12,
-        "step_id": "ventas-ruta-enviar-pendientes-paso-12",
+        "order": 13,
+        "step_id": "ventas-ruta-enviar-pendientes-paso-13",
         "title": "Haz clic en «Enviar (1)»",
         "body": "El núcleo crea el pedido en el estado del parámetro (Confirmado por omisión) y, como no tiene precio, lo confirma con aviso en vez de bajarlo a borrador",
         "route": "/crear",
@@ -4422,8 +4948,8 @@
         "placement": "auto"
       },
       {
-        "order": 13,
-        "step_id": "ventas-ruta-enviar-pendientes-paso-13",
+        "order": 14,
+        "step_id": "ventas-ruta-enviar-pendientes-paso-14",
         "title": "Espera a que cargue la pantalla",
         "body": "En Ventas → Pedidos el pedido aparece Confirmado",
         "route": "/crear",
@@ -4445,17 +4971,28 @@
       {
         "order": 1,
         "step_id": "ventas-ruta-observaciones-partida-paso-1",
-        "title": "Haz clic en «Abrir opciones de usuario»",
-        "body": "Haz clic en «Abrir opciones de usuario».",
+        "title": "Haz clic en «Cuenta y más opciones»",
+        "body": "En el celular las opciones de la cuenta se abren con «Cuenta» de la barra inferior.",
         "route": "/offline/pedidos/mis-pedidos",
         "route_kind": "inicio",
-        "anchor_attr": "cuenta-opciones",
+        "anchor_attr": "offline-cuenta",
         "action_hint": "click",
         "placement": "auto"
       },
       {
         "order": 2,
         "step_id": "ventas-ruta-observaciones-partida-paso-2",
+        "title": "Haz clic en «Abrir opciones de usuario»",
+        "body": "Haz clic en «Abrir opciones de usuario».",
+        "route": "/offline/pedidos/mis-pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "cuenta-opciones",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "ventas-ruta-observaciones-partida-paso-3",
         "title": "Haz clic en «Sincronizar datos»",
         "body": "Haz clic en «Sincronizar datos».",
         "route": "/offline/pedidos/mis-pedidos",
@@ -4465,8 +5002,8 @@
         "placement": "auto"
       },
       {
-        "order": 3,
-        "step_id": "ventas-ruta-observaciones-partida-paso-3",
+        "order": 4,
+        "step_id": "ventas-ruta-observaciones-partida-paso-4",
         "title": "Haz clic en «Nuevo pedido»",
         "body": "Haz clic en «Nuevo pedido».",
         "route": "/offline/pedidos/mis-pedidos",
@@ -4476,8 +5013,8 @@
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "ventas-ruta-observaciones-partida-paso-4",
+        "order": 5,
+        "step_id": "ventas-ruta-observaciones-partida-paso-5",
         "title": "Escribe en «Buscar cliente»",
         "body": "Escribe en «Buscar cliente».",
         "route": "/crear",
@@ -4487,8 +5024,8 @@
         "placement": "auto"
       },
       {
-        "order": 5,
-        "step_id": "ventas-ruta-observaciones-partida-paso-5",
+        "order": 6,
+        "step_id": "ventas-ruta-observaciones-partida-paso-6",
         "title": "Haz clic en el control señalado",
         "body": "Haz clic en el control señalado.",
         "route": "/crear",
@@ -4497,8 +5034,8 @@
         "placement": "auto"
       },
       {
-        "order": 6,
-        "step_id": "ventas-ruta-observaciones-partida-paso-6",
+        "order": 7,
+        "step_id": "ventas-ruta-observaciones-partida-paso-7",
         "title": "Escribe en «Buscar artículos»",
         "body": "Escribe en «Buscar artículos».",
         "route": "/crear",
@@ -4508,8 +5045,8 @@
         "placement": "auto"
       },
       {
-        "order": 7,
-        "step_id": "ventas-ruta-observaciones-partida-paso-7",
+        "order": 8,
+        "step_id": "ventas-ruta-observaciones-partida-paso-8",
         "title": "Haz clic en el control señalado",
         "body": "Haz clic en el control señalado.",
         "route": "/crear",
@@ -4518,8 +5055,8 @@
         "placement": "auto"
       },
       {
-        "order": 8,
-        "step_id": "ventas-ruta-observaciones-partida-paso-8",
+        "order": 9,
+        "step_id": "ventas-ruta-observaciones-partida-paso-9",
         "title": "Haz clic en «Notas por línea»",
         "body": "Abre el campo de observación de cada partida",
         "route": "/crear",
@@ -4528,8 +5065,8 @@
         "placement": "auto"
       },
       {
-        "order": 9,
-        "step_id": "ventas-ruta-observaciones-partida-paso-9",
+        "order": 10,
+        "step_id": "ventas-ruta-observaciones-partida-paso-10",
         "title": "Escribe en «Observaciones de la línea»",
         "body": "Teclea «Ejemplo» letra por letra; no debe quedar «olpmejE»",
         "route": "/crear",
@@ -4552,17 +5089,28 @@
       {
         "order": 1,
         "step_id": "ventas-ruta-sin-conexion-paso-1",
-        "title": "Haz clic en «Abrir opciones de usuario»",
-        "body": "Haz clic en «Abrir opciones de usuario».",
+        "title": "Haz clic en «Cuenta y más opciones»",
+        "body": "En el celular las opciones de la cuenta se abren con «Cuenta» de la barra inferior.",
         "route": "/offline/pedidos/mis-pedidos",
         "route_kind": "inicio",
-        "anchor_attr": "cuenta-opciones",
+        "anchor_attr": "offline-cuenta",
         "action_hint": "click",
         "placement": "auto"
       },
       {
         "order": 2,
         "step_id": "ventas-ruta-sin-conexion-paso-2",
+        "title": "Haz clic en «Abrir opciones de usuario»",
+        "body": "Haz clic en «Abrir opciones de usuario».",
+        "route": "/offline/pedidos/mis-pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "cuenta-opciones",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "ventas-ruta-sin-conexion-paso-3",
         "title": "Haz clic en «Sincronizar datos»",
         "body": "Baja catálogo, clientes, listas de precio y la existencia del almacén del vendedor al teléfono",
         "route": "/offline/pedidos/mis-pedidos",
@@ -4572,8 +5120,8 @@
         "placement": "auto"
       },
       {
-        "order": 3,
-        "step_id": "ventas-ruta-sin-conexion-paso-3",
+        "order": 4,
+        "step_id": "ventas-ruta-sin-conexion-paso-4",
         "title": "Haz clic en «Nuevo pedido»",
         "body": "Haz clic en «Nuevo pedido».",
         "route": "/offline/pedidos/mis-pedidos",
@@ -4583,8 +5131,8 @@
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "ventas-ruta-sin-conexion-paso-4",
+        "order": 5,
+        "step_id": "ventas-ruta-sin-conexion-paso-5",
         "title": "Simula modo sin conexión «Sin conexión»",
         "body": "Ya en ruta se va la señal; el pedido se sigue capturando con lo guardado",
         "route": "/crear",
@@ -4593,8 +5141,8 @@
         "placement": "auto"
       },
       {
-        "order": 5,
-        "step_id": "ventas-ruta-sin-conexion-paso-5",
+        "order": 6,
+        "step_id": "ventas-ruta-sin-conexion-paso-6",
         "title": "Escribe en «Buscar cliente»",
         "body": "Los clientes salen de la caché del teléfono",
         "route": "/crear",
@@ -4604,8 +5152,8 @@
         "placement": "auto"
       },
       {
-        "order": 6,
-        "step_id": "ventas-ruta-sin-conexion-paso-6",
+        "order": 7,
+        "step_id": "ventas-ruta-sin-conexion-paso-7",
         "title": "Haz clic en el control señalado",
         "body": "Elige el cliente de la lista (con teclado, flechas y Enter)",
         "route": "/crear",
@@ -4614,8 +5162,8 @@
         "placement": "auto"
       },
       {
-        "order": 7,
-        "step_id": "ventas-ruta-sin-conexion-paso-7",
+        "order": 8,
+        "step_id": "ventas-ruta-sin-conexion-paso-8",
         "title": "Escribe en «Buscar artículos»",
         "body": "Escribe en «Buscar artículos».",
         "route": "/crear",
@@ -4625,8 +5173,8 @@
         "placement": "auto"
       },
       {
-        "order": 8,
-        "step_id": "ventas-ruta-sin-conexion-paso-8",
+        "order": 9,
+        "step_id": "ventas-ruta-sin-conexion-paso-9",
         "title": "Haz clic en el control señalado",
         "body": "Bloqueo; sin existencia en el almacén del vendedor el artículo no entra al pedido",
         "route": "/crear",
@@ -4635,8 +5183,8 @@
         "placement": "auto"
       },
       {
-        "order": 9,
-        "step_id": "ventas-ruta-sin-conexion-paso-9",
+        "order": 10,
+        "step_id": "ventas-ruta-sin-conexion-paso-10",
         "title": "Haz clic en «Borrar texto»",
         "body": "Al escribir aparece la X del buscador; tocarla borra lo escrito y reinicia la búsqueda del catálogo (#258)",
         "route": "/crear",
@@ -4646,8 +5194,8 @@
         "placement": "auto"
       },
       {
-        "order": 10,
-        "step_id": "ventas-ruta-sin-conexion-paso-10",
+        "order": 11,
+        "step_id": "ventas-ruta-sin-conexion-paso-11",
         "title": "Escribe en «Buscar artículos»",
         "body": "Escribe en «Buscar artículos».",
         "route": "/crear",
@@ -4657,8 +5205,8 @@
         "placement": "auto"
       },
       {
-        "order": 11,
-        "step_id": "ventas-ruta-sin-conexion-paso-11",
+        "order": 12,
+        "step_id": "ventas-ruta-sin-conexion-paso-12",
         "title": "Haz clic en el control señalado",
         "body": "Haz clic en el control señalado.",
         "route": "/crear",
@@ -4667,8 +5215,8 @@
         "placement": "auto"
       },
       {
-        "order": 12,
-        "step_id": "ventas-ruta-sin-conexion-paso-12",
+        "order": 13,
+        "step_id": "ventas-ruta-sin-conexion-paso-13",
         "title": "Haz clic en «Guardar»",
         "body": "Se guarda en el teléfono como pendiente de enviar",
         "route": "/crear",
@@ -4678,8 +5226,8 @@
         "placement": "auto"
       },
       {
-        "order": 13,
-        "step_id": "ventas-ruta-sin-conexion-paso-13",
+        "order": 14,
+        "step_id": "ventas-ruta-sin-conexion-paso-14",
         "title": "Haz clic en «No ahora»",
         "body": "Sin impresora Zebra no se imprime; vuelve a la lista con 1 pedido por enviar",
         "route": "/crear",
@@ -4688,8 +5236,8 @@
         "placement": "auto"
       },
       {
-        "order": 14,
-        "step_id": "ventas-ruta-sin-conexion-paso-14",
+        "order": 15,
+        "step_id": "ventas-ruta-sin-conexion-paso-15",
         "title": "Espera a que cargue la pantalla",
         "body": "Bloqueo; con pedidos pendientes y sin red, «Enviar» no se puede usar",
         "route": "/crear",
@@ -4698,10 +5246,241 @@
         "placement": "auto"
       },
       {
-        "order": 15,
-        "step_id": "ventas-ruta-sin-conexion-paso-15",
+        "order": 16,
+        "step_id": "ventas-ruta-sin-conexion-paso-16",
         "title": "Restablece la conexión",
         "body": "Restablece la conexión.",
+        "route": "/crear",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-ventas-ventas-ruta-sin-conexion-tableta",
+    "name": "Ventas en ruta sin conexión en tableta (vertical y horizontal)",
+    "description": "En tableta, el vendedor sincroniza, se queda sin red y captura un pedido en Ventas en ruta: el aviso «Sin conexión» se lee en un renglón y no tapa el buscador de cliente ni la barra inferior; el pedido queda guardado en la lista y «Enviar» bloqueado hasta que vuelva la red; con red el aviso se quita (#425).",
+    "icon": "fa-cart-shopping",
+    "module_model_id": "Pedidos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-1",
+        "title": "Haz clic en «Cuenta y más opciones»",
+        "body": "Diseño móvil (tableta vertical): «Cuenta» está en la barra inferior.",
+        "route": "/offline/pedidos/mis-pedidos",
+        "route_kind": "inicio",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-2",
+        "title": "Haz clic en «Abrir opciones de usuario»",
+        "body": "Diseño de escritorio (tableta horizontal): las opciones de la cuenta están arriba a la derecha.",
+        "route": "/offline/pedidos/mis-pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "cuenta-opciones",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-3",
+        "title": "Haz clic en «Sincronizar datos»",
+        "body": "Con red, baja catálogo, clientes y existencia del almacén del vendedor a la tableta",
+        "route": "/offline/pedidos/mis-pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "offline-sincronizar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-4",
+        "title": "Haz clic en «Nuevo pedido»",
+        "body": "Haz clic en «Nuevo pedido».",
+        "route": "/offline/pedidos/mis-pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "offline-pedido-nuevo",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-5",
+        "title": "Simula modo sin conexión «Sin conexión»",
+        "body": "Se va la señal con el pedido abierto; arriba (horizontal) o encima de la barra inferior (vertical) sale el aviso «Sin conexión»",
+        "route": "/crear",
+        "route_kind": "confirmada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-6",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El aviso no tapa el buscador de cliente (en tableta vertical antes quedaba encima de «Buscar cliente», #425).",
+        "route": "/crear",
+        "route_kind": "confirmada",
+        "anchor_attr": "aviso-sin-conexion",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-7",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Icono y texto del aviso van en un solo renglón (antes el icono quedaba solo arriba y el texto partido en dos, #425).",
+        "route": "/crear",
+        "route_kind": "confirmada",
+        "anchor_attr": "aviso-sin-conexion",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-8",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "En diseño móvil el aviso queda encima de la barra inferior (Atrás, Artículos, Guardar, Notas), sin taparla.",
+        "route": "/crear",
+        "route_kind": "confirmada",
+        "anchor_attr": "aviso-sin-conexion",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-9",
+        "title": "Escribe en «Buscar cliente»",
+        "body": "En diseño móvil el buscador de cliente se abre solo en una hoja al crear el pedido; los clientes salen de la caché de la tableta.",
+        "route": "/crear",
+        "route_kind": "confirmada",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 10,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-10",
+        "title": "Escribe en «Buscar cliente»",
+        "body": "Los clientes salen de la caché de la tableta",
+        "route": "/crear",
+        "route_kind": "confirmada",
+        "anchor_attr": "offline-cliente",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 11,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-11",
+        "title": "Haz clic en el control señalado",
+        "body": "Haz clic en el control señalado.",
+        "route": "/crear",
+        "route_kind": "confirmada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 12,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-12",
+        "title": "Haz clic en «Agregar artículos»",
+        "body": "En diseño móvil el catálogo se abre con «Artículos» de la barra inferior.",
+        "route": "/crear",
+        "route_kind": "heredada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 13,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-13",
+        "title": "Escribe en «Buscar artículos»",
+        "body": "Escribe en «Buscar artículos».",
+        "route": "/crear",
+        "route_kind": "heredada",
+        "anchor_attr": "offline-catalogo-buscar",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 14,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-14",
+        "title": "Haz clic en el control señalado",
+        "body": "Haz clic en el control señalado.",
+        "route": "/crear",
+        "route_kind": "heredada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 15,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-15",
+        "title": "Presiona Escape",
+        "body": "En diseño móvil el catálogo es una hoja sobre la barra inferior: se cierra para llegar a «Guardar».",
+        "route": "/crear",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 16,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-16",
+        "title": "Haz clic en «Guardar»",
+        "body": "Se guarda en la tableta como pendiente de enviar",
+        "route": "/crear",
+        "route_kind": "heredada",
+        "anchor_attr": "offline-pedido-guardar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 17,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-17",
+        "title": "Haz clic en «No ahora»",
+        "body": "Sin impresora Zebra no se imprime; vuelve a la lista con el pedido por enviar y el aviso sigue a la vista",
+        "route": "/crear",
+        "route_kind": "heredada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 18,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-18",
+        "title": "Revisa «Sincronización»",
+        "body": "Las columnas (horizontal) y las tarjetas (vertical) dicen «Cliente», «Artículos» y «Sincronización», no «Name», «Articulos Count» ni «Sincronizacion Estado» (#425).",
+        "route": "/crear",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 19,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-19",
+        "title": "Espera a que cargue la pantalla",
+        "body": "Bloqueo; sin red, «Enviar pendientes» no se puede usar",
+        "route": "/crear",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 20,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-20",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "En la lista el aviso tampoco tapa la barra inferior (Pedidos, Nuevo, Enviar, Cuenta).",
+        "route": "/crear",
+        "route_kind": "heredada",
+        "anchor_attr": "aviso-sin-conexion",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 21,
+        "step_id": "ventas-ruta-sin-conexion-tableta-paso-21",
+        "title": "Restablece la conexión",
+        "body": "Vuelve la señal: el aviso «Sin conexión» se quita y el pedido guardado sigue en la lista, listo para «Enviar pendientes» (sincronización, #425).",
         "route": "/crear",
         "route_kind": "heredada",
         "action_hint": "observe",

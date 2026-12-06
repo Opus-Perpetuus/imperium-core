@@ -6,10 +6,12 @@
  * Si el usuario ya existe no se reescriben correo ni contraseña: un servidor
  * ya instalado y «Sembrar opciones por defecto» no restauran ninguna clave.
  */
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { print_console_log } from './debug-request-log.ts';
 import { SEED_ADMIN_REF } from './group-access.ts';
+import { hash_reset_token } from './password-reset.ts';
 import type { ImperiumStore } from './store.ts';
 
 export const SUPERADMIN_EMAIL = 'admin@admin.com';

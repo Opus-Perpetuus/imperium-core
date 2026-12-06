@@ -1,7 +1,7 @@
 /**
  * PIN de sesión POS: mismo contrato que el plugin original (notice + reto + token).
  */
-import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
 import type { ImperiumStore } from './store.ts';
 
@@ -65,13 +65,15 @@ export type UserPinNotice = {
 	unlock_expires_at: string;
 };
 
-function pin_secret() {
-	return (
-		process.env.USER_PIN_TOKEN_SECRET ??
-		process.env.SESSION_SECRET ??
-		process.env.ORIGIN ??
-		'imperium-user-pin-secret'
-	);
+// Solo USER_PIN_TOKEN_SECRET (#382). SESSION_SECRET y ORIGIN no son secretos (el
+// instalador siembra el primero con un valor conocido y el segundo es público),
+// así que no sirven de respaldo. Sin la variable la llave es del proceso, como
+// en realtime-tokens.ts: un reinicio solo pide el PIN otra vez.
+const PROCESS_PIN_SECRET = randomBytes(32);
+
+export function pin_secret(): string | Buffer {
+	const configured = process.env.USER_PIN_TOKEN_SECRET?.trim();
+	return configured ? configured : PROCESS_PIN_SECRET;
 }
 
 function b64url(value: Buffer) {

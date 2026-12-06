@@ -910,6 +910,61 @@ export async function seed_default_data(ctx: ModuleCtx) {
 }
 
 /**
+ * #403: chequeo de solo lectura de menús declarados vs base, y por grupo lo
+ * que se busca vs lo que sale en el árbol. No escribe nada.
+ */
+export async function menu_audit(ctx: ModuleCtx) {
+	const { is_seed_admin } = await import('./group-access.ts');
+	if (!is_seed_admin(ctx.actor ?? null)) {
+		throw Object.assign(
+			new Error('Solo el superadministrador puede revisar los menús.'),
+			{ status: 403, code: 'admin_required' },
+		);
+	}
+	const { audit_menu_visibility, group_menu_access } = await import('./menu-audit.ts');
+	const { disabled_subject_slugs } = await import('./subjects-admin.ts');
+	const { load_installed_menu_snapshots, overlay_snapshot_menus } = await import(
+		'./snapshot-menu-overlay.ts'
+	);
+	const scan = async (resource: string, include_inactive: boolean) => {
+		const out: ImperiumDoc[] = [];
+		if (!ctx.store.has(resource)) return out;
+		for await (const page of ctx.store.scan(resource, { include_inactive })) out.push(...page);
+		return out;
+	};
+	const rows = await scan('menu-management', true);
+	const rights = await scan('access-rights', false);
+	const groups = await scan('user-group', false);
+	const report = audit_menu_visibility({
+		view: {
+			subjects: overlay_snapshot_menus(
+				ctx.store.subjects,
+				await load_installed_menu_snapshots(ctx.sql),
+			),
+		},
+		rows,
+		disabled: await disabled_subject_slugs(ctx.store, ctx.sql),
+		groups: [
+			{ name: 'Superadministrador', access: { has_full_access: true } },
+			...groups.map((group) => ({
+				name: String(group.name ?? group._ref ?? group._id ?? ''),
+				ref: String(group._ref ?? ''),
+				access: group_menu_access(group, rights, (model) =>
+					ctx.store.is_model_installed(model),
+				),
+			})),
+		],
+	});
+	const hidden = report.groups.reduce((n, g) => n + g.hidden_in_tree.length, 0);
+	return ok(
+		[report],
+		report.ok
+			? 'Todos los menús declarados existen y se ven en el menú.'
+			: `Faltan ${report.missing.length}, apagados ${report.inactive.length}, escondidos en el árbol ${hidden}.`,
+	);
+}
+
+/**
  * Siembra de una instalación nueva. El arranque ya crea lo que falte, pero en
  * una base virgen corre antes de que `install-schemas` cree las tablas y no
  * tiene dónde escribir: esto repite esa pasada con las tablas puestas. Las

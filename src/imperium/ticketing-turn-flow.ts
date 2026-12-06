@@ -111,8 +111,30 @@ async function max_priority_of_turn(store: ImperiumStore, turn: ImperiumDoc): Pr
 	return Math.max(...values);
 }
 
-async function next_consecutive(store: ImperiumStore, letter: string): Promise<number> {
+/**
+ * #302: dos kioscos que confirman a la vez leían el mismo consecutivo y
+ * sacaban el mismo folio. La lectura y el incremento de cada prefijo van en
+ * fila dentro del núcleo.
+ */
+const consecutive_lane = new Map<string, Promise<unknown>>();
+
+function next_consecutive(store: ImperiumStore, letter: string): Promise<number> {
 	const prefix = letter.toUpperCase();
+	const run = (consecutive_lane.get(prefix) ?? Promise.resolve()).then(() =>
+		read_and_bump_consecutive(store, prefix),
+	);
+	const tail = run.then(
+		() => undefined,
+		() => undefined,
+	);
+	consecutive_lane.set(prefix, tail);
+	void tail.then(() => {
+		if (consecutive_lane.get(prefix) === tail) consecutive_lane.delete(prefix);
+	});
+	return run;
+}
+
+async function read_and_bump_consecutive(store: ImperiumStore, prefix: string): Promise<number> {
 	if (!store.has('ticketing-system-consecutive')) {
 		let max = -1;
 		for await (const page of store.scan('ticketing-system-turn', {
