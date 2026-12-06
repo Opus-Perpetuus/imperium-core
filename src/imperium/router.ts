@@ -23,6 +23,7 @@ import {
 	is_public_auth_get,
 	is_public_extra_action,
 } from './auth.ts';
+import { handle_bootstrap_admin, is_bootstrap_admin_request } from './bootstrap-admin.ts';
 import {
 	can_enter_internal,
 	PUBLIC_LANDING_ENABLED_REF,
@@ -249,8 +250,11 @@ export function create_imperium_layer(sql: Bun.SQL) {
 				});
 				return portal ? add_cors(req, portal) : portal;
 			}
-			if (is_auth_login_post(req) || is_public_auth_get(req) || is_auth_logout(req)) {
+			if (is_auth_login_post(req) || is_public_auth_get(req) || is_auth_logout(req) || is_bootstrap_admin_request(req)) {
 				await ensure_session_table(sql);
+				if (is_bootstrap_admin_request(req)) {
+					return add_cors(req, await handle_bootstrap_admin(store, sql, req));
+				}
 				const auth_url = new URL(req.url);
 				auth_url.pathname = strip_api_prefix(auth_url.pathname);
 				return add_cors(

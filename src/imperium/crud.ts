@@ -9,6 +9,8 @@ import { odoo_only_config_denied } from './odoo-only-config.ts';
 import { decorate_list_instance_type } from './list-headers.ts';
 import { apply_public_user_create } from '@opus-perpetuus/imperium-core-kit';
 import { as_array, as_object, fail, ok, type ImperiumDoc } from './envelope.ts';
+import { assert_password_policy } from './password-policy.ts';
+import { refuse_seed_admin_delete } from './group-access.ts';
 import { run_batch_import } from './batch-import.ts';
 import { query_list, read_imperium_body } from './body.ts';
 import { related_model_for_field, type ImperiumStore } from './store.ts';
@@ -764,6 +766,7 @@ export async function handle_crud(
 		assert_inventory_ledger_write(resource, 'delete');
 		const scope = await record_rule_scope(store, actor, resource, method);
 		const doc = await store.find_id(resource, segs[1]);
+		if (is_user_resource(resource)) refuse_seed_admin_delete(doc ?? null);
 		await assert_id_in_scope(store, resource, segs[1], doc, scope, method);
 		await assert_no_incoming_references(store, resource, segs[1]!);
 		if (is_pattern_parts_resource(resource)) {
@@ -1919,10 +1922,6 @@ export const USER_SECRET_KEYS = new Set([
 ]);
 /** El original nunca selecciona `pin_hash` en list/detalle; solo en verify. */
 export const ALWAYS_SECRET_KEYS = new Set(['pin_hash']);
-const PASSWORD_MIN_LENGTH = 12;
-const PASSWORD_MAX_LENGTH = 1024;
-const PASSWORD_TOO_SHORT_MESSAGE = `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres`;
-const PASSWORD_TOO_LONG_MESSAGE = `La contraseña no puede superar ${PASSWORD_MAX_LENGTH} caracteres`;
 
 function is_user_resource(resource: string) {
 	return resource === 'user' || resource === 'usuario';
@@ -1963,7 +1962,7 @@ export async function prepare_user_write(
 	const out: ImperiumDoc = apply_public_user_create({ ...doc });
 	if (typeof out.email === 'string') out.email = out.email.trim().toLowerCase();
 	if (out.password === undefined) {
-		if (require_password) throw new Error(PASSWORD_TOO_SHORT_MESSAGE);
+		if (require_password) assert_password_policy(out.password);
 		return out;
 	}
 	const value = typeof out.password === 'string' ? out.password : '';
@@ -1971,10 +1970,9 @@ export async function prepare_user_write(
 		delete out.password;
 		return out;
 	}
-	if (value.length < PASSWORD_MIN_LENGTH) throw new Error(PASSWORD_TOO_SHORT_MESSAGE);
-	if (value.length > PASSWORD_MAX_LENGTH) throw new Error(PASSWORD_TOO_LONG_MESSAGE);
+	const plain = assert_password_policy(out.password);
 	const argon2 = await import('argon2');
-	out.password = await argon2.hash(value, {
+	out.password = await argon2.hash(plain, {
 		type: argon2.argon2id,
 		memoryCost: 2 ** 16,
 		timeCost: 3,

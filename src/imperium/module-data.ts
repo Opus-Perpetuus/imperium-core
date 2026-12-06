@@ -861,10 +861,10 @@ export async function run_default_seed_steps(steps: DefaultSeedStep[]) {
  * "Sembrar opciones por defecto" de Módulos: crea lo que falte sin pisar nada.
  * En v13 eso son los parámetros de configuración, los menús y permisos de las
  * apps instaladas y las guías del manual interactivo —los mismos sembradores
- * idempotentes del arranque—, no los
- * `module.data` del árbol Express. Lo único que sí pisa es el superadministrador
- * (correo, contraseña e imagen) y la carpeta o ruta de los menús de app; por
- * eso solo lo corre él.
+ * idempotentes del arranque—, no los `module.data` del árbol Express. No
+ * restablece correo ni contraseña del superadministrador. Si ese usuario no
+ * existe, el paso lo reporta y el resto sigue. Sí corrige la carpeta o la
+ * ruta de los menús de app.
  */
 export async function seed_default_data(ctx: ModuleCtx) {
 	const { is_seed_admin } = await import('./group-access.ts');
@@ -877,12 +877,12 @@ export async function seed_default_data(ctx: ModuleCtx) {
 	const { apply_missing_configuration_seeds } = await import('./configuration-seed-sync.ts');
 	const { ensure_installed_subject_menus } = await import('./subject-menu-seed.ts');
 	const { disabled_subject_slugs } = await import('./subjects-admin.ts');
-	const { seed_superadmin } = await import('./superadmin-seed.ts');
+	const { ensure_seed_admin_logo } = await import('./superadmin-seed.ts');
 	const { seed_interactive_manuals } = await import('./interactive-manual-seed.ts');
 	return run_default_seed_steps([
 		{
 			module: 'Superadministrador',
-			run: () => seed_superadmin(ctx.store),
+			run: () => ensure_seed_admin_logo(ctx.store),
 		},
 		{
 			module: 'Configuración',
@@ -912,9 +912,10 @@ export async function seed_default_data(ctx: ModuleCtx) {
 /**
  * Siembra de una instalación nueva. El arranque ya crea lo que falte, pero en
  * una base virgen corre antes de que `install-schemas` cree las tablas y no
- * tiene dónde escribir: esto repite esa pasada con las tablas puestas y da de
- * alta al superadministrador. Las filas de `subject_installs` van antes: sin
- * ellas las apps base cuentan como desinstaladas y no se siembran sus menús.
+ * tiene dónde escribir: esto repite esa pasada con las tablas puestas. Las
+ * filas de `subject_installs` van antes: sin ellas las apps base cuentan como
+ * desinstaladas y no se siembran sus menús. El administrador no nace aquí: la
+ * contraseña la pide `install-schemas`.
  */
 export async function seed_new_install(
 	store: ImperiumStore,
@@ -923,9 +924,7 @@ export async function seed_new_install(
 	const { installed_technical_ids, seed_missing_install_rows } = await import(
 		'./subjects-admin.ts'
 	);
-	const { seed_superadmin } = await import('./superadmin-seed.ts');
 	await seed_missing_install_rows(store, sql);
 	store.set_installed_subjects(await installed_technical_ids(store, sql));
 	await store.ensure_defaults();
-	await seed_superadmin(store);
 }

@@ -37,7 +37,12 @@ import { subject_files } from './imperium/subject-files.ts';
 import { start_support_sync } from './imperium/support-bridge.ts';
 import { seed_new_install } from './imperium/module-data.ts';
 import { fetch_subject_schemas } from './imperium/install-schemas.ts';
-import { superadmin_exists } from './imperium/superadmin-seed.ts';
+import {
+	bootstrap_password_of,
+	seed_superadmin_with_password,
+	superadmin_exists,
+} from './imperium/superadmin-seed.ts';
+import { password_policy_message } from './imperium/password-policy.ts';
 import {
 	bind_socket_identity_resolver,
 	handle_socket_io,
@@ -174,6 +179,24 @@ const CATALOG_HASH = new Bun.CryptoHasher('sha256')
 // trabajo en segundo plano que falle no puede tumbar el núcleo entero.
 const failure_text = (value: unknown) =>
 	value instanceof Error ? (value.stack ?? value.message) : String(value);
+
+function password_rule_message(err: unknown): string | undefined {
+	return password_policy_message(err);
+}
+
+async function read_bootstrap_password(req: Request): Promise<string | undefined> {
+	const env = process.env.IMPERIUM_BOOTSTRAP_PASSWORD;
+	const type = req.headers.get('content-type') ?? '';
+	const length = Number(req.headers.get('content-length') ?? '0');
+	if (!type.includes('json') && !(length > 0)) {
+		return bootstrap_password_of(undefined, env);
+	}
+	try {
+		return bootstrap_password_of(await req.json(), env);
+	} catch {
+		return bootstrap_password_of(undefined, env);
+	}
+}
 process.on('unhandledRejection', (reason) => {
 	print_console_log('error', `Promesa rechazada sin atender: ${failure_text(reason)}`);
 });
@@ -1023,24 +1046,57 @@ const server = Bun.serve({
 					}
 				}
 				// Sin superadministrador la base es de una instalación nueva: se
-				// siembra aquí, con las tablas ya puestas. Una actualización ya lo
-				// tiene y no se toca.
+				// siembran opciones con las tablas ya puestas. El usuario nace
+				// solo con la clave del instalador. Una base que ya lo tiene no
+				// se toca, aunque el POST traiga otra clave.
 				let seeded = false;
+				let needs_bootstrap_password = false;
+				let bootstrap_message: string | undefined;
 				if (
 					results.some((r) => r.ok) &&
 					!(await superadmin_exists(imperium.store, sql).catch(() => true))
 				) {
 					try {
 						await seed_new_install(imperium.store, sql);
-						seeded = true;
+						const plain = await read_bootstrap_password(req);
+						if (plain === undefined) {
+							needs_bootstrap_password = true;
+						} else {
+							try {
+								seeded = (await seed_superadmin_with_password(imperium.store, plain)) > 0;
+							} catch (err) {
+								needs_bootstrap_password = true;
+								bootstrap_message = password_rule_message(err);
+								if (!bootstrap_message) {
+									print_console_log(
+										'error',
+										`install-schemas: no se creó el administrador: ${failure_text(err)}`,
+									);
+								}
+							}
+						}
 					} catch (err) {
+						needs_bootstrap_password = true;
 						print_console_log(
 							'error',
 							`install-schemas: no se sembró la instalación nueva: ${failure_text(err)}`,
 						);
 					}
 				}
-				return Response.json({ data: results, seeded });
+				if (needs_bootstrap_password) {
+					const body: Record<string, unknown> = {
+						data: results,
+						seeded: false,
+						needs_bootstrap_password: true,
+					};
+					if (bootstrap_message) body.message = bootstrap_message;
+					return Response.json(body, { status: 409 });
+				}
+				return Response.json({
+					data: results,
+					seeded,
+					needs_bootstrap_password: false,
+				});
 			}
 
 			const compat = await imperium.handle(req);

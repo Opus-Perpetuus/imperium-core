@@ -25,6 +25,14 @@ export function is_seed_admin(actor: ImperiumDoc | null): boolean {
 	return String(actor?._ref ?? actor?.ref ?? '') === SEED_ADMIN_REF;
 }
 
+export function refuse_seed_admin_delete(
+	doc: { _ref?: unknown; ref?: unknown } | null,
+): void {
+	if (String(doc?._ref ?? doc?.ref ?? '') === SEED_ADMIN_REF) {
+		throw new Error('No se puede eliminar el administrador de la instalación.');
+	}
+}
+
 export function collect_group_menu_ids(
 	groups: Array<{ menus_ids?: unknown }>,
 ): string[] {

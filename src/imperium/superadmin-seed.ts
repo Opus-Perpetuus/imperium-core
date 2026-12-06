@@ -1,10 +1,10 @@
 /**
  * Superadministrador de la semilla (`user-menu-management-0`).
  *
- * Una base v13 nueva no trae ningún usuario: la fila solo llegaba migrando
- * desde Mongo, así que un tenant instalado de cero no tenía con quién entrar.
- * Sembrar lo crea si falta y, si existe, le restablece correo, contraseña e
- * imagen (el logo de Codice Progressio) a los de la semilla.
+ * Una base nueva no trae usuarios. La contraseña la elige quien instala
+ * (`install-schemas`); aquí solo se guarda el hash de `prepare_user_write`.
+ * Si el usuario ya existe no se reescriben correo ni contraseña: un servidor
+ * ya instalado y «Sembrar opciones por defecto» no restauran ninguna clave.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,11 +13,25 @@ import { SEED_ADMIN_REF } from './group-access.ts';
 import type { ImperiumStore } from './store.ts';
 
 export const SUPERADMIN_EMAIL = 'admin@admin.com';
-/** La misma de la semilla de v12 (`backend/src/components/user/module.data.ts`). */
-const SUPERADMIN_PASSWORD_HASH =
-	'$argon2id$v=19$m=65536,t=3,p=1$xEdCf/oCqtu2nWgIhgKsBA$j85XcijYv/AI1y7yv0ezshARZMjODd7X8bZOVSCXrm0';
 export const CODICE_LOGO_REF = 'attachment-management-codice-progressio-logo';
 const CODICE_LOGO_PATH = join(import.meta.dir, 'assets', 'codice-progressio-logo.png');
+const MISSING_BOOTSTRAP_PASSWORD = 'Falta definir la contraseña de arranque';
+
+/**
+ * El cuerpo gana sobre el entorno del núcleo. Un campo presente y vacío no
+ * cae a la variable: es una clave que no cumple el mínimo.
+ */
+export function bootstrap_password_of(
+	body: unknown,
+	env_value: string | undefined,
+): string | undefined {
+	const from_env =
+		typeof env_value === 'string' && env_value.length > 0 ? env_value : undefined;
+	if (!body || typeof body !== 'object' || Array.isArray(body)) return from_env;
+	if (!Object.prototype.hasOwnProperty.call(body, 'bootstrap_password')) return from_env;
+	const raw = (body as { bootstrap_password?: unknown }).bootstrap_password;
+	return typeof raw === 'string' ? raw : '';
+}
 
 /**
  * `img` de un usuario es el id de un adjunto. Los bytes van en el propio
@@ -45,14 +59,20 @@ async function ensure_codice_logo(store: ImperiumStore): Promise<string> {
 	return String(created._id);
 }
 
-/** Devuelve cuántos documentos creó (0 si solo restableció). */
-export async function seed_superadmin(store: ImperiumStore): Promise<number> {
-	if (!store.has('user') || !store.has('attachment-management')) return 0;
+export async function seed_superadmin_with_password(
+	store: ImperiumStore,
+	plain: string,
+): Promise<number> {
+	if (!store.has('user') || !store.has('attachment-management')) {
+		throw new Error(MISSING_BOOTSTRAP_PASSWORD);
+	}
+	const { prepare_user_write } = await import('./crud.ts');
+	const prepared = await prepare_user_write('user', { password: plain }, true);
+	const current = await store.find_where('user', { _ref: SEED_ADMIN_REF });
+	if (current?._id) return 0;
 	const had_logo = Boolean(
 		await store.find_where('attachment-management', { _ref: CODICE_LOGO_REF }),
 	);
-	// Sin logo el superadministrador se crea igual: una instalación nueva sin
-	// él se queda sin nadie con quien entrar.
 	let img = '';
 	try {
 		img = await ensure_codice_logo(store);
@@ -62,24 +82,45 @@ export async function seed_superadmin(store: ImperiumStore): Promise<number> {
 			`No se pudo sembrar el logo del superadministrador: ${err instanceof Error ? err.message : String(err)}`,
 		);
 	}
-	const reset = {
-		email: SUPERADMIN_EMAIL,
-		password: SUPERADMIN_PASSWORD_HASH,
-		img,
-		is_active: true,
-	};
-	const current = await store.find_where('user', { _ref: SEED_ADMIN_REF });
-	if (current?._id) {
-		await store.update('user', String(current._id), reset);
-		return had_logo || !img ? 0 : 1;
-	}
 	await store.insert('user', {
 		_ref: SEED_ADMIN_REF,
 		name: 'admin',
+		email: SUPERADMIN_EMAIL,
+		password: prepared.password,
+		img,
+		is_active: true,
 		enabled_dashboard_components: [],
-		...reset,
 	});
 	return had_logo || !img ? 1 : 2;
+}
+
+/**
+ * «Sembrar opciones por defecto» con el administrador ya creado: completa el
+ * logo si no tiene imagen. No escribe correo, contraseña ni `is_active`.
+ * Sin ese usuario no inventa la clave de prueba.
+ */
+export async function ensure_seed_admin_logo(store: ImperiumStore): Promise<number> {
+	if (!store.has('user')) throw new Error(MISSING_BOOTSTRAP_PASSWORD);
+	const current = await store.find_where('user', { _ref: SEED_ADMIN_REF });
+	if (!current?._id) throw new Error(MISSING_BOOTSTRAP_PASSWORD);
+	const img_actual = typeof current.img === 'string' ? current.img.trim() : '';
+	if (img_actual || !store.has('attachment-management')) return 0;
+	const had_logo = Boolean(
+		await store.find_where('attachment-management', { _ref: CODICE_LOGO_REF }),
+	);
+	let img = '';
+	try {
+		img = await ensure_codice_logo(store);
+	} catch (err) {
+		print_console_log(
+			'warning',
+			`No se pudo sembrar el logo del superadministrador: ${err instanceof Error ? err.message : String(err)}`,
+		);
+		return 0;
+	}
+	if (!img) return 0;
+	await store.update('user', String(current._id), { img });
+	return had_logo ? 0 : 1;
 }
 
 /**
@@ -97,5 +138,11 @@ export async function superadmin_exists(
 		`SELECT 1 FROM ${store.qt('user')} WHERE ref = $1 LIMIT 1`,
 		[SEED_ADMIN_REF],
 	);
+	return rows.length > 0;
+}
+
+export async function any_user_exists(store: ImperiumStore, sql: Bun.SQL): Promise<boolean> {
+	if (!store.has('user')) return false;
+	const rows = await sql.unsafe(`SELECT 1 FROM ${store.qt('user')} LIMIT 1`);
 	return rows.length > 0;
 }

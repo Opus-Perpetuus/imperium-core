@@ -4,6 +4,7 @@ import argon2 from 'argon2';
 import type { ImperiumDoc } from './envelope.ts';
 import type { ImperiumStore } from './store.ts';
 import { define_password_with_grant, handle_auth, is_password_define_post } from './auth.ts';
+import { PASSWORD_VARIETY_MESSAGE } from './password-policy.ts';
 import { assert_required_fields } from './required-fields.ts';
 import {
 	PASSWORD_DEFINE_KIND,
@@ -14,7 +15,7 @@ import {
 	issue_password_define_grant,
 } from './password-reset.ts';
 
-const LARGA = 'una frase larga y facil';
+const LARGA = 'Una frase larga y facil 1';
 
 function memory_user_store(
 	user: ImperiumDoc,
@@ -83,7 +84,7 @@ describe('definir contraseña tras el enlace', () => {
 		expect(await argon2.verify(String(user.password), LARGA)).toBe(true);
 	});
 
-	test('token inválido, de recuperación o clave corta no escriben la contraseña', async () => {
+	test('token inválido, de recuperación o una sola clase no escriben la contraseña', async () => {
 		const { store, user } = memory_user_store({
 			_id: 'u1',
 			is_active: true,
@@ -103,7 +104,7 @@ describe('definir contraseña tras el enlace', () => {
 		const grant = await issue_password_define_grant(store, user);
 		const short = await define_password_with_grant(store, grant.token, 'corta');
 		expect(short.ok).toBe(false);
-		if (!short.ok) expect(short.message).toContain('12');
+		if (!short.ok) expect(short.message).toBe(PASSWORD_VARIETY_MESSAGE);
 		expect(user.password).toBe('hash-viejo');
 		expect(user.reset_password_kind).toBe(PASSWORD_DEFINE_KIND);
 		const retry = await define_password_with_grant(store, grant.token, LARGA);
