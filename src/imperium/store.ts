@@ -26,6 +26,13 @@ import { is_record_id } from './record-id.ts';
 import { GEO_LEGACY_SCHEMA, relocate_geo_tables, seed_geo_catalog, type GeoSeedResult } from './geo-catalog.ts';
 import { SearchEngine, search_index_text } from './search-engine.ts';
 import {
+	SEARCH_ALL_COLUMN,
+	search_all_applies,
+	search_all_builder,
+	search_all_depth,
+	type SearchAllSource,
+} from './search-all.ts';
+import {
 	ACTIVITY_CONTEXTS,
 	CHAT_ATTACHMENT_MODELS,
 	chat_can,
@@ -5267,6 +5274,7 @@ export class ImperiumStore {
 		}
 		await this.ensure_object_json_cells();
 		await this.ensure_search_indexes();
+		await this.load_search_all_columns();
 		await this.ensure_unique_indexes();
 		try {
 			const done = await this.chat_backfill_direct();
@@ -5723,6 +5731,143 @@ export class ImperiumStore {
 	}
 
 	private readonly feature_map_test_ready = new Set<string>();
+	/** Tablas (`qt`) que ya tienen la columna `search_all` (#396). */
+	private readonly search_all_ready = new Set<string>();
+
+	/** Al arrancar: qué tablas ya traen `search_all` (la crea el botón «Reindexar todo»). */
+	async load_search_all_columns(): Promise<number> {
+		try {
+			const rows = (await this.sql.unsafe(
+				`SELECT table_schema, table_name FROM information_schema.columns WHERE column_name = $1`,
+				[SEARCH_ALL_COLUMN],
+			)) as Array<{ table_schema: string; table_name: string }>;
+			for (const row of rows) this.search_all_ready.add(`${qident(row.table_schema)}.${qident(row.table_name)}`);
+			return rows.length;
+		} catch {
+			return 0;
+		}
+	}
+
+	has_search_all(resource: string): boolean {
+		return this.has(resource) && this.search_all_ready.has(this.qt(resource));
+	}
+
+	/**
+	 * #396: agrega `search_all` (TEXT) y su índice de trigramas si faltan. Lo llama el
+	 * reindexado, así una BD de versiones anteriores se pone al día con el botón, sin
+	 * migración manual. El índice es CONCURRENTLY: no bloquea las escrituras.
+	 */
+	async ensure_search_all_column(resource: string): Promise<boolean> {
+		if (!search_all_applies(resource) || !this.has(resource)) return false;
+		const qt = this.qt(resource);
+		if (this.search_all_ready.has(qt)) return true;
+		await this.sql.unsafe(`ALTER TABLE ${qt} ADD COLUMN IF NOT EXISTS ${qident(SEARCH_ALL_COLUMN)} TEXT`);
+		this.search_all_ready.add(qt);
+		const table = this.loc(DATA_ALIASES[resource] ?? resource).table;
+		const idx = `trgm_${table}_search_all`.slice(0, 63);
+		try {
+			await this.sql.unsafe(
+				`CREATE INDEX CONCURRENTLY IF NOT EXISTS ${qident(idx)} ON ${qt} USING gin (${qident(SEARCH_ALL_COLUMN)} gin_trgm_ops)`,
+			);
+		} catch {
+			/* sin pg_trgm o índice a medias: la búsqueda sigue con ILIKE secuencial */
+		}
+		return true;
+	}
+
+	/** #396: escribe solo `search_all` y solo donde cambia (sin updated_at ni historial). */
+	async set_search_all(resource: string, rows: Array<{ id: string; search_all: string }>): Promise<number> {
+		if (!rows.length || !this.has_search_all(resource)) return 0;
+		const changed = await this.sql.unsafe(
+			`UPDATE ${this.qt(resource)} AS t
+			 SET ${qident(SEARCH_ALL_COLUMN)} = NULLIF(v.search_all, '')
+			 FROM jsonb_to_recordset($1::jsonb) AS v(id text, search_all text)
+			 WHERE t.id::text = v.id AND t.${qident(SEARCH_ALL_COLUMN)} IS DISTINCT FROM NULLIF(v.search_all, '')
+			 RETURNING t.id`,
+			[rows],
+		);
+		return changed.length;
+	}
+
+	/** Refs del libro de referencias hacia recursos con tabla, y carga por ids (sin poblar). */
+	search_all_source(): SearchAllSource {
+		return {
+			refs_of: (resource) => {
+				const out: Array<{ field: string; target: string }> = [];
+				for (const [field, model] of Object.entries(this.field_refs(resource))) {
+					const target = this.resource_for_model(model);
+					if (!target || !this.has(target) || !search_all_applies(target)) continue;
+					if (!this.is_resource_installed(target)) continue;
+					out.push({ field, target });
+				}
+				return out;
+			},
+			load: async (resource, ids) => {
+				const { rows } = await this.find_many(resource, {
+					ids,
+					take: ids.length,
+					include_inactive: true,
+					populate: false,
+					skip_total: true,
+					sql_search_only: true,
+				});
+				return rows;
+			},
+		};
+	}
+
+	private search_all_queue: Promise<void> = Promise.resolve();
+	private search_all_pending = 0;
+
+	/**
+	 * En fila y de uno en uno: una importación de miles de filas no abre miles de
+	 * recálculos a la vez. Si la fila pasa de 5000 se descartan (lo repone el botón).
+	 */
+	private queue_search_all(resource: string, doc: ImperiumDoc): void {
+		if (!this.search_all_ready.size || !this.has_search_all(resource)) return;
+		if (this.search_all_pending >= 5000) return;
+		this.search_all_pending += 1;
+		this.search_all_queue = this.search_all_queue
+			.then(() => this.refresh_search_all(resource, doc))
+			.catch(() => undefined)
+			.finally(() => {
+				this.search_all_pending -= 1;
+			});
+	}
+
+	/**
+	 * #396 incremental: al guardar, recalcula `search_all` del registro y, por columna
+	 * directa, el de quienes lo referencian (tope 2000 por guardado). Lo anidado
+	 * (`articulos.product`) lo pone al día «Reindexar todo».
+	 */
+	async refresh_search_all(resource: string, doc: ImperiumDoc): Promise<void> {
+		const id = String(doc._id ?? '');
+		if (!id || !this.has_search_all(resource)) return;
+		const builder = search_all_builder(this.search_all_source(), { depth: search_all_depth() });
+		const own = await builder.build(resource, [doc]);
+		await this.set_search_all(resource, [{ id, search_all: own.get(id) ?? '' }]);
+		for (const incoming of this.incoming_simple_refs(resource)) {
+			if (!this.has_search_all(incoming.resource)) continue;
+			let rows: ImperiumDoc[] = [];
+			try {
+				({ rows } = await this.find_many(incoming.resource, {
+					where: { [incoming.field]: id },
+					take: 2000,
+					include_inactive: true,
+					populate: false,
+					skip_total: true,
+				}));
+			} catch {
+				continue;
+			}
+			if (!rows.length) continue;
+			const texts = await builder.build(incoming.resource, rows);
+			await this.set_search_all(
+				incoming.resource,
+				[...texts].map(([row_id, search_all]) => ({ id: row_id, search_all })),
+			);
+		}
+	}
 
 	/** La tabla del recurso tiene `feature_map_test` (una sola vez por tabla y proceso). */
 	private async ensure_feature_map_test_column(resource: string): Promise<void> {
@@ -5857,7 +6002,9 @@ export class ImperiumStore {
 
 	column_names(resource: string): Set<string> {
 		const loc = this.loc(resource);
-		return new Set([...GENERAL, ...loc.columns.map((c) => c.name)]);
+		const cols = new Set([...GENERAL, ...loc.columns.map((c) => c.name)]);
+		if (this.search_all_ready.size && this.search_all_ready.has(this.qt(resource))) cols.add(SEARCH_ALL_COLUMN);
+		return cols;
 	}
 
 	field_refs(resource: string): Record<string, string> {
@@ -5974,6 +6121,8 @@ export class ImperiumStore {
 		const parsed = { ...row };
 		// Marca interna de las corridas de prueba: no sale en los documentos.
 		delete parsed[FEATURE_MAP_TEST_COLUMN];
+		// #396: el texto de búsqueda completo no viaja en los documentos (solo se busca en SQL).
+		delete parsed[SEARCH_ALL_COLUMN];
 		const jsons = resource
 			? this.json_cols(resource)
 			: new Set(['payload', 'custom_data']);
@@ -6504,6 +6653,7 @@ export class ImperiumStore {
 		);
 		const created = this.flatten(inserted[0] as Record<string, unknown>, resource)!;
 		void SearchEngine.in_background(() => this.sync_search(resource, created));
+		this.queue_search_all(resource, created);
 		await record_document_history(this, resource, null, created).catch(() => undefined);
 		return created;
 	}
@@ -6548,6 +6698,7 @@ export class ImperiumStore {
 		);
 		const saved = this.flatten((updated[0] as Record<string, unknown>) ?? null, resource);
 		if (saved) void SearchEngine.in_background(() => this.sync_search(resource, saved));
+		if (saved) this.queue_search_all(resource, saved);
 		if (saved) await record_document_history(this, resource, existing, saved).catch(() => undefined);
 		return saved;
 	}

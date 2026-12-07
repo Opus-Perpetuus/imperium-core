@@ -160,6 +160,190 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-auth-login-gafete-terminal",
+    "name": "Terminal «solo gafete» (#343)",
+    "description": "Un administrador marca el equipo como terminal «solo gafete»; al cerrar sesión /login esconde usuario y contraseña, muestra el gafete y deja «Entrar como administrador»; el administrador entra y regresa la terminal al login normal.",
+    "icon": "fa-right-to-bracket",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "login-gafete-terminal-paso-1",
+        "title": "Escribe en «Usuario»",
+        "body": "Escribe en «Usuario».",
+        "route": "/login",
+        "route_kind": "inicio",
+        "anchor_attr": "login-email",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "login-gafete-terminal-paso-2",
+        "title": "Escribe en «Contraseña»",
+        "body": "Escribe en «Contraseña».",
+        "route": "/login",
+        "route_kind": "confirmada",
+        "anchor_attr": "login-password",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "login-gafete-terminal-paso-3",
+        "title": "Haz clic en «Iniciar sesión»",
+        "body": "Haz clic en «Iniciar sesión».",
+        "route": "/login",
+        "route_kind": "confirmada",
+        "anchor_attr": "login-submit",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "login-gafete-terminal-paso-4",
+        "title": "Haz clic en «Abrir opciones de usuario»",
+        "body": "La opción «Terminal solo gafete» solo sale a administradores (semilla o grupo Administrador user-group-0) con el gafete encendido; el stack de prueba no siembra user-group-0, por eso el flujo usa el admin semilla",
+        "route": "/internal",
+        "route_kind": "confirmada",
+        "anchor_attr": "cuenta-opciones",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "login-gafete-terminal-paso-5",
+        "title": "Haz clic en «Terminal solo gafete»",
+        "body": "Haz clic en «Terminal solo gafete».",
+        "route": "/internal",
+        "route_kind": "heredada",
+        "anchor_attr": "account-badge-terminal",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "login-gafete-terminal-paso-6",
+        "title": "Haz clic en «Marcar»",
+        "body": "El núcleo guarda el hash del token y deja la cookie HttpOnly imperium_terminal en este equipo",
+        "route": "/internal",
+        "route_kind": "heredada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "login-gafete-terminal-paso-7",
+        "title": "Haz clic en «Abrir opciones de usuario»",
+        "body": "Haz clic en «Abrir opciones de usuario».",
+        "route": "/internal",
+        "route_kind": "heredada",
+        "anchor_attr": "cuenta-opciones",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "login-gafete-terminal-paso-8",
+        "title": "Haz clic en «Cerrar sesión»",
+        "body": "Haz clic en «Cerrar sesión».",
+        "route": "/internal",
+        "route_kind": "heredada",
+        "anchor_attr": "header-logout",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "login-gafete-terminal-paso-9",
+        "title": "Revisa «Esta terminal solo acepta gafete»",
+        "body": "Sin usuario ni contraseña; queda la cámara del gafete y el lector HID (teclado) escucha el QR igb1_",
+        "route": "/login",
+        "route_kind": "confirmada",
+        "anchor_attr": "login-badge-terminal",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 10,
+        "step_id": "login-gafete-terminal-paso-10",
+        "title": "Haz clic en «Entrar como administrador»",
+        "body": "Haz clic en «Entrar como administrador».",
+        "route": "/login",
+        "route_kind": "confirmada",
+        "anchor_attr": "login-badge-admin",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 11,
+        "step_id": "login-gafete-terminal-paso-11",
+        "title": "Escribe en «Usuario»",
+        "body": "Escribe en «Usuario».",
+        "route": "/login",
+        "route_kind": "heredada",
+        "anchor_attr": "login-email",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 12,
+        "step_id": "login-gafete-terminal-paso-12",
+        "title": "Escribe en «Contraseña»",
+        "body": "Escribe en «Contraseña».",
+        "route": "/login",
+        "route_kind": "heredada",
+        "anchor_attr": "login-password",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 13,
+        "step_id": "login-gafete-terminal-paso-13",
+        "title": "Haz clic en «Iniciar sesión»",
+        "body": "El administrador sí entra con contraseña en la terminal; queda en la bitácora (imperium_auth_attempts, admin_en_terminal_gafete)",
+        "route": "/login",
+        "route_kind": "heredada",
+        "anchor_attr": "login-submit",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 14,
+        "step_id": "login-gafete-terminal-paso-14",
+        "title": "Haz clic en «Abrir opciones de usuario»",
+        "body": "Haz clic en «Abrir opciones de usuario».",
+        "route": "/internal",
+        "route_kind": "confirmada",
+        "anchor_attr": "cuenta-opciones",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 15,
+        "step_id": "login-gafete-terminal-paso-15",
+        "title": "Haz clic en «Terminal solo gafete»",
+        "body": "Haz clic en «Terminal solo gafete».",
+        "route": "/internal",
+        "route_kind": "heredada",
+        "anchor_attr": "account-badge-terminal",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 16,
+        "step_id": "login-gafete-terminal-paso-16",
+        "title": "Haz clic en «Quitar»",
+        "body": "Haz clic en «Quitar».",
+        "route": "/internal",
+        "route_kind": "heredada",
+        "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-compras-antiguedad-cxp",
     "name": "Antigüedad de saldos por pagar (CxP)",
     "description": "Consulta la pestaña de antigüedad de saldos de cuentas por pagar en Reportes comerciales.",
@@ -406,6 +590,17 @@
         "body": "Sin MEILI_URL en el núcleo, el aviso dice que reindexar regenera el texto de búsqueda en SQL (Postgres) (#264).",
         "route": "/internal/postgres-table-tracker",
         "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "indexar-busqueda-paso-4",
+        "title": "Revisa «referencias»",
+        "body": "Reindexar también arma la búsqueda por todos los campos y referencias (hasta 2 niveles) y la deja lista en BDs de versiones anteriores, sin migración (#396).",
+        "route": "/internal/postgres-table-tracker",
+        "route_kind": "heredada",
+        "anchor_attr": "indexar-busqueda-referencias",
         "action_hint": "observe",
         "placement": "auto"
       }
@@ -1818,7 +2013,7 @@
   {
     "_ref": "interactive-manual-flow-logistica-manifiesto-carga",
     "name": "Manifiesto de carga por vehículo",
-    "description": "Logística filtra el manifiesto por vehículo y ve los bultos que le tocan, con pedido, cliente y totales (bultos, pedidos, cargados y peso), listo para imprimir en PDF.",
+    "description": "Logística filtra el manifiesto por vehículo y ve los bultos que le tocan, con pedido, cliente y totales (bultos, pedidos, cargados y peso). Desde ahí imprime directo, sin diálogo, el manifiesto y las etiquetas (todas, por grupo o por bulto) en la impresora de la vista «Manifiesto de carga» (#400).",
     "icon": "fa-truck-fast",
     "module_model_id": "DeliveryPackage",
     "is_default_for_module": true,
@@ -1853,6 +2048,39 @@
         "body": "El bulto asignado al vehículo aparece en su grupo con pedido, cliente y estado",
         "route": "/internal/delivery-package/manifiesto",
         "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "manifiesto-carga-paso-4",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Cada grupo (vehículo · ruta) tiene «Etiquetas del grupo» para imprimir directo las etiquetas de sus bultos (#400)",
+        "route": "/internal/delivery-package/manifiesto",
+        "route_kind": "heredada",
+        "anchor_attr": "manifiesto-grupo-etiquetas",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "manifiesto-carga-paso-5",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "«Imprimir manifiesto» manda el manifiesto directo a la impresora de documentos de la vista «Manifiesto de carga», sin diálogo (#400)",
+        "route": "/internal/delivery-package/manifiesto",
+        "route_kind": "heredada",
+        "anchor_attr": "manifiesto-imprimir",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "manifiesto-carga-paso-6",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "«Imprimir etiquetas» manda las etiquetas de todos los bultos visibles; con impresora de etiquetas asignada salen en ZPL, si no en PDF (#400)",
+        "route": "/internal/delivery-package/manifiesto",
+        "route_kind": "heredada",
+        "anchor_attr": "manifiesto-etiquetas",
         "action_hint": "observe",
         "placement": "auto"
       }
@@ -2129,6 +2357,182 @@
         "route_kind": "confirmada",
         "anchor_attr": "nomina-hub-payroll-period",
         "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-pos-pos-captura-tallas",
+    "name": "Captura por tallas y cobro en un toque",
+    "description": "El cajero abre «Por tallas», toca el grupo tela+color, agrega varias tallas seguidas sin que el panel se cierre y cobra con «Exacto» (#303).",
+    "icon": "fa-cash-register",
+    "module_model_id": "PosSession",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pos-captura-tallas-paso-1",
+        "title": "Haz clic en el control señalado",
+        "body": "Elige la caja QA-IA de la lista",
+        "route": "/internal/pos",
+        "route_kind": "inicio",
+        "anchor_attr": "pos-sesion-opcion",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pos-captura-tallas-paso-2",
+        "title": "Haz clic en «Usar sesión seleccionada»",
+        "body": "Haz clic en «Usar sesión seleccionada».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-sesion-usar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pos-captura-tallas-paso-3",
+        "title": "Escribe en «PIN»",
+        "body": "Escribe en «PIN».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-input",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "pos-captura-tallas-paso-4",
+        "title": "Haz clic en «Validar PIN»",
+        "body": "Haz clic en «Validar PIN».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-submit",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "pos-captura-tallas-paso-5",
+        "title": "Revisa «Sesión asignada correctamente»",
+        "body": "Revisa «Sesión asignada correctamente».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "pos-captura-tallas-paso-6",
+        "title": "Haz clic en «Captura rápida por tallas»",
+        "body": "Cambia el catálogo a botones de grupo tela+color",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-captura-tallas",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "pos-captura-tallas-paso-7",
+        "title": "Haz clic en el control señalado",
+        "body": "Abre las tallas del grupo en orden fijo (2, 4, 6 … 18, CH, M, G, XG)",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-tallas-grupo",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "pos-captura-tallas-paso-8",
+        "title": "Haz clic en el control señalado",
+        "body": "Agrega la talla CH a la venta; el panel sigue abierto",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-tallas-talla",
+        "filter_text": "CH",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "pos-captura-tallas-paso-9",
+        "title": "Haz clic en el control señalado",
+        "body": "Otro toque agrega la talla XG",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-tallas-talla",
+        "filter_text": "XG",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 10,
+        "step_id": "pos-captura-tallas-paso-10",
+        "title": "Espera a que cargue la pantalla",
+        "body": "Espera a que cargue la pantalla.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 11,
+        "step_id": "pos-captura-tallas-paso-11",
+        "title": "Haz clic en «Cerrar tallas»",
+        "body": "Cierra el panel de tallas (o se toca otro grupo)",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-tallas-cerrar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 12,
+        "step_id": "pos-captura-tallas-paso-12",
+        "title": "Haz clic en «Cobrar ahora»",
+        "body": "Haz clic en «Cobrar ahora».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-cobrar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 13,
+        "step_id": "pos-captura-tallas-paso-13",
+        "title": "Haz clic en el control señalado",
+        "body": "Efectivo exacto en un toque (también hay redondeos y billetes que cubren el total)",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-pago-rapido",
+        "filter_text": "Exacto",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 14,
+        "step_id": "pos-captura-tallas-paso-14",
+        "title": "Haz clic en el control señalado",
+        "body": "Cobra; el ticket se arma con la plantilla ya cargada al abrir el cobro y sale por la impresora directa si hay una",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-pago-finalizar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 15,
+        "step_id": "pos-captura-tallas-paso-15",
+        "title": "Revisa «Su cambio»",
+        "body": "Revisa «Su cambio».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
         "placement": "auto"
       }
     ]
@@ -3027,6 +3431,93 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-shell-buscador-global",
+    "name": "Buscador global de registros en el menú (#395 y #396)",
+    "description": "En el buscador del menú, además de los módulos, salen los registros de todos los modelos que el usuario puede abrir, agrupados por módulo; el clic abre el detalle del registro.",
+    "icon": "fa-compass",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "buscador-global-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Entra al sistema con el encabezado principal.",
+        "route": "/internal/dashboard",
+        "route_kind": "inicio",
+        "anchor_attr": "shell-header",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "buscador-global-paso-2",
+        "title": "Haz clic en «Menú»",
+        "body": "Abre el menú principal con su buscador.",
+        "route": "/internal/dashboard",
+        "route_kind": "confirmada",
+        "anchor_attr": "main-menu-toggle",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "buscador-global-paso-3",
+        "title": "Escribe en el campo señalado",
+        "body": "Con 2 letras o más, abajo de los módulos aparece «Registros» con lo que coincide en cualquier modelo (clientes, pedidos, productos…), agrupado por módulo y solo de lo que el usuario puede ver.",
+        "route": "/internal/dashboard",
+        "route_kind": "heredada",
+        "anchor_attr": "main-menu-search",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "QA-IA Cliente"
+      },
+      {
+        "order": 4,
+        "step_id": "buscador-global-paso-4",
+        "title": "Haz clic en el control señalado",
+        "body": "El clic abre el detalle del registro (Ctrl+clic lo abre en otra pestaña).",
+        "route": "/internal/dashboard",
+        "route_kind": "heredada",
+        "anchor_attr": "main-menu-global-search-result",
+        "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-shell-chip-abrir-registro",
+    "name": "«Abrir registro» en los chips del datalist múltiple (#397)",
+    "description": "Clic derecho en un chip de un datalist múltiple muestra «Abrir registro» en el menú contextual; abre ese registro en otra pestaña sin perder lo capturado en el formulario.",
+    "icon": "fa-compass",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "chip-abrir-registro-paso-1",
+        "title": "Haz clic derecho en el control señalado",
+        "body": "Clic derecho sobre el chip «IA Vendedor» de «Vendedores asignados»; el menú contextual trae «Abrir registro».",
+        "route_kind": "dinamica",
+        "anchor_attr": "datalist-chip",
+        "within_anchor": "contacto-vendedores-asignados",
+        "filter_text": "IA Vendedor",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "chip-abrir-registro-paso-2",
+        "title": "Revisa «Abrir registro»",
+        "body": "«Abrir registro» abre el usuario en otra pestaña, así no se pierde lo capturado en el contacto.",
+        "route_kind": "dinamica",
+        "anchor_attr": "context-action-record-open",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-shell-navegacion-menu",
     "name": "Navegación del menú lateral y acceso al manual",
     "description": "Usuario autenticado abre el tablero de manuales desde el encabezado y utiliza el menú principal para buscar módulos.",
@@ -3617,6 +4108,159 @@
         "body": "Sale su cliente asignado y se elige",
         "route": "/crear",
         "route_kind": "confirmada",
+        "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-ventas-contacto-vendedores-asignados",
+    "name": "Asignar clientes a vendedores desde el contacto (#390)",
+    "description": "En la ficha del contacto, «Vendedores asignados» es un datalist múltiple de usuarios; se agrega o quita un vendedor, se guarda y al recargar se conserva. Cada vendedor de la lista ve a ese cliente.",
+    "icon": "fa-cart-shopping",
+    "module_model_id": "Pedidos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "contacto-vendedores-asignados-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "«Vendedores asignados» muestra como chip a IA Vendedor, que el seed cliente-credito asigna a este cliente.",
+        "route_kind": "dinamica",
+        "anchor_attr": "datalist-chip",
+        "within_anchor": "contacto-vendedores-asignados",
+        "filter_text": "IA Vendedor",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "contacto-vendedores-asignados-paso-2",
+        "title": "Escribe en el campo señalado",
+        "body": "Se busca otro usuario en el datalist para asignarlo.",
+        "route_kind": "dinamica",
+        "anchor_attr": "contacto-vendedores-asignados",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "IA Ventas"
+      },
+      {
+        "order": 3,
+        "step_id": "contacto-vendedores-asignados-paso-3",
+        "title": "Haz clic en «IA Ventas»",
+        "body": "Al elegirlo queda como chip junto a IA Vendedor.",
+        "route_kind": "dinamica",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "contacto-vendedores-asignados-paso-4",
+        "title": "Presiona Escape",
+        "body": "Se cierra la lista del datalist (en el múltiple queda abierta para elegir más).",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "contacto-vendedores-asignados-paso-5",
+        "title": "Haz clic en «Acciones»",
+        "body": "En escritorio, guardar está en el menú Acciones.",
+        "route_kind": "dinamica",
+        "anchor_attr": "header-actions-menu",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "contacto-vendedores-asignados-paso-6",
+        "title": "Haz clic en «Guardar cambios»",
+        "body": "«Guardar cambios» escribe solo los ids de usuario en contacto.usuariosAsignados.",
+        "route_kind": "dinamica",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "contacto-vendedores-asignados-paso-7",
+        "title": "Recarga la página (F5)",
+        "body": "Se recarga la ficha (queda en modo vista) para ver que se conserva.",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "contacto-vendedores-asignados-paso-8",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Tras recargar, IA Ventas sigue asignado.",
+        "route_kind": "dinamica",
+        "anchor_attr": "datalist-chip",
+        "within_anchor": "contacto-vendedores-asignados",
+        "filter_text": "IA Ventas",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "contacto-vendedores-asignados-paso-9",
+        "title": "Haz clic en «Acciones»",
+        "body": "Haz clic en «Acciones».",
+        "route_kind": "dinamica",
+        "anchor_attr": "header-actions-menu",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 10,
+        "step_id": "contacto-vendedores-asignados-paso-10",
+        "title": "Haz clic en «Editar»",
+        "body": "Guardar deja la ficha en modo vista; Acciones › Editar vuelve al formulario.",
+        "route_kind": "dinamica",
+        "anchor_attr": "header-accion-editar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 11,
+        "step_id": "contacto-vendedores-asignados-paso-11",
+        "title": "Haz clic en «Quitar IA Ventas»",
+        "body": "La × del chip lo quita.",
+        "route": "/internal/contacto/edit/",
+        "route_kind": "confirmada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 12,
+        "step_id": "contacto-vendedores-asignados-paso-12",
+        "title": "Presiona Escape",
+        "body": "Se cierra la lista que queda abierta para elegir otro.",
+        "route": "/internal/contacto/edit/",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 13,
+        "step_id": "contacto-vendedores-asignados-paso-13",
+        "title": "Haz clic en «Acciones»",
+        "body": "Haz clic en «Acciones».",
+        "route": "/internal/contacto/edit/",
+        "route_kind": "heredada",
+        "anchor_attr": "header-actions-menu",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 14,
+        "step_id": "contacto-vendedores-asignados-paso-14",
+        "title": "Haz clic en «Guardar cambios»",
+        "body": "Se guarda de nuevo y el cliente queda solo con IA Vendedor, como lo deja el seed.",
+        "route": "/internal/contacto/edit/",
+        "route_kind": "heredada",
         "action_hint": "click",
         "placement": "auto"
       }
@@ -4703,6 +5347,256 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-ventas-pedidos-ventas-almacen-1-vendedor",
+    "name": "Pedido Ventas → Almacén, paso 1 · el vendedor confirma su borrador",
+    "description": "Tramo 1 de la receta de pedidos Ventas → Almacén (#388): el vendedor (ia.vendedor, grupo Vendedores) abre su pedido en «Borrador» desde Ventas › Pedidos y lo pasa a «Confirmado» con la barra de estatus.",
+    "icon": "fa-cart-shopping",
+    "module_model_id": "Pedidos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pedidos-ventas-almacen-1-vendedor-paso-1",
+        "title": "Espera a que cargue la pantalla",
+        "body": "El detalle del pedido muestra la partida (2 «QA-IA Flujo pedido»)",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pedidos-ventas-almacen-1-vendedor-paso-2",
+        "title": "Haz clic en «Confirmado»",
+        "body": "Borrador → Confirmado lo puede hacer cualquiera que edite el pedido; la barra guarda al momento",
+        "route_kind": "dinamica",
+        "anchor_attr": "estatus-confirmado",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pedidos-ventas-almacen-1-vendedor-paso-3",
+        "title": "Espera a que cargue la pantalla",
+        "body": "El pedido quedó «Confirmado»",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-ventas-pedidos-ventas-almacen-2-ventas",
+    "name": "Pedido Ventas → Almacén, paso 2 · Ventas lo manda a Por surtir",
+    "description": "Tramo 2 de la receta (#388): Ventas (ia.ventas, grupo Ventas) abre el pedido «Confirmado» y lo pasa a «Por surtir»; el núcleo aparta la existencia en el almacén del pedido y el pedido entra a la cola de surtido de Almacén.",
+    "icon": "fa-cart-shopping",
+    "module_model_id": "Pedidos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pedidos-ventas-almacen-2-ventas-paso-1",
+        "title": "Espera a que cargue la pantalla",
+        "body": "Espera a que cargue la pantalla.",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pedidos-ventas-almacen-2-ventas-paso-2",
+        "title": "Haz clic en «Por surtir»",
+        "body": "Confirmado → Por surtir es solo de Ventas; aparta las 2 piezas en el almacén QA-IA",
+        "route_kind": "dinamica",
+        "anchor_attr": "estatus-por_surtir",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pedidos-ventas-almacen-2-ventas-paso-3",
+        "title": "Espera a que cargue la pantalla",
+        "body": "El pedido quedó «Por surtir» (apartado)",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-ventas-pedidos-ventas-almacen-3-almacen-surte",
+    "name": "Pedido Ventas → Almacén, paso 3 · Almacén surte",
+    "description": "Tramo 3 de la receta (#388): Almacén (ia.almacen, grupo Almacén) toma el pedido en Almacén › Por surtir (queda «Surtiendo»), captura las cantidades surtidas, y finaliza: queda «Surtido» y descuenta lo surtido.",
+    "icon": "fa-cart-shopping",
+    "module_model_id": "Pedidos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-1",
+        "title": "Haz clic en el control señalado",
+        "body": "Tocar el pedido en Por surtir lo asigna a quien surte y lo pasa a «Surtiendo»; abre el surtido rápido (ve a la ubicación, toma N)",
+        "route": "/internal/pedidos/surtir",
+        "route_kind": "inicio",
+        "anchor_attr": "view-list-row",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-2",
+        "title": "Haz clic en «Ver detalle clásico del pedido»",
+        "body": "La flecha de arriba abre el detalle clásico, con la columna «Surtido» por partida",
+        "route": "/internal/pedidos/surtir/",
+        "route_kind": "confirmada",
+        "anchor_attr": "surtir-pedido-finalizar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-3",
+        "title": "Espera a que cargue la pantalla",
+        "body": "El pedido quedó «Surtiendo»",
+        "route": "/internal/pedidos/surtir/",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-4",
+        "title": "Escribe en el campo señalado",
+        "body": "Captura cuántas piezas surtió de cada partida (columna Surtido)",
+        "route": "/internal/pedidos/surtir/",
+        "route_kind": "heredada",
+        "anchor_attr": "surtir-pedido-cantidad-0",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-5",
+        "title": "Haz clic en «Finalizar surtido»",
+        "body": "Finalizar deja el pedido «Surtido» y descuenta del almacén lo surtido",
+        "route": "/internal/pedidos/surtir/",
+        "route_kind": "heredada",
+        "anchor_attr": "surtir-pedido-finalizar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-6",
+        "title": "Espera a que cargue la pantalla",
+        "body": "Espera a que cargue la pantalla.",
+        "route": "/internal/pedidos/surtir/",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-ventas-pedidos-ventas-almacen-4-almacen-envia",
+    "name": "Pedido Ventas → Almacén, paso 4 · Almacén lo envía",
+    "description": "Tramo 4 de la receta (#388): Almacén (ia.almacen) abre el pedido «Surtido» y lo pasa a «Enviado» con la barra de estatus.",
+    "icon": "fa-cart-shopping",
+    "module_model_id": "Pedidos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pedidos-ventas-almacen-4-almacen-envia-paso-1",
+        "title": "Espera a que cargue la pantalla",
+        "body": "Abre el pedido «Surtido» desde su liga o folio",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pedidos-ventas-almacen-4-almacen-envia-paso-2",
+        "title": "Haz clic en «Enviado»",
+        "body": "Surtido → Enviado es de Almacén o Logística",
+        "route_kind": "dinamica",
+        "anchor_attr": "estatus-enviado",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pedidos-ventas-almacen-4-almacen-envia-paso-3",
+        "title": "Espera a que cargue la pantalla",
+        "body": "El pedido quedó «Enviado», como el 34177 de profesa.app",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-ventas-pedidos-ventas-almacen-5-vendedor-bloqueos",
+    "name": "Pedido Ventas → Almacén, bloqueos · el vendedor no surte",
+    "description": "Casos negativos de la receta (#388): con su pedido en «Por surtir», el vendedor (ia.vendedor) no puede pasarlo a «Surtiendo» ni a «Surtido»; el núcleo responde 400 y el pedido sigue «Por surtir».",
+    "icon": "fa-cart-shopping",
+    "module_model_id": "Pedidos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pedidos-ventas-almacen-5-vendedor-bloqueos-paso-1",
+        "title": "Espera a que cargue la pantalla",
+        "body": "Espera a que cargue la pantalla.",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pedidos-ventas-almacen-5-vendedor-bloqueos-paso-2",
+        "title": "Haz clic en «Surtiendo»",
+        "body": "Por surtir → Surtiendo es solo de Almacén o Surtidores; el núcleo lo rechaza",
+        "route_kind": "dinamica",
+        "anchor_attr": "estatus-surtiendo",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pedidos-ventas-almacen-5-vendedor-bloqueos-paso-3",
+        "title": "Recarga la página (F5)",
+        "body": "Vuelve a abrir el pedido (sigue «Por surtir»)",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "pedidos-ventas-almacen-5-vendedor-bloqueos-paso-4",
+        "title": "Haz clic en «Surtido»",
+        "body": "Por surtir → Surtido tampoco es del vendedor",
+        "route_kind": "dinamica",
+        "anchor_attr": "estatus-surtido",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "pedidos-ventas-almacen-5-vendedor-bloqueos-paso-5",
+        "title": "Espera a que cargue la pantalla",
+        "body": "El pedido sigue «Por surtir»",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-ventas-tablero-pedidos-vendedor-ruta",
     "name": "Ver vendedor y ruta en el tablero de pedidos",
     "description": "Almacén abre Pedidos en modo tablero y ve las columnas Vendedor y Ruta con nombres en el pedido por surtir (#275).",
@@ -4803,7 +5697,7 @@
   {
     "_ref": "interactive-manual-flow-ventas-ventas-ruta-enviar-pendientes",
     "name": "Ventas en ruta, enviar pendientes (llega Confirmado con aviso)",
-    "description": "El vendedor sincroniza, captura sin red un pedido con un artículo sin precio, lo guarda en el teléfono y, ya con red, pulsa «Enviar pendientes»: el núcleo lo crea Confirmado (parámetro «Pedidos offline · Estado al sincronizar», Odoo #262) y avisa que se confirmó sin precio.",
+    "description": "El vendedor sincroniza, captura sin red un pedido con un artículo sin precio, lo guarda en el teléfono y, al volver la red, el pedido sube solo (#392): el núcleo lo crea Confirmado (parámetro «Pedidos offline · Estado al sincronizar», Odoo #262) y avisa que se confirmó sin precio.",
     "icon": "fa-cart-shopping",
     "module_model_id": "Pedidos",
     "is_default_for_module": true,
@@ -4930,7 +5824,7 @@
         "order": 12,
         "step_id": "ventas-ruta-enviar-pendientes-paso-12",
         "title": "Restablece la conexión",
-        "body": "Vuelve la señal",
+        "body": "Vuelve la señal y el pendiente sube solo, sin tocar «Enviar» (#392). El núcleo lo crea en el estado del parámetro (Confirmado por omisión) y, como no tiene precio, lo confirma con aviso en vez de bajarlo a borrador",
         "route": "/crear",
         "route_kind": "heredada",
         "action_hint": "observe",
@@ -4939,12 +5833,11 @@
       {
         "order": 13,
         "step_id": "ventas-ruta-enviar-pendientes-paso-13",
-        "title": "Haz clic en «Enviar (1)»",
-        "body": "El núcleo crea el pedido en el estado del parámetro (Confirmado por omisión) y, como no tiene precio, lo confirma con aviso en vez de bajarlo a borrador",
+        "title": "Espera a que cargue la pantalla",
+        "body": "Ya no queda nada por enviar; «Enviar pendientes» sigue a mano para cuando el envío automático falle",
         "route": "/crear",
         "route_kind": "heredada",
-        "anchor_attr": "offline-enviar-pendientes",
-        "action_hint": "click",
+        "action_hint": "observe",
         "placement": "auto"
       },
       {

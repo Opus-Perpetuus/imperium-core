@@ -9,6 +9,7 @@ import {
 	trigger_image_autoscan,
 } from './subject-image-autoscan.ts';
 import { management_mode } from './management-mode.ts';
+import { GLOBAL_SEARCH_PATH, global_search_http } from './global-search.ts';
 import extra from './extra-routes.json';
 import type { BootState } from './health.ts';
 import { add_cors } from './cors.ts';
@@ -447,6 +448,18 @@ async function dispatch(
 			}
 			if (path === '/compartir' || path.startsWith('/compartir/')) {
 				return add_cors(req, await handle_share_api(store, sql, req, url, path));
+			}
+			// #395: buscador global del menú (sesión; cada modelo revisa su propio permiso).
+			if (path === GLOBAL_SEARCH_PATH || path === `${GLOBAL_SEARCH_PATH}/`) {
+				try {
+					const actor = await current_user(sql, req);
+					return add_cors(req, await global_search_http(store, actor, url));
+				} catch (err) {
+					const humanized = humanize_caught_error(err);
+					const status = (err as { status?: number }).status ?? 400;
+					debug_error(humanized.message);
+					return add_cors(req, Response.json(fail(humanized.message, status).body, { status }));
+				}
 			}
 			// Antes del CRUD genérico: un recurso llamado «meta» no puede comerse esta ruta.
 			if (path === '/meta' || path === '/meta/') {
@@ -988,6 +1001,7 @@ function looks_imperium(path: string, store: ImperiumStore): boolean {
 	if (is_app_registry_path(p)) return true;
 	if (p === '/compartir' || p.startsWith('/compartir/')) return true;
 	if (p === '/meta' || p === '/meta/') return true;
+	if (p === GLOBAL_SEARCH_PATH || p === `${GLOBAL_SEARCH_PATH}/`) return true;
 	if (portal_route_path(path)) return true;
 	return split_resource(p, store) != null;
 }

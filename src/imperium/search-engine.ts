@@ -215,6 +215,7 @@ export const SearchEngine = new SearchEngineService();
  */
 const SEARCH_TECHNICAL_KEYS = new Set([
 	'search_field',
+	'search_all',
 	'id',
 	'created_at',
 	'updated_at',

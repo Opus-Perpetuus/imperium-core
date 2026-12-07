@@ -28,7 +28,7 @@ import {
 	send_subject_notification_email,
 } from './email.ts';
 import { read_public_registration } from './public-registration.ts';
-import { ensure_auth_attempts_table } from './auth-attempts.ts';
+import { ensure_auth_attempts_table, record_auth_attempt } from './auth-attempts.ts';
 import { ensure_user_device_table } from './user-device.ts';
 import {
 	handle_push_login_enroll,
@@ -41,6 +41,7 @@ import {
 	authenticate_badge,
 	issue_badge,
 	reset_badge_pin,
+	revoke_badge,
 } from './badge.ts';
 import { share_binding_of } from './share-binding.ts';
 import {
@@ -81,6 +82,14 @@ import { is_base_subject_slug } from './subject-runtime.ts';
 import { disconnect_sockets_for_auth_sid } from './socket-stub.ts';
 import { is_chat_private_resource } from './chat-access.ts';
 import { FEATURE_MAP_TEST_COLUMN_DDL } from './feature-map-test.ts';
+import {
+	is_badge_exempt_admin,
+	password_login_block,
+	read_terminal,
+	register_terminal,
+	revoke_terminal,
+	terminal_set_cookie,
+} from './badge-terminal.ts';
 
 const COOKIE = 'connect.sid';
 const SECRET = process.env.SESSION_SECRET ?? 'imperium-modular-dev-session';
@@ -210,7 +219,9 @@ export function is_public_auth_get(req: Request): boolean {
 	return (
 		path === '/auth' ||
 		path === '/auth/' ||
-		path.startsWith('/auth/branding')
+		path.startsWith('/auth/branding') ||
+		path === '/auth/badge/terminal' ||
+		path === '/auth/badge/terminal/'
 	);
 }
 
@@ -242,6 +253,14 @@ export async function handle_auth(
 	}
 	if (method === 'POST' && (rest === '/badge/pin' || rest === '/badge/pin/')) {
 		return set_own_badge_pin(store, sql, req);
+	}
+	if (rest === '/badge/terminal' || rest === '/badge/terminal/') {
+		if (method === 'GET' || method === 'HEAD') return get_badge_terminal(store, sql, req);
+		if (method === 'POST') return mark_badge_terminal(store, sql, req);
+		if (method === 'DELETE') return unmark_badge_terminal(store, sql, req);
+	}
+	if (method === 'POST' && (rest === '/badge/revoke' || rest === '/badge/revoke/')) {
+		return revoke_user_badge(store, sql, req);
 	}
 	if (method === 'POST' && (rest === '/push/enroll' || rest === '/push/enroll/')) {
 		return handle_push_login_enroll(store, sql, req);
@@ -698,6 +717,27 @@ async function login_on_surface(
 			{ status: 401 },
 		);
 	}
+	if (gate.kind !== 'external' && (await read_login_badge_enabled(store, sql))) {
+		// #343: terminal o usuario «solo gafete». Solo con la contraseña ya
+		// validada, así una contraseña mala sigue siendo el 401 genérico.
+		const terminal = await read_terminal(sql, req);
+		const is_admin = await is_badge_exempt_admin(store, user as ImperiumDoc);
+		const block = password_login_block(user as ImperiumDoc, terminal, is_admin);
+		const attempt = {
+			method: 'password' as const,
+			user_id: String(user?._id ?? ''),
+			ip: request_ip(req),
+			device_id: terminal?.id ?? '',
+			user_agent: req.headers.get('user-agent') ?? '',
+		};
+		if (block) {
+			await record_auth_attempt(sql, { ...attempt, result: 'blocked', reason: block.error });
+			return Response.json({ message: block.message, error: block.error }, { status: block.status });
+		}
+		if (terminal?.badge_only && is_admin) {
+			await record_auth_attempt(sql, { ...attempt, result: 'ok', reason: 'admin_en_terminal_gafete' });
+		}
+	}
 	const safe = public_user(user as ImperiumDoc);
 	if (gate.kind === 'external') {
 		safe.type = 'external';
@@ -799,6 +839,69 @@ async function set_own_badge_pin(
 	return Response.json({ ok: true });
 }
 
+/** `GET /auth/badge/terminal`: ¿esta terminal es «solo gafete»? Público: lo pide el login. */
+async function get_badge_terminal(store: ImperiumStore, sql: Bun.SQL, req: Request): Promise<Response> {
+	const terminal = await read_terminal(sql, req);
+	const enabled = terminal ? await read_login_badge_enabled(store, sql).catch(() => false) : false;
+	return Response.json({
+		badge_only: enabled && terminal?.badge_only === true,
+		name: terminal?.name ?? null,
+	});
+}
+
+async function admin_session(store: ImperiumStore, sql: Bun.SQL, req: Request): Promise<ImperiumDoc | Response> {
+	const user = await gui_session_user(sql, req);
+	if (!user) return Response.json({ message: 'No estás autenticado' }, { status: 401 });
+	if (!(await is_badge_exempt_admin(store, user))) {
+		return Response.json({ message: 'Solo un administrador puede hacer esto' }, { status: 403 });
+	}
+	return user;
+}
+
+/** `POST /auth/badge/terminal {name}`: el administrador marca este equipo como «solo gafete». */
+async function mark_badge_terminal(store: ImperiumStore, sql: Bun.SQL, req: Request): Promise<Response> {
+	const admin = await admin_session(store, sql, req);
+	if (admin instanceof Response) return admin;
+	const previous = await read_terminal(sql, req);
+	const actor = String(admin._id ?? admin.id ?? '');
+	if (previous) await revoke_terminal(sql, previous.id, actor);
+	const body = await read_imperium_body(req);
+	const { token, terminal } = await register_terminal(sql, actor, String(body.name ?? ''));
+	const headers = new Headers({ 'content-type': 'application/json' });
+	headers.append('set-cookie', terminal_set_cookie(token, { https: request_is_https(req) }));
+	return new Response(JSON.stringify({ badge_only: true, name: terminal.name }), { status: 200, headers });
+}
+
+/** `DELETE /auth/badge/terminal`: el administrador regresa este equipo al login normal. */
+async function unmark_badge_terminal(store: ImperiumStore, sql: Bun.SQL, req: Request): Promise<Response> {
+	const admin = await admin_session(store, sql, req);
+	if (admin instanceof Response) return admin;
+	const terminal = await read_terminal(sql, req);
+	if (terminal) await revoke_terminal(sql, terminal.id, String(admin._id ?? admin.id ?? ''));
+	const headers = new Headers({ 'content-type': 'application/json' });
+	headers.append('set-cookie', terminal_set_cookie('', { https: request_is_https(req), clear: true }));
+	return new Response(JSON.stringify({ badge_only: false, name: null }), { status: 200, headers });
+}
+
+/** `POST /auth/badge/revoke {user_id, motivo}`: un administrador revoca el gafete activo de un usuario. */
+async function revoke_user_badge(store: ImperiumStore, sql: Bun.SQL, req: Request): Promise<Response> {
+	const admin = await admin_session(store, sql, req);
+	if (admin instanceof Response) return admin;
+	const body = await read_imperium_body(req);
+	const user_id = String(body.user_id ?? '').trim();
+	if (!user_id) return Response.json({ message: 'Falta el usuario' }, { status: 400 });
+	const actor = String(admin._id ?? admin.id ?? '');
+	let revoked = 0;
+	for (const estado of ['activo', 'bloqueado']) {
+		const badge = await store.find_where(BADGE_RESOURCE, { user_id, estado });
+		if (badge?._id) {
+			await revoke_badge(store, sql, actor, String(badge._id), String(body.motivo ?? 'revocado').slice(0, 120));
+			revoked += 1;
+		}
+	}
+	return Response.json({ ok: true, revoked });
+}
+
 async function login_with_badge(
 	store: ImperiumStore,
 	sql: Bun.SQL,
@@ -806,6 +909,7 @@ async function login_with_badge(
 ): Promise<Response> {
 	const auth = await authenticate_badge(store, sql, req, await read_imperium_body(req));
 	if (!auth.ok) return Response.json(auth.body, { status: auth.status });
+	const terminal = await read_terminal(sql, req);
 	const global_idle_ms = await read_badge_idle_ms(sql);
 	const idle = resolve_badge_idle_ms(auth.user, global_idle_ms);
 	const safe: ImperiumDoc = {
@@ -816,6 +920,8 @@ async function login_with_badge(
 		badge_entry_mode: auth.user.badge_entry_mode === 'kiosk' ? 'kiosk' : 'normal',
 		badge_idle_locked: idle.locked,
 		idle_ms: idle.idle_ms,
+		badge_terminal_id: terminal?.id ?? null,
+		badge_terminal_only: terminal?.badge_only === true,
 		last_seen: Date.now(),
 	};
 	const session = await create_session(sql, safe, BADGE_SESSION.ttl_ms);

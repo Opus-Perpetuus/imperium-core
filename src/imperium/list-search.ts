@@ -18,7 +18,11 @@ const EXTRA_SEARCH: Record<string, readonly string[]> = {
 	contacto: ['codigo', 'rfc'],
 };
 
-const BASE_SEARCH = ['name', 'description', 'ref', 'search_field', 'code'] as const;
+/**
+ * `search_all` (#396): campos del registro y de sus referencias; solo cuenta si la
+ * tabla ya tiene la columna (la crea «Reindexar todo»), así que en una BD vieja no cambia nada.
+ */
+const BASE_SEARCH = ['name', 'description', 'ref', 'search_field', 'search_all', 'code'] as const;
 
 /**
  * Columnas base que un recurso no debe usar al buscar. En usuarios el `ref`

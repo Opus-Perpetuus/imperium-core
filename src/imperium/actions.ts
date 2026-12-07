@@ -35,6 +35,7 @@ import { stock_valuation } from './inventory-valuation.ts';
 import { get_task, is_running, list_tasks, start_task, type Task } from './db-admin-tasks.ts';
 import { is_undefined_table, is_unique_violation, type ImperiumStore } from './store.ts';
 import { SearchEngine, search_field_for_reindex, search_index_text } from './search-engine.ts';
+import { search_all_builder, search_all_depth, type SearchAllBuilder } from './search-all.ts';
 import { assert_pos_pin, verify_user_pin } from './user-pin.ts';
 import { CHOFER_SIN_EMPLEADO_MESSAGE } from './chofer-messages.ts';
 import { pac_provider, stamp_with_pac } from './pac.ts';
@@ -7490,7 +7491,7 @@ async function postgres_table_tracker_all_models(ctx: Ctx) {
 async function postgres_table_tracker_search_status() {
 	const active = await SearchEngine.ensure_available(true);
 	return ok(
-		[{ active, configured: SearchEngine.is_enabled() }],
+		[{ active, configured: SearchEngine.is_enabled(), profundidad_referencias: search_all_depth() }],
 		active
 			? 'Motor de búsqueda externo activo.'
 			: 'Motor de búsqueda externo no disponible.',
@@ -7538,6 +7539,8 @@ export type ReindexTrabajo = {
 	estado: 'en_curso' | 'terminado' | 'fallido';
 	modelo: string | null;
 	forzado: boolean;
+	/** Niveles de referencias en `search_all` (#396): `?profundidad=` o SEARCH_REF_DEPTH, 0–3. */
+	profundidad: number;
 	iniciado: string;
 	terminado: string | null;
 	total: number;
@@ -7634,6 +7637,7 @@ async function postgres_table_tracker_reindex(ctx: Ctx) {
 		id: '',
 		modelo: only_model || null,
 		forzado: force,
+		profundidad: search_all_depth(ctx.url.searchParams.get('profundidad')),
 		iniciado: new Date().toISOString(),
 		total: models.length,
 		procesados: 0,
@@ -7642,6 +7646,11 @@ async function postgres_table_tracker_reindex(ctx: Ctx) {
 		omitidos: [] as ReindexOmitido[],
 		filas_actualizadas: 0,
 	};
+	// Almacenes de prueba sin `search_all_source`: reindexan como antes (solo search_field).
+	const builder =
+		typeof ctx.store.search_all_source === 'function'
+			? search_all_builder(ctx.store.search_all_source(), { depth: progress.profundidad })
+			: undefined;
 	const task = start_task(REINDEX_TASK_KIND, only_model ? `Reindexar ${only_model}` : 'Reindexar todo', async () => {
 		// Ceder primero: la ruta contesta antes de tocar la primera tabla.
 		await Promise.resolve();
@@ -7652,7 +7661,7 @@ async function postgres_table_tracker_reindex(ctx: Ctx) {
 				progress.omitidos.push({ model: model_id || '(sin model_id)', motivo: target.motivo });
 			} else {
 				try {
-					progress.filas_actualizadas += await reindex_resource(ctx, target.resource, force);
+					progress.filas_actualizadas += await reindex_resource(ctx, target.resource, force, builder);
 					progress.reindexados.push(model_id);
 				} catch (err) {
 					if (!is_undefined_table(err)) throw err;
@@ -7699,12 +7708,21 @@ function postgres_table_tracker_reindex_status(ctx: Ctx) {
  * `search_field_for_reindex` (no se alimenta de sí mismo) y solo se escriben las filas donde
  * cambia, sin tocar `updated_at`. Regresa cuántas filas cambiaron.
  */
-async function reindex_resource(ctx: Ctx, resource: string, force: boolean) {
+async function reindex_resource(ctx: Ctx, resource: string, force: boolean, builder?: SearchAllBuilder) {
 	const collection = ctx.store.loc(resource).collection;
 	const meili = await SearchEngine.ensure_available();
+	// #396: el botón deja la tabla con `search_all` (BD de versiones anteriores incluida).
+	const with_all = builder ? await ctx.store.ensure_search_all_column(resource).catch(() => false) : false;
 	let cleared = false;
 	let changed = 0;
 	for await (const page of ctx.store.scan(resource, { include_inactive: true })) {
+		const all = with_all && builder ? await builder.build(resource, page) : new Map<string, string>();
+		if (all.size) {
+			changed += await ctx.store.set_search_all(
+				resource,
+				[...all].map(([id, search_all]) => ({ id, search_all })),
+			);
+		}
 		// Limpiar el índice solo cuando la tabla respondió: si falta, no se borra nada.
 		if (meili && !cleared) {
 			await SearchEngine.clear_index(collection);
@@ -7716,7 +7734,7 @@ async function reindex_resource(ctx: Ctx, resource: string, force: boolean) {
 				.filter((doc) => doc.is_active !== false)
 				.map((doc) => ({
 					id: String(doc._id),
-					search_text: search_index_text(doc),
+					search_text: [search_index_text(doc), all.get(String(doc._id)) ?? ''].filter(Boolean).join(' '),
 				}))
 				.filter((doc) => doc.search_text);
 			if (search_docs.length) await SearchEngine.index_documents(collection, search_docs);
