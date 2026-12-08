@@ -3976,7 +3976,7 @@
   {
     "_ref": "interactive-manual-flow-turnos-turnos-impresion-respaldo",
     "name": "Ticket de turno cuando la impresora directa no responde (#506)",
-    "description": "Con la impresión directa en SI pero la impresora de red de turnos apagada, el turno sí se crea y el ticket cae a Zebra Browser Print (el modo de siempre). Si tampoco hay Zebra Browser Print, el aviso dice que el turno sí se creó y por qué no salió el ticket.",
+    "description": "Con la impresión directa en SI pero la impresora de red de turnos apagada, el turno sí se crea y el aviso dice por qué no salió el ticket. No cae a Zebra Browser Print ni abre ventana del navegador (en la APK es igual que antes de",
     "icon": "fa-ticket",
     "module_model_id": "TicketingSystemTurn",
     "is_default_for_module": true,
@@ -3999,7 +3999,7 @@
         "title": "Haz clic en el control señalado",
         "body": "Elige el servicio.",
         "route": "/internal/ticketing-system-turn/turn-wizard",
-        "route_kind": "confirmada",
+        "route_kind": "heredada",
         "anchor_attr": "turn-wizard-service",
         "action_hint": "click",
         "placement": "auto"
@@ -4010,7 +4010,7 @@
         "title": "Haz clic en «Siguiente»",
         "body": "Siguiente lleva a la confirmación.",
         "route": "/internal/ticketing-system-turn/turn-wizard",
-        "route_kind": "confirmada",
+        "route_kind": "heredada",
         "anchor_attr": "turn-wizard-next",
         "action_hint": "click",
         "placement": "auto"
@@ -4019,9 +4019,9 @@
         "order": 4,
         "step_id": "turnos-impresion-respaldo-paso-4",
         "title": "Haz clic en «sí se creó»",
-        "body": "La impresora de red no contesta (424) y la app prueba Zebra Browser Print. En una caja con Browser Print el ticket sale por ahí y el aviso es «Turno X creado correctamente.»; en el runner no hay Browser Print, así que el aviso dice «El turno X sí se creó, pero el ticket no se imprimió:» con los dos motivos.",
+        "body": "La impresora de red no contesta (424) y el aviso dice «El turno X sí se creó, pero el ticket no se imprimió:» con el motivo. No se intenta Zebra Browser Print.",
         "route": "/internal/ticketing-system-turn/turn-wizard",
-        "route_kind": "confirmada",
+        "route_kind": "heredada",
         "anchor_attr": "turn-wizard-confirm",
         "action_hint": "click",
         "placement": "auto"
@@ -4029,10 +4029,10 @@
       {
         "order": 5,
         "step_id": "turnos-impresion-respaldo-paso-5",
-        "title": "Revisa «Tampoco con Zebra Browser Print»",
-        "body": "El aviso nombra los dos intentos (directo y Browser Print). El turno queda en la lista.",
+        "title": "Revisa «impresora de red de turnos»",
+        "body": "El aviso nombra la impresora de red de turnos que no respondió. El turno queda en la lista.",
         "route": "/internal/ticketing-system-turn/turn-wizard",
-        "route_kind": "confirmada",
+        "route_kind": "heredada",
         "action_hint": "observe",
         "placement": "auto"
       }
