@@ -66,9 +66,14 @@ export function strip_contacto_rutas(doc: ImperiumDoc): ImperiumDoc {
  * impresa (`{{ruta}}`) salía en blanco porque el reporte leía el pedido crudo
  * (#292).
  */
-export async function pedidos_con_ruta(store: ImperiumStore, rows: ImperiumDoc[]): Promise<ImperiumDoc[]> {
+export async function pedidos_con_ruta(
+	store: ImperiumStore,
+	rows: ImperiumDoc[],
+	/** Ya leídas para el lote (#510): una lectura de rutas por reporte, no por página. */
+	routes?: Map<string, ContactoRuta[]>,
+): Promise<ImperiumDoc[]> {
 	if (!rows.length) return rows;
-	const by_contact = await routes_by_contact(store);
+	const by_contact = routes ?? (await routes_by_contact(store));
 	return rows.map((row) => {
 		const contact_id = ref_id(row.contacto_id) || ref_id(row.contacto);
 		return { ...row, ruta: ruta_names(by_contact.get(contact_id)) };

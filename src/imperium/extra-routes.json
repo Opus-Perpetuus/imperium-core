@@ -1824,6 +1824,12 @@
     "action": "box_turns_summary"
   },
   {
+    "resource": "ticketing-system-turn",
+    "method": "post",
+    "path": "/print-ticket",
+    "action": "print_turn_ticket"
+  },
+  {
     "resource": "violation",
     "method": "post",
     "path": "/challenge/:id",

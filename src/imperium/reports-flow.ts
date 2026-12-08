@@ -7,7 +7,8 @@ import { CHAT_ATTACHMENT_MODELS, is_chat_row, without_chat_rows } from './chat-a
 import { serve_attachment_bytes } from './media.ts';
 import {
 	build_report_qr_payload,
-	qr_payload_to_data_url,
+	prefetch_qr_data_urls,
+	qr_data_url_cached,
 	render_qr_img_tag,
 } from './report-qr.ts';
 import {
@@ -22,7 +23,7 @@ import {
 	type TemplateScope,
 } from './report-template-engine.ts';
 import type { ImperiumStore } from './store.ts';
-import { pedidos_con_ruta } from './contacto-rutas.ts';
+import { pedidos_con_ruta, routes_by_contact, type ContactoRuta } from './contacto-rutas.ts';
 import { is_pedido_resource } from './pedidos-fecha.ts';
 import {
 	PHYSICAL_DEVICE_KARDEX_FIELDS,
@@ -306,6 +307,20 @@ export async function hydrate_loose_product_references(
 	return hydrated ?? record;
 }
 
+/*
+ * #510: el mismo adjunto (logo, firma) en cada registro del lote se leía y se
+ * reducía con sharp una vez por registro. Se recuerda por render (`opts`).
+ */
+const attachment_cache = new WeakMap<object, Map<string, Promise<string>>>();
+
+function attachment_data_url_cached(opts: InterpolateReportOpts, attach_id: string): Promise<string> {
+	let cache = attachment_cache.get(opts);
+	if (!cache) attachment_cache.set(opts, (cache = new Map()));
+	let hit = cache.get(attach_id);
+	if (!hit) cache.set(attach_id, (hit = attachment_data_url(opts.store, attach_id)));
+	return hit;
+}
+
 async function attachment_data_url(store: ImperiumStore | undefined, attach_id: string) {
 	if (!store?.has('attachment-management') || !attach_id) return '';
 	const attach = await store.find_id('attachment-management', attach_id);
@@ -378,7 +393,7 @@ function render_context(
 				const record = as_object(target?.data ?? {});
 				try {
 					const payload = build_report_qr_payload(record, opts.model_name, path || undefined);
-					return render_qr_img_tag(await qr_payload_to_data_url(payload));
+					return render_qr_img_tag(await qr_data_url_cached(payload));
 				} catch {
 					return '';
 				}
@@ -393,7 +408,7 @@ function render_context(
 			const attach_id = extract_reference_id(value);
 			if (!attach_id) return '';
 			try {
-				const data_url = await attachment_data_url(opts.store, attach_id);
+				const data_url = await attachment_data_url_cached(opts, attach_id);
 				if (data_url.length > 50) {
 					return `<img src="${data_url}" alt="${path}" style="max-width:100%;height:auto;display:block;margin:0 auto;" />`;
 				}
@@ -405,6 +420,53 @@ function render_context(
 	};
 }
 
+/*
+ * #510: plantilla ya parseada por texto (el árbol no se modifica al pintar).
+ * Un lote de 1 000 pedidos la parseaba 1 000 veces.
+ */
+const PARSED_TEMPLATES_MAX = 64;
+const parsed_templates = new Map<string, ReturnType<typeof parse_template>>();
+
+function parsed_template(template: string): ReturnType<typeof parse_template> {
+	let nodes = parsed_templates.get(template);
+	if (nodes) {
+		parsed_templates.delete(template);
+	} else {
+		nodes = parse_template(template);
+		if (parsed_templates.size >= PARSED_TEMPLATES_MAX) parsed_templates.delete(parsed_templates.keys().next().value!);
+	}
+	parsed_templates.set(template, nodes);
+	return nodes;
+}
+
+/** ¿La plantilla pinta `{{qr}}` del registro (fuera de un #each)? */
+function uses_record_qr(nodes: ReturnType<typeof parse_template>): boolean {
+	for (const node of nodes) {
+		if (node.kind === 'text') {
+			if (/\{\{\s*qr\s*\}\}/.test(node.text)) return true;
+		} else if (node.kind === 'if') {
+			if (uses_record_qr(node.body) || uses_record_qr(node.otherwise)) return true;
+		} else if (uses_record_qr(node.otherwise)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/** Lote: los QR de todos los registros se generan a la vez antes de pintar (mismos bytes). */
+function prefetch_record_qrs(template: string, records: Record<string, unknown>[], opts: InterpolateReportOpts) {
+	if (records.length < 2 || !uses_record_qr(parsed_template(template))) return;
+	const payloads: string[] = [];
+	for (const record of records) {
+		try {
+			payloads.push(build_report_qr_payload(record, opts.model_name, undefined));
+		} catch {
+			/* el render lo resuelve como siempre */
+		}
+	}
+	prefetch_qr_data_urls(payloads);
+}
+
 export async function interpolate_report_template(
 	template: string,
 	record: Record<string, unknown>,
@@ -414,7 +476,7 @@ export async function interpolate_report_template(
 ): Promise<string> {
 	if (!template) return '';
 	return render_nodes(
-		parse_template(template),
+		parsed_template(template),
 		{ data: record, parent: null },
 		render_context(user_name, now, opts),
 	);
@@ -435,7 +497,7 @@ export async function interpolate_report_list(
 ): Promise<string> {
 	const root = { ...(records[0] ?? {}), registros: records, total_registros: records.length };
 	return render_nodes(
-		parse_template(template),
+		parsed_template(template),
 		{ data: root, parent: null },
 		render_context(user_name, now, opts, { total_registros: String(records.length) }),
 	);
@@ -475,6 +537,7 @@ export async function interpolate_report_records(
 		if (records.length <= 1) {
 			return interpolate_report_template(template, records[0] ?? {}, user_name, now, opts);
 		}
+		prefetch_record_qrs(template, records, opts);
 		const pieces: string[] = [];
 		for (const record of records) {
 			pieces.push(await interpolate_report_template(template, record, user_name, now, opts));
@@ -482,6 +545,7 @@ export async function interpolate_report_records(
 		return join_report_record_pieces(pieces);
 	}
 	if (!records.length) return template.replaceAll(token, '');
+	if (depth === 0) prefetch_record_qrs(template, records, opts);
 	if (depth > 5000) {
 		throw new Error(
 			'La plantilla contiene un delimitador recursivo con demasiados niveles de expansión',
@@ -633,11 +697,53 @@ export function report_validation_ok(
 	);
 }
 
+/** Lo que se lee una sola vez por lote y no por página (rutas por cliente). */
+type ReportRowsMemo = { routes?: Promise<Map<string, ContactoRuta[]>> };
+
 /** Campos que el registro solo tiene al leerse (no guardados), para que el reporte los vea. */
-async function report_rows(store: ImperiumStore, resource: string, rows: ImperiumDoc[]): Promise<ImperiumDoc[]> {
+async function report_rows(
+	store: ImperiumStore,
+	resource: string,
+	rows: ImperiumDoc[],
+	memo: ReportRowsMemo = {},
+): Promise<ImperiumDoc[]> {
 	if (resource === 'physical-device') return physical_device_report_rows(store, rows);
-	return is_pedido_resource(resource) ? pedidos_con_ruta(store, rows) : rows;
+	if (!is_pedido_resource(resource) || !rows.length) return rows;
+	memo.routes ??= routes_by_contact(store);
+	return pedidos_con_ruta(store, rows, await memo.routes);
 }
+
+/**
+ * Registros del lote por id, en el orden pedido (con repetidos), con una
+ * consulta por bloque en vez de una por id (#510). Los `ref----…` siguen por
+ * `find_id`. Sin filas del chat.
+ */
+export async function load_report_docs(store: ImperiumStore, resource: string, ids: string[]): Promise<ImperiumDoc[]> {
+	const by_id = new Map<string, ImperiumDoc | null>();
+	const plain = [...new Set(ids.filter((id) => !id.startsWith('ref----')))];
+	for (let i = 0; i < plain.length; i += REPORT_IDS_BLOCK) {
+		const block = plain.slice(i, i + REPORT_IDS_BLOCK);
+		const { rows } = await store.find_many(resource, {
+			ids: block,
+			take: block.length,
+			include_inactive: true,
+			populate: false,
+			skip_total: true,
+		});
+		for (const row of rows) by_id.set(String(row._id), row);
+	}
+	for (const id of new Set(ids.filter((id) => id.startsWith('ref----')))) {
+		by_id.set(id, await store.find_id(resource, id));
+	}
+	const out: ImperiumDoc[] = [];
+	for (const id of ids) {
+		const doc = by_id.get(id);
+		if (doc && !is_chat_row(resource, doc)) out.push(doc);
+	}
+	return out;
+}
+
+const REPORT_IDS_BLOCK = 200;
 
 /**
  * Campos que solo existen al generar el reporte, por recurso (#337). El
@@ -661,23 +767,53 @@ const REPORT_VIRTUAL_FIELDS: Record<string, ReportFieldLike[]> = {
 /** Dispositivos: GB legibles y su kárdex (historial sin ruido, antiguo → reciente). */
 async function physical_device_report_rows(store: ImperiumStore, rows: ImperiumDoc[]): Promise<ImperiumDoc[]> {
 	const has_history = store.has('document-change-history');
+	const histories = has_history ? await physical_device_histories(store, rows) : new Map<string, ImperiumDoc[]>();
 	const out: ImperiumDoc[] = [];
 	for (const row of rows) {
 		let kardex: ReturnType<typeof physical_device_kardex> = [];
 		if (has_history && row._id) {
-			const { rows: history } = await store.find_many('document-change-history', {
-				where: { documentId: String(row._id) },
-				take: 500,
-				include_inactive: true,
-				sort: 'created_at:asc',
-				populate: false,
-				skip_total: true,
-			});
-			kardex = physical_device_kardex(history as Record<string, unknown>[]);
+			kardex = physical_device_kardex((histories.get(String(row._id)) ?? []) as Record<string, unknown>[]);
 		}
 		const promoted = physical_device_promoted(row.raw_snapshot);
 		out.push({ ...row, ...promoted, ...physical_device_report_fields({ ...row, ...promoted }), kardex });
 	}
+	return out;
+}
+
+const DEVICE_HISTORY_MAX = 500;
+
+/**
+ * Historial de varios dispositivos en una consulta (antes, una por dispositivo).
+ * Cada uno conserva sus primeros 500 movimientos; si la consulta junta llega
+ * al tope, esa página vuelve a la consulta por dispositivo para no recortar.
+ */
+async function physical_device_histories(store: ImperiumStore, rows: ImperiumDoc[]): Promise<Map<string, ImperiumDoc[]>> {
+	const ids = [...new Set(rows.map((row) => String(row._id ?? '')).filter(Boolean))];
+	const out = new Map<string, ImperiumDoc[]>();
+	if (!ids.length) return out;
+	const one = (documentId: unknown, take: number) =>
+		store.find_many('document-change-history', {
+			where: { documentId },
+			take,
+			include_inactive: true,
+			sort: 'created_at:asc',
+			populate: false,
+			skip_total: true,
+		});
+	if (ids.length > 1) {
+		const take = DEVICE_HISTORY_MAX * ids.length;
+		const { rows: history } = await one({ in: ids }, take);
+		if (history.length < take) {
+			for (const entry of history) {
+				const key = String(entry.documentId ?? '');
+				const list = out.get(key);
+				if (!list) out.set(key, [entry]);
+				else if (list.length < DEVICE_HISTORY_MAX) list.push(entry);
+			}
+			return out;
+		}
+	}
+	for (const id of ids) out.set(id, (await one(id, DEVICE_HISTORY_MAX)).rows);
 	return out;
 }
 
@@ -687,9 +823,10 @@ export async function* iter_report_record_pages(
 	body: Record<string, unknown>,
 ): AsyncGenerator<ImperiumDoc[]> {
 	const mongo_match = without_chat_rows(resource, null);
+	const memo: ReportRowsMemo = {};
 	if (body.apply_to_all === true) {
 		for await (const page of store.scan(resource, { page_size: 200, mongo_match })) {
-			if (page.length) yield await report_rows(store, resource, page);
+			if (page.length) yield await report_rows(store, resource, page, memo);
 		}
 		return;
 	}
@@ -707,17 +844,13 @@ export async function* iter_report_record_pages(
 			mongo_match,
 		});
 		/* Sin poblar, {{departamento.name}} salía vacío en la ficha de prueba. */
-		if (rows.length) yield await report_rows(store, resource, await store.populate_docs(resource, rows, { full: true }));
+		if (rows.length) yield await report_rows(store, resource, await store.populate_docs(resource, rows, { full: true }), memo);
 		return;
 	}
-	for (let i = 0; i < ids.length; i += 200) {
-		const chunk: ImperiumDoc[] = [];
-		for (const id of ids.slice(i, i + 200)) {
-			const doc = await store.find_id(resource, id);
-			if (doc && !is_chat_row(resource, doc)) chunk.push(doc);
-		}
+	for (let i = 0; i < ids.length; i += REPORT_IDS_BLOCK) {
+		const chunk = await load_report_docs(store, resource, ids.slice(i, i + REPORT_IDS_BLOCK));
 		if (!chunk.length) continue;
-		yield await report_rows(store, resource, await store.populate_docs(resource, chunk, { full: true }));
+		yield await report_rows(store, resource, await store.populate_docs(resource, chunk, { full: true }), memo);
 	}
 }
 
@@ -763,6 +896,7 @@ export async function render_report_from_pages(
 			store,
 			page.map((row) => as_object(row)),
 		);
+		prefetch_record_qrs(template, hydrated, opts);
 		for (const record of hydrated) {
 			count += 1;
 			if (!first) first = record;

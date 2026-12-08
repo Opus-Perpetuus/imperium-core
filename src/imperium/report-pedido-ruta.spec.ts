@@ -25,7 +25,9 @@ function fake_store(): ImperiumStore {
 		async populate_docs(_resource: string, rows: ImperiumDoc[]) {
 			return rows;
 		},
-		async find_many(resource: string) {
+		async find_many(resource: string, opts: { ids?: string[] } = {}) {
+			/* #510: los registros del lote se leen por bloque de ids. */
+			if (opts.ids) return { rows: pedidos.filter((p) => opts.ids!.includes(String(p._id))), total: 0 };
 			if (resource !== 'delivery-route') throw new Error(`consulta inesperada a ${resource}`);
 			return {
 				rows: [

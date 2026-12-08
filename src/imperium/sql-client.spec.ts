@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { open_core_sql, request_with_received_body, with_deadline } from './sql-client.ts';
+import { is_stale_plan, open_core_sql, request_with_received_body, with_deadline } from './sql-client.ts';
 
 const DATABASE_URL =
 	process.env.DATABASE_URL ??
@@ -75,12 +75,67 @@ if (has_db) {
 				await wide.close({ timeout: 1 });
 			}
 		}, { timeout: 30_000 });
+
+		test('#436: tras un ALTER TABLE en caliente las altas y ediciones con RETURNING * siguen', async () => {
+			// «Reindexar todo» (#396) agrega search_all con el pool vivo; las conexiones que ya
+			// tenían preparado el INSERT … RETURNING * daban 0A000 «cached plan must not change
+			// result type» hasta reiniciar el núcleo.
+			const pool = open_core_sql(DATABASE_URL, { max: 3, query_timeout_ms: 5_000 });
+			const table = `public.qa436_${Math.random().toString(36).slice(2, 8)}`;
+			const insert = (id: string) =>
+				pool.unsafe(`INSERT INTO ${table} (id, nombre) VALUES ($1, $2) RETURNING *`, [id, `n-${id}`]);
+			const update = (id: string) =>
+				pool.unsafe(`UPDATE ${table} SET nombre = $2 WHERE id = $1 RETURNING *`, [id, `e-${id}`]);
+			try {
+				await pool.unsafe(`CREATE TABLE ${table} (id TEXT PRIMARY KEY, nombre TEXT)`);
+				// Varias en paralelo: cada conexión del pool deja su plan preparado.
+				await Promise.all(Array.from({ length: 9 }, (_, i) => insert(`a${i}`)));
+				await Promise.all(Array.from({ length: 9 }, (_, i) => update(`a${i}`)));
+				await pool.unsafe(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS search_all TEXT`);
+				const altas = await Promise.allSettled(Array.from({ length: 9 }, (_, i) => insert(`b${i}`)));
+				const ediciones = await Promise.allSettled(Array.from({ length: 9 }, (_, i) => update(`a${i}`)));
+				const fallas = [...altas, ...ediciones]
+					.filter((r): r is PromiseRejectedResult => r.status === 'rejected')
+					.map((r) => String((r.reason as Error)?.message ?? r.reason));
+				expect(fallas).toEqual([]);
+				const fila = ((await insert('c0')) as Array<Record<string, unknown>>)[0];
+				expect(Object.keys(fila ?? {}).sort()).toEqual(['id', 'nombre', 'search_all']);
+				// Dentro de una transacción (alta de pedido con sus líneas) también.
+				await pool.unsafe(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS extra TEXT`);
+				await Promise.all(
+					Array.from({ length: 6 }, (_, i) =>
+						pool.begin(async (tx) => {
+							await tx.unsafe(`INSERT INTO ${table} (id, nombre) VALUES ($1, 'tx') RETURNING *`, [`t${i}`]);
+						}),
+					),
+				);
+				const n = (await pool.unsafe(`SELECT count(*)::int AS n FROM ${table}`)) as Array<{ n: number }>;
+				expect(n[0]?.n).toBe(25);
+			} finally {
+				await pool.unsafe(`DROP TABLE IF EXISTS ${table}`).catch(() => {});
+				await pool.close({ timeout: 1 });
+			}
+		}, { timeout: 30_000 });
 	});
 } else {
 	describe.skip('open_core_sql (sin postgres)', () => {
 		test('omitido sin base', () => {});
 	});
 }
+
+describe('is_stale_plan (#436)', () => {
+	test('reconoce el 0A000 de Postgres y nada más', () => {
+		const pg = Object.assign(new Error('cached plan must not change result type'), {
+			code: 'ERR_POSTGRES_SERVER_ERROR',
+			errno: '0A000',
+		});
+		expect(is_stale_plan(pg)).toBe(true);
+		expect(is_stale_plan({ errno: '0A000', message: 'x' })).toBe(true);
+		expect(is_stale_plan(new Error('cached plan must not change result type'))).toBe(true);
+		expect(is_stale_plan(Object.assign(new Error('duplicate key'), { errno: '23505' }))).toBe(false);
+		expect(is_stale_plan(null)).toBe(false);
+	});
+});
 
 function deadline_failure(err: unknown): Response {
 	const failure = err as { status?: number };

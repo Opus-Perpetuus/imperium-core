@@ -696,6 +696,59 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-configuracion-reindexar-pedidos",
+    "name": "Reindexar Pedidos con el núcleo encendido (sin romper altas y ediciones)",
+    "description": "El admin abre «Indexar búsqueda» y pulsa «Reindexar todos los módulos» con el módulo de Pedidos dado de alta; en una BD de versión anterior eso agrega la columna de búsqueda a la tabla en caliente. Después las altas y ediciones de pedidos siguen funcionando sin reiniciar el núcleo (#436).",
+    "icon": "fa-sliders",
+    "module_model_id": "Configuration",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "reindexar-pedidos-paso-1",
+        "title": "Haz clic en «Indexar búsqueda»",
+        "body": "«Indexar búsqueda» vive en el menú Acciones de la barra superior.",
+        "route": "/internal/postgres-table-tracker",
+        "route_kind": "inicio",
+        "anchor_attr": "header-actions-menu",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "reindexar-pedidos-paso-2",
+        "title": "Haz clic en «Indexar búsqueda»",
+        "body": "Abre el modal de indexado con la lista de módulos (incluye «Pedidos» del seed).",
+        "route": "/internal/postgres-table-tracker",
+        "route_kind": "heredada",
+        "anchor_attr": "indexar-busqueda-abrir",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "reindexar-pedidos-paso-3",
+        "title": "Haz clic en «Reindexar todos los módulos»",
+        "body": "Reindexa en segundo plano; en una BD vieja agrega search_all y su índice a Pedidos con el pool vivo.",
+        "route": "/internal/postgres-table-tracker",
+        "route_kind": "heredada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "reindexar-pedidos-paso-4",
+        "title": "Espera a que cargue la pantalla",
+        "body": "Los pedidos siguen respondiendo justo después del reindexado.",
+        "route": "/internal/postgres-table-tracker",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-database-manager-restaurar-abrir",
     "name": "Abrir la pantalla de restaurar respaldos",
     "description": "La pantalla de restaurar abre sin 404, con las 3 pestañas de origen (servidor, subir archivo, traer de un destino) y el historial debajo (#368, #360, #338).",
@@ -1902,6 +1955,37 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-logistica-empaque-pasos-movil",
+    "name": "Pasos de «Empacar pedido» completos en celular (#437)",
+    "description": "En «Empacar pedido» (#402) la barra de 3 pasos (Elegir artículos → Armar bultos → Confirmar) se lee completa en un celular de 412 px: si un paso no cabe en una línea pasa a otra entre palabras, sin «…» y sin partir palabras.",
+    "icon": "fa-truck-fast",
+    "module_model_id": "DeliveryPackage",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "empaque-pasos-movil-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Los 3 pasos se leen completos; «Elegir artículos» pasa a dos renglones en vez de cortarse con «…».",
+        "route_kind": "dinamica",
+        "anchor_attr": "empaque-pasos",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "empaque-pasos-movil-paso-2",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Ninguna palabra se parte y los pasos caben en la pantalla.",
+        "route_kind": "dinamica",
+        "anchor_attr": "empaque-pasos",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-logistica-entrega-chofer",
     "name": "Carga y entrega de un bulto con QR y firma del chofer",
     "description": "El chofer escanea (o escribe) el código del bulto para cargarlo en su vehículo y, ya en el cliente, lo vuelve a escanear para entregarlo con ticket, GPS y firma de recibido.",
@@ -2532,6 +2616,158 @@
         "body": "Revisa «Su cambio».",
         "route": "/internal/pos",
         "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-pos-pos-celular-barra-estado",
+    "name": "POS en celular con la APK sin encabezado debajo de la barra de estado",
+    "description": "(#438) En el celular con la APK (de borde a borde, SM-A366E), el encabezado del POS (logo y botones) queda siempre debajo de la barra de estado de Android: al tocar la tira de productos, al cobrar y al cerrar el cobro la caja no se desplaza, y la selección de sesión y el cobro respetan las dos barras del sistema.",
+    "icon": "fa-cash-register",
+    "module_model_id": "PosSession",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pos-celular-barra-estado-paso-1",
+        "title": "Haz clic en el control señalado",
+        "body": "Selección de sesión a pantalla completa: su título queda debajo de la barra de estado (el relleno suma el inset de arriba).",
+        "route": "/internal/pos",
+        "route_kind": "inicio",
+        "anchor_attr": "pos-sesion-opcion",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pos-celular-barra-estado-paso-2",
+        "title": "Haz clic en «Usar sesión seleccionada»",
+        "body": "Haz clic en «Usar sesión seleccionada».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-sesion-usar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pos-celular-barra-estado-paso-3",
+        "title": "Escribe en «PIN»",
+        "body": "Escribe en «PIN».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-input",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "pos-celular-barra-estado-paso-4",
+        "title": "Haz clic en «Validar PIN»",
+        "body": "Haz clic en «Validar PIN».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-submit",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "pos-celular-barra-estado-paso-5",
+        "title": "Revisa «Sesión asignada correctamente»",
+        "body": "Revisa «Sesión asignada correctamente».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "pos-celular-barra-estado-paso-6",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Logo y botones del encabezado completos debajo de la barra de estado.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-marca",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "pos-celular-barra-estado-paso-7",
+        "title": "Haz clic en el control señalado",
+        "body": "Toca la tira de productos (una fila al pie, dentro de la caja). Antes la tira quedaba fuera de la caja y tocarla desplazaba el POS 202 px hacia arriba.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-catalogo-producto",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "pos-celular-barra-estado-paso-8",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El encabezado sigue en su lugar después de tocar la tira.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-marca",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "pos-celular-barra-estado-paso-9",
+        "title": "Haz clic en «Cobrar ahora»",
+        "body": "El cobro a pantalla completa deja «Cerrar» debajo de la barra de estado.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-cobrar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 10,
+        "step_id": "pos-celular-barra-estado-paso-10",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Revisa esta parte de la pantalla.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-pago-cerrar",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 11,
+        "step_id": "pos-celular-barra-estado-paso-11",
+        "title": "Haz clic en «Cerrar»",
+        "body": "Haz clic en «Cerrar».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-pago-cerrar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 12,
+        "step_id": "pos-celular-barra-estado-paso-12",
+        "title": "Presiona Escape",
+        "body": "Cierra la hoja de búsqueda de cliente que deja abierta el cobro en celular.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 13,
+        "step_id": "pos-celular-barra-estado-paso-13",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Al cerrar el cobro el encabezado sigue completo.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-marca",
         "action_hint": "observe",
         "placement": "auto"
       }
@@ -3333,6 +3569,17 @@
       {
         "order": 4,
         "step_id": "disenador-reportes-paso-4",
+        "title": "Haz clic en el control señalado",
+        "body": "Clic en un bloque (Párrafo) para agregarlo a la hoja; el panel se ve y recibe el toque también con el celular acostado",
+        "route": "/internal/reports/new",
+        "route_kind": "heredada",
+        "anchor_attr": "report-designer-block-paragraph",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "disenador-reportes-paso-5",
         "title": "Haz clic en «Hoja»",
         "body": "Tamaño, orientación y márgenes de la hoja",
         "route": "/internal/reports/new",
@@ -3342,8 +3589,8 @@
         "placement": "auto"
       },
       {
-        "order": 5,
-        "step_id": "disenador-reportes-paso-5",
+        "order": 6,
+        "step_id": "disenador-reportes-paso-6",
         "title": "Haz clic en el control señalado",
         "body": "La vista previa muestra el reporte con datos de ejemplo",
         "route": "/internal/reports/new",
@@ -3353,8 +3600,8 @@
         "placement": "auto"
       },
       {
-        "order": 6,
-        "step_id": "disenador-reportes-paso-6",
+        "order": 7,
+        "step_id": "disenador-reportes-paso-7",
         "title": "Haz clic en el control señalado",
         "body": "Regresa al modo diseño para seguir editando",
         "route": "/internal/reports/new",
@@ -3656,6 +3903,136 @@
         "route": "/internal/subruta/ticketing-system-open-box",
         "route_kind": "confirmada",
         "anchor_attr": "turn-open-box-close",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-turnos-turnos-impresion-directa",
+    "name": "Ticket de turno directo a la impresora (#506)",
+    "description": "Con «Imprimir turnos directo» en SI y una impresora de red para turnos, el kiosko confirma el turno y el ticket sale directo a la impresora (TCP RAW 9100), sin Zebra Browser Print. En la APK y en la app de escritorio sale por la impresora del equipo; en el navegador o la PWA, por la impresora USB/Bluetooth/serie conectada en el POS o por la impresora de red que el núcleo alcanza. El flujo usa la impresora virtual RAW 9100 del runner.",
+    "icon": "fa-ticket",
+    "module_model_id": "TicketingSystemTurn",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "turnos-impresion-directa-paso-1",
+        "title": "Haz clic en el control señalado",
+        "body": "El ciudadano elige su tipo de atención y la pantalla pasa sola a los servicios.",
+        "route": "/internal/ticketing-system-turn/turn-wizard",
+        "route_kind": "inicio",
+        "anchor_attr": "turn-wizard-customer-type",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "turnos-impresion-directa-paso-2",
+        "title": "Haz clic en el control señalado",
+        "body": "Elige el servicio.",
+        "route": "/internal/ticketing-system-turn/turn-wizard",
+        "route_kind": "confirmada",
+        "anchor_attr": "turn-wizard-service",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "turnos-impresion-directa-paso-3",
+        "title": "Haz clic en «Siguiente»",
+        "body": "Siguiente lleva a la confirmación.",
+        "route": "/internal/ticketing-system-turn/turn-wizard",
+        "route_kind": "confirmada",
+        "anchor_attr": "turn-wizard-next",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "turnos-impresion-directa-paso-4",
+        "title": "Haz clic en «creado correctamente»",
+        "body": "Al confirmar, el turno se guarda y el ticket se manda directo. El aviso dice «Turno X creado correctamente.» (sin el diálogo de Browser Print).",
+        "route": "/internal/ticketing-system-turn/turn-wizard",
+        "route_kind": "confirmada",
+        "anchor_attr": "turn-wizard-confirm",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "turnos-impresion-directa-paso-5",
+        "title": "Espera a que cargue la pantalla",
+        "body": "La impresora (aquí la virtual RAW 9100) recibió el ticket con el folio y el servicio.",
+        "route": "/internal/ticketing-system-turn/turn-wizard",
+        "route_kind": "confirmada",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-turnos-turnos-impresion-respaldo",
+    "name": "Ticket de turno cuando la impresora directa no responde (#506)",
+    "description": "Con la impresión directa en SI pero la impresora de red de turnos apagada, el turno sí se crea y el ticket cae a Zebra Browser Print (el modo de siempre). Si tampoco hay Zebra Browser Print, el aviso dice que el turno sí se creó y por qué no salió el ticket.",
+    "icon": "fa-ticket",
+    "module_model_id": "TicketingSystemTurn",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "turnos-impresion-respaldo-paso-1",
+        "title": "Haz clic en el control señalado",
+        "body": "Elige el tipo de atención.",
+        "route": "/internal/ticketing-system-turn/turn-wizard",
+        "route_kind": "inicio",
+        "anchor_attr": "turn-wizard-customer-type",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "turnos-impresion-respaldo-paso-2",
+        "title": "Haz clic en el control señalado",
+        "body": "Elige el servicio.",
+        "route": "/internal/ticketing-system-turn/turn-wizard",
+        "route_kind": "confirmada",
+        "anchor_attr": "turn-wizard-service",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "turnos-impresion-respaldo-paso-3",
+        "title": "Haz clic en «Siguiente»",
+        "body": "Siguiente lleva a la confirmación.",
+        "route": "/internal/ticketing-system-turn/turn-wizard",
+        "route_kind": "confirmada",
+        "anchor_attr": "turn-wizard-next",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "turnos-impresion-respaldo-paso-4",
+        "title": "Haz clic en «sí se creó»",
+        "body": "La impresora de red no contesta (424) y la app prueba Zebra Browser Print. En una caja con Browser Print el ticket sale por ahí y el aviso es «Turno X creado correctamente.»; en el runner no hay Browser Print, así que el aviso dice «El turno X sí se creó, pero el ticket no se imprimió:» con los dos motivos.",
+        "route": "/internal/ticketing-system-turn/turn-wizard",
+        "route_kind": "confirmada",
+        "anchor_attr": "turn-wizard-confirm",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "turnos-impresion-respaldo-paso-5",
+        "title": "Revisa «Tampoco con Zebra Browser Print»",
+        "body": "El aviso nombra los dos intentos (directo y Browser Print). El turno queda en la lista.",
+        "route": "/internal/ticketing-system-turn/turn-wizard",
+        "route_kind": "confirmada",
         "action_hint": "observe",
         "placement": "auto"
       }

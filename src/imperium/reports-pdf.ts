@@ -87,6 +87,29 @@ export const PDF_BLOCKED_URLS = [
 	'*://subject-*',
 ];
 
+/**
+ * Envuelve las páginas de registros y suma en `acc.ms` el tiempo que se pasa
+ * esperando cada página (consulta + populate), para separar la BD del
+ * render de la plantilla en `Server-Timing` (#510 fase 4).
+ */
+export async function* timed_pages<T>(pages: AsyncIterable<T>, acc: { ms: number }): AsyncGenerator<T> {
+	const it = pages[Symbol.asyncIterator]();
+	for (;;) {
+		const t0 = performance.now();
+		const next = await it.next();
+		acc.ms += performance.now() - t0;
+		if (next.done) return;
+		yield next.value;
+	}
+}
+
+/** `datos;dur=12.3, plantilla;dur=4.5, pdf;dur=210.0` (ms, un decimal; negativos a 0). */
+export function server_timing_header(parts: [string, number][]): string {
+	return parts
+		.map(([name, ms]) => `${name};dur=${Math.max(0, Number.isFinite(ms) ? ms : 0).toFixed(1)}`)
+		.join(', ');
+}
+
 export function looks_like_pdf(bytes: Uint8Array | ArrayBuffer | Buffer): boolean {
 	const view =
 		bytes instanceof ArrayBuffer
@@ -395,6 +418,19 @@ function release_shared_browser() {
 		shared_chrome = null;
 	}, SHARED_CHROME_IDLE_MS);
 	shared_idle_timer.unref?.();
+}
+
+/**
+ * Precalienta el Chrome compartido (#510): arrancarlo cuesta ~1 s y se apaga
+ * tras 90 s sin PDFs, así que casi toda impresión lo pagaba en frío. Se llama al
+ * entrar a generar un PDF para que el arranque corra a la par de la BD y la
+ * plantilla. No espera ni falla; si no hay Chrome, no hace nada.
+ */
+export function warm_shared_pdf_browser(): void {
+	const chrome = resolve_chrome_executable();
+	if (!chrome || shared_chrome) return;
+	void shared_browser(chrome).catch(() => null);
+	release_shared_browser();
 }
 
 /** Cierra ya el Chrome compartido. bun test no emite 'exit' al terminar: sus

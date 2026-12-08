@@ -803,5 +803,23 @@
 		"module_id": "ticketing-system-turn",
 		"type": "switch",
 		"value": false
+	},
+	{
+		"_ref": "configuration-turnos-impresora-red",
+		"name": "Turnos · Impresora de red (IP o IP:puerto)",
+		"description": "Impresora de tickets de turno por red (TCP RAW, puerto 9100 por defecto). Con impresión directa en SI, el navegador o la PWA mandan el ticket al núcleo y este lo escribe a esta dirección. Vacío: sin impresora de red. Si no responde, el ticket cae a Zebra Browser Print.",
+		"is_system": false,
+		"module_id": "ticketing-system-turn",
+		"type": "text",
+		"value": ""
+	},
+	{
+		"_ref": "configuration-turnos-impresora-red-escpos",
+		"name": "Turnos · La impresora de red es de tickets ESC/POS",
+		"description": "SI: la impresora de red de turnos es térmica ESC/POS (ticket en texto con corte). NO: es Zebra y recibe la plantilla ZPL.",
+		"is_system": false,
+		"module_id": "ticketing-system-turn",
+		"type": "switch",
+		"value": false
 	}
 ]

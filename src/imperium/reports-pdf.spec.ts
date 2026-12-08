@@ -11,6 +11,8 @@ import {
 	looks_like_pdf,
 	resolve_chrome_executable,
 	sanitize_pdf_filename,
+	server_timing_header,
+	timed_pages,
 	wrap_html_for_pdf,
 } from './reports-pdf.ts';
 
@@ -285,5 +287,31 @@ describe('Chrome compartido de los PDF', () => {
 		const limite = Date.now() + 10_000;
 		while (pids.some(vivo) && Date.now() < limite) await Bun.sleep(200);
 		expect(pids.filter(vivo)).toEqual([]);
+	});
+});
+
+describe('Server-Timing de generate-full-pdf (#510 fase 4)', () => {
+	test('timed_pages entrega las mismas páginas y suma solo la espera', async () => {
+		async function* paginas() {
+			await new Promise((r) => setTimeout(r, 30));
+			yield [1, 2];
+			await new Promise((r) => setTimeout(r, 30));
+			yield [3];
+		}
+		const acc = { ms: 0 };
+		const vistas: number[][] = [];
+		for await (const p of timed_pages(paginas(), acc)) {
+			vistas.push(p);
+			await new Promise((r) => setTimeout(r, 100)); // trabajo del consumidor: no cuenta
+		}
+		expect(vistas).toEqual([[1, 2], [3]]);
+		expect(acc.ms).toBeGreaterThanOrEqual(55);
+		expect(acc.ms).toBeLessThan(200); // con la espera del consumidor serían ≥ 260
+	});
+
+	test('server_timing_header: un decimal, sin negativos ni NaN', () => {
+		expect(server_timing_header([['datos', 12.34], ['plantilla', -0.2], ['pdf', Number.NaN]])).toBe(
+			'datos;dur=12.3, plantilla;dur=0.0, pdf;dur=0.0',
+		);
 	});
 });

@@ -67,6 +67,20 @@ function is_poison(err: unknown): boolean {
 	return /bind message has \d+ result formats but query has \d+ columns/i.test(message);
 }
 
+/**
+ * #436: un ALTER TABLE en caliente (p. ej. `search_all` de «Reindexar todo», #396) cambia
+ * la forma de `RETURNING *` y Postgres rechaza el plan que cada conexión ya tenía
+ * preparado (0A000). Bun guarda esos statements por conexión y no los vuelve a preparar,
+ * así que la conexión queda inservible para esa consulta hasta reiniciar. `DISCARD ALL`
+ * no sirve: Bun seguiría usando los nombres que borra. Postgres rechaza el plan antes de
+ * ejecutar nada (y dentro de una transacción la revierte), así que se puede repetir.
+ */
+export function is_stale_plan(err: unknown): boolean {
+	if (!err || typeof err !== 'object') return false;
+	if (String((err as { errno?: unknown }).errno ?? '') === '0A000') return true;
+	return /cached plan must not change result type/i.test(error_message(err));
+}
+
 function is_read_glitch(err: unknown): boolean {
 	return error_code(err) !== 'sql_timeout' && is_poison(err);
 }
@@ -178,16 +192,20 @@ export function open_core_sql(
 	let generation = 0;
 	let inner = connect(database_url, max, pool_name(boot, generation));
 
-	function recycle(seen: number) {
+	/**
+	 * `gentle`: las conexiones viejas sirven, solo traen planes viejos (#436). Se deja
+	 * terminar lo que va en vuelo y el reaper llega después del plazo de consulta.
+	 */
+	function recycle(seen: number, gentle = false) {
 		if (seen !== generation) return;
 		const dead = inner;
 		const dead_name = pool_name(boot, generation);
 		generation += 1;
 		inner = connect(database_url, max, pool_name(boot, generation));
-		void dead.close({ timeout: 0 }).catch(() => {});
+		void dead.close({ timeout: gentle ? Math.ceil(timeout_ms / 1000) : 0 }).catch(() => {});
 		const reap = setTimeout(() => {
 			void inner.unsafe(REAP_SQL, [dead_name]).catch(() => {});
-		}, REAP_DELAY_MS);
+		}, gentle ? timeout_ms + REAP_DELAY_MS : REAP_DELAY_MS);
 		(reap as { unref?: () => void }).unref?.();
 	}
 
@@ -223,6 +241,7 @@ export function open_core_sql(
 			]);
 		} catch (err) {
 			if (timed_out || is_poison(err)) recycle(seen);
+			else if (is_stale_plan(err)) recycle(seen, true);
 			throw err;
 		} finally {
 			if (timer) clearTimeout(timer);
@@ -234,7 +253,8 @@ export function open_core_sql(
 		try {
 			return await attempt(op);
 		} catch (err) {
-			if (query && is_idempotent_read(query) && is_read_glitch(err)) {
+			// Un plan viejo no ejecutó nada: se repite una vez, ya en el pool nuevo.
+			if (is_stale_plan(err) || (query && is_idempotent_read(query) && is_read_glitch(err))) {
 				try {
 					return await attempt(op);
 				} catch (again) {

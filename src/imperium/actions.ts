@@ -67,6 +67,7 @@ import { create_cfdi_from_purchase_order } from './cfdi-from-purchase.ts';
 import { seal_canonical_with_csd } from './cfdi-seal.ts';
 import { extract_structured, generate_text } from './ai-extraction.ts';
 import { get_pdf_direct_target, send_pdf } from './pdf-direct.ts';
+import { send_turn_ticket_raw } from './turn-print.ts';
 import {
 	geocode_address,
 	google_maps_api_key,
@@ -272,11 +273,19 @@ import {
 	interpolate_report_records,
 	interpolate_report_template,
 	iter_report_record_pages,
+	load_report_docs,
 	render_report_from_pages,
 	strip_report_delimiters,
 	report_validation_ok,
 } from './reports-flow.ts';
-import { html_to_pdf_response, pdf_options_from_input, type PdfRenderOptions } from './reports-pdf.ts';
+import {
+	html_to_pdf_response,
+	pdf_options_from_input,
+	server_timing_header,
+	timed_pages,
+	warm_shared_pdf_browser,
+	type PdfRenderOptions,
+} from './reports-pdf.ts';
 import { REPORT_PRINT_CSS } from './report-print-css.ts';
 import { REPORT_FORMATTERS } from './report-template-engine.ts';
 import {
@@ -1237,6 +1246,8 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return boxes_attending_turns(ctx);
 		case 'ticketing-system-turn:box_turns_summary':
 			return box_turns_summary(ctx);
+		case 'ticketing-system-turn:print_turn_ticket':
+			return print_turn_ticket(ctx);
 		case 'citizen-report:reverse_geocode':
 			return reverse_geocode(ctx);
 		case 'violation:challenge':
@@ -3314,6 +3325,16 @@ async function reports_print_pdf_direct(ctx: Ctx) {
 	}
 	await send_pdf(ctx.store, bytes);
 	return ok([{ ok: true }], 'Enviado a la impresora PDF Direct');
+}
+
+/** #506: el turno ya se guardó; si la impresora de red no está o no responde, 424 (no es caída del núcleo) y el front cae a Browser Print. */
+async function print_turn_ticket(ctx: Ctx) {
+	try {
+		return ok([await send_turn_ticket_raw(ctx.store, ctx.body)], 'Ticket enviado a la impresora de red');
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return Response.json(fail(message, 424).body, { status: 424 });
+	}
 }
 
 async function widget_data(ctx: Ctx) {
@@ -5795,11 +5816,7 @@ async function report_preview(ctx: Ctx) {
 	/* Vista previa de una plantilla de lista: varios registros poblados. */
 	if (html && model_name && record_ids.length) {
 		const resource = await resolve_report_target(ctx, model_name);
-		const loaded: ImperiumDoc[] = [];
-		for (const id of record_ids) {
-			const doc = await ctx.store.find_id(resource, id);
-			if (doc && !is_chat_row(resource, doc)) loaded.push(doc);
-		}
+		const loaded = await load_report_docs(ctx.store, resource, record_ids);
 		if (!loaded.length) throw new Error('No se encontraron los registros para la vista previa');
 		const populated = await ctx.store.populate_docs(resource, loaded, { full: true });
 		const hydrated = await hydrate_loose_product_references_many(
@@ -5862,21 +5879,31 @@ async function report_full_pdf(ctx: Ctx) {
 	const report_id = String(ctx.body.report_id ?? '');
 	const model_name = String(ctx.body.model_name ?? '');
 	if (!report_id || !model_name) throw new Error('Report o HTML inválido');
+	/* Chrome arranca a la par de la BD y la plantilla (#510). */
+	warm_shared_pdf_browser();
 	const report = await ctx.store.find_id('reports', report_id);
 	const html_content = String(report?.html_content ?? '').trim();
 	if (!report || !html_content) throw new Error('Report o HTML inválido');
 	const resource = await resolve_report_target(ctx, model_name);
+	/* La hoja guardada se lee mientras se juntan los registros. */
+	const pdf_options_job = report_pdf_options(ctx, report, as_object(ctx.body.pdf_setting), 'stored');
+	pdf_options_job.catch(() => undefined);
 	const user_name = actor_name(ctx) || 'USER';
 	const now = new Date();
 	const opts = { store: ctx.store, model_name };
+	/* Server-Timing (#510 fase 4): datos = esperar páginas de registros (BD),
+	 * plantilla = el resto del render, pdf = Chromium. */
+	const datos = { ms: 0 };
+	const t_render = performance.now();
 	const rendered = await render_report_from_pages(
 		ctx.store,
 		html_content,
-		iter_report_record_pages(ctx.store, resource, ctx.body),
+		timed_pages(iter_report_record_pages(ctx.store, resource, ctx.body), datos),
 		user_name,
 		now,
 		opts,
 	);
+	const render_ms = performance.now() - t_render;
 	if (!rendered.count || !rendered.first) {
 		throw new Error('No se encontraron registros para generar el reporte');
 	}
@@ -5888,11 +5915,18 @@ async function report_full_pdf(ctx: Ctx) {
 	const filename = `${(await interpolate_report_template(gen_name, rendered.first, user_name, now, opts)) || 'REPORTE_GENERADO'}${
 		rendered.count > 1 ? `_LOTE_${rendered.count}` : ''
 	}.pdf`;
-	return html_to_pdf_response(
-		html,
-		filename,
-		await report_pdf_options(ctx, report, as_object(ctx.body.pdf_setting), 'stored'),
+	const pdf_options = await pdf_options_job;
+	const t_pdf = performance.now();
+	const response = await html_to_pdf_response(html, filename, pdf_options);
+	response.headers.set(
+		'server-timing',
+		server_timing_header([
+			['datos', datos.ms],
+			['plantilla', render_ms - datos.ms],
+			['pdf', performance.now() - t_pdf],
+		]),
 	);
+	return response;
 }
 
 /**

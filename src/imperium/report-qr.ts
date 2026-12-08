@@ -132,6 +132,153 @@ export async function qr_payload_to_data_url(payload: string): Promise<string> {
 	});
 }
 
+/*
+ * #510: el PNG del QR (300 px) es ~7 ms de CPU por registro, ~97 % de la
+ * plantilla de un pedido. El QR depende solo del payload: se guarda (LRU) y la
+ * Hoja de surtido, el Formato y las reimpresiones del mismo pedido no lo
+ * repiten. En lotes grandes se genera en paralelo en hilos (mismos bytes).
+ */
+const QR_CACHE_MAX = 4000;
+const qr_cache = new Map<string, Promise<string>>();
+
+/** Mismo resultado que `qr_payload_to_data_url`, sin rehacerlo para un payload ya visto. */
+export function qr_data_url_cached(payload: string): Promise<string> {
+	const hit = qr_cache.get(payload);
+	if (hit) {
+		qr_cache.delete(payload);
+		qr_cache.set(payload, hit);
+		return hit;
+	}
+	const job = (qr_pool_wanted() ? qr_pool_run(payload) : qr_payload_to_data_url(payload)).catch((err) => {
+		qr_cache.delete(payload);
+		throw err;
+	});
+	qr_cache.set(payload, job);
+	if (qr_cache.size > QR_CACHE_MAX) qr_cache.delete(qr_cache.keys().next().value!);
+	return job;
+}
+
+/**
+ * Lote: lanza todos los QR que faltan a la vez (en hilos si son muchos) para que
+ * el render los encuentre listos. No lanza nunca; un QR que falla se resuelve
+ * en el render como siempre.
+ */
+export function prefetch_qr_data_urls(payloads: string[]): void {
+	const missing = [...new Set(payloads)].filter((payload) => payload && !qr_cache.has(payload));
+	if (!missing.length) return;
+	/* Pocos QR: arrancar los hilos cuesta más que hacerlos aquí. */
+	const threads = missing.length >= QR_POOL_MIN_BATCH;
+	if (threads) qr_batch_depth++;
+	try {
+		for (const payload of missing) void qr_data_url_cached(payload).catch(() => undefined);
+	} finally {
+		if (threads) qr_batch_depth--;
+	}
+}
+
+/** Solo pruebas: vacía la caché de QR. */
+export function clear_qr_cache(): void {
+	qr_cache.clear();
+}
+
+/** Hilos: hasta 4, dejando un núcleo libre; `IMPERIUM_QR_WORKERS=0` los apaga. */
+const QR_POOL_SIZE = (() => {
+	const env = process.env.IMPERIUM_QR_WORKERS;
+	if (env !== undefined && env !== '') return Math.max(0, Math.min(8, Number(env) || 0));
+	const cores = Number(globalThis.navigator?.hardwareConcurrency ?? 1) || 1;
+	return Math.max(0, Math.min(4, cores - 1));
+})();
+const QR_POOL_IDLE_MS = 60_000;
+const QR_POOL_MIN_BATCH = 8;
+const QR_TASK_TIMEOUT_MS = 10_000;
+let qr_batch_depth = 0;
+let qr_pool: Worker[] | null = null;
+let qr_pool_broken = false;
+let qr_pool_next = 0;
+let qr_pool_seq = 0;
+let qr_pool_idle: ReturnType<typeof setTimeout> | null = null;
+const qr_pending = new Map<number, { resolve: (url: string) => void; reject: (err: Error) => void }>();
+
+function qr_pool_wanted(): boolean {
+	return qr_batch_depth > 0 && QR_POOL_SIZE > 0 && !qr_pool_broken;
+}
+
+function qr_pool_fail_all(reason: string) {
+	qr_pool_broken = true;
+	shutdown_qr_pool();
+	for (const [id, task] of qr_pending) {
+		qr_pending.delete(id);
+		task.reject(new Error(reason));
+	}
+}
+
+function ensure_qr_pool(): Worker[] | null {
+	if (qr_pool) return qr_pool;
+	try {
+		qr_pool = Array.from({ length: QR_POOL_SIZE }, () => {
+			const worker = new Worker(new URL('./report-qr-worker.ts', import.meta.url).href);
+			worker.unref?.();
+			worker.onmessage = (event: MessageEvent<{ id: number; url?: string; error?: string }>) => {
+				const task = qr_pending.get(event.data.id);
+				if (!task) return;
+				qr_pending.delete(event.data.id);
+				if (typeof event.data.url === 'string') task.resolve(event.data.url);
+				else task.reject(new Error(event.data.error ?? 'QR worker'));
+			};
+			worker.onerror = () => qr_pool_fail_all('QR worker error');
+			return worker;
+		});
+	} catch {
+		qr_pool_broken = true;
+		qr_pool = null;
+	}
+	return qr_pool;
+}
+
+/** Cierra los hilos de QR (inactividad, fin de pruebas). */
+export function shutdown_qr_pool(): void {
+	if (qr_pool_idle) clearTimeout(qr_pool_idle);
+	qr_pool_idle = null;
+	const pool = qr_pool;
+	qr_pool = null;
+	for (const worker of pool ?? []) worker.terminate();
+}
+
+/** En un hilo si se puede; si el hilo falla o tarda, en el principal (mismo PNG). */
+function qr_pool_run(payload: string): Promise<string> {
+	const pool = ensure_qr_pool();
+	if (!pool?.length) return qr_payload_to_data_url(payload);
+	if (qr_pool_idle) clearTimeout(qr_pool_idle);
+	qr_pool_idle = setTimeout(shutdown_qr_pool, QR_POOL_IDLE_MS);
+	(qr_pool_idle as { unref?: () => void }).unref?.();
+	const id = ++qr_pool_seq;
+	const worker = pool[qr_pool_next++ % pool.length]!;
+	const from_worker = new Promise<string>((resolve, reject) => {
+		const timer = setTimeout(() => {
+			if (qr_pending.delete(id)) reject(new Error('QR worker timeout'));
+		}, QR_TASK_TIMEOUT_MS);
+		(timer as { unref?: () => void }).unref?.();
+		qr_pending.set(id, {
+			resolve: (url) => {
+				clearTimeout(timer);
+				resolve(url);
+			},
+			reject: (err) => {
+				clearTimeout(timer);
+				reject(err);
+			},
+		});
+		try {
+			worker.postMessage({ id, payload });
+		} catch (err) {
+			qr_pending.delete(id);
+			clearTimeout(timer);
+			reject(err instanceof Error ? err : new Error(String(err)));
+		}
+	});
+	return from_worker.catch(() => qr_payload_to_data_url(payload));
+}
+
 export function render_qr_img_tag(data_url: string): string {
 	return `<img src="${data_url}" alt="QR" style="width:32mm;height:32mm;display:block;margin:0 auto;" />`;
 }
