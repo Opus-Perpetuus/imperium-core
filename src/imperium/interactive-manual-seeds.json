@@ -432,6 +432,149 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-configuracion-administracion-servidor",
+    "name": "Administración de servidor (solo admin)",
+    "description": "El superadministrador abre Configuración → «Administración de servidor» y ve CPU, memoria, disco y uptime, el estado de Meilisearch y Redis, las apps con su versión, el explorador de archivos y la ficha del equipo; abre el indexado con progreso y la terminal de logs, que se lee completa.",
+    "icon": "fa-sliders",
+    "module_model_id": "Configuration",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "administracion-servidor-paso-1",
+        "title": "Revisa «Memoria»",
+        "body": "Arriba van CPU (con núcleos y carga), memoria, disco libre, tiempo encendido y versión, con barra de uso que se pinta de aviso desde 75 % y de peligro desde 90 %.",
+        "route": "/internal/configuration/server-admin",
+        "route_kind": "inicio",
+        "anchor_attr": "srv-admin-estadisticas",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "administracion-servidor-paso-2",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Búsqueda y caché muestra Meilisearch y Redis con su estado (Funcionando, Levantando, Con error o Apagado) y el botón para activarlos o desactivarlos; se aplica sin reiniciar, igual que en Parámetros.",
+        "route": "/internal/configuration/server-admin",
+        "route_kind": "confirmada",
+        "anchor_attr": "srv-admin-motor-meilisearch-estado",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "administracion-servidor-paso-3",
+        "title": "Revisa «Versión»",
+        "body": "Apps lista cada app del servidor con su versión y si está activa, desactivada o no instalada; «Abrir Módulos» lleva a la pantalla completa.",
+        "route": "/internal/configuration/server-admin",
+        "route_kind": "confirmada",
+        "anchor_attr": "srv-admin-apps",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "administracion-servidor-paso-4",
+        "title": "Revisa «Archivos subidos»",
+        "body": "El explorador abre la carpeta de archivos subidos; no lista .env, llaves ni enlaces que salgan de la carpeta. Abrir, descargar y subir quedan en la bitácora del gestor de base de datos.",
+        "route": "/internal/configuration/server-admin",
+        "route_kind": "confirmada",
+        "anchor_attr": "srv-admin-archivos-lista",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "administracion-servidor-paso-5",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Equipo del servidor usa la misma ficha técnica que Dispositivos (sistema, procesador, memoria, almacenamiento, red y versiones).",
+        "route": "/internal/configuration/server-admin",
+        "route_kind": "confirmada",
+        "anchor_attr": "srv-admin-equipo",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "administracion-servidor-paso-6",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Todo el texto del panel se lee contra su fondo en el tema actual.",
+        "route": "/internal/configuration/server-admin",
+        "route_kind": "confirmada",
+        "anchor_attr": "srv-admin",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "administracion-servidor-paso-7",
+        "title": "Haz clic en «Indexar la base»",
+        "body": "«Indexar la base» abre el mismo indexado del Rastreador de tablas, con avance por modelo; el flujo no lo lanza.",
+        "route": "/internal/configuration/server-admin",
+        "route_kind": "confirmada",
+        "anchor_attr": "srv-admin-indexar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "administracion-servidor-paso-8",
+        "title": "Presiona Escape",
+        "body": "Escape cierra el modal sin reindexar.",
+        "route": "/internal/configuration/server-admin",
+        "route_kind": "heredada",
+        "anchor_attr": "srv-admin-logs",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "administracion-servidor-paso-9",
+        "title": "Haz clic en «Abrir terminal de logs»",
+        "body": "«Abrir terminal de logs» lleva a la consola de logs del sistema.",
+        "route": "/internal/configuration/server-admin",
+        "route_kind": "heredada",
+        "anchor_attr": "srv-admin-logs",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 10,
+        "step_id": "administracion-servidor-paso-10",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "La terminal es oscura en todos los temas y cada color de los logs se ajusta a 4.5:1, así que se lee todo el texto.",
+        "route": "/debug-log/console",
+        "route_kind": "confirmada",
+        "anchor_attr": "logs-terminal",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-configuracion-administracion-servidor-denegado",
+    "name": "Administración de servidor cerrada para quien no es admin",
+    "description": "Un usuario de Ventas que escribe la dirección de «Administración de servidor» ve el aviso «Solo administradores» y ningún dato del servidor.",
+    "icon": "fa-sliders",
+    "module_model_id": "Configuration",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "administracion-servidor-denegado-paso-1",
+        "title": "Revisa «Solo administradores»",
+        "body": "Sin ser superadministrador ni del grupo Administrador, la pantalla no pide nada al servidor y muestra el aviso; el menú tampoco aparece en su lanzador.",
+        "route": "/internal/configuration/server-admin",
+        "route_kind": "inicio",
+        "anchor_attr": "srv-admin-denegado",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-configuracion-apps-detalle-movil",
     "name": "Detalle de una app instalada legible en el celular",
     "description": "En Módulos, «Detalles» de una app instalada abre su ficha (Estatus, Salud, Versión, Instalado, Datos en base…). En un celular de 360 px las etiquetas no se parten letra por letra; si el valor no cabe al lado, baja abajo de la etiqueta.",
@@ -586,8 +729,8 @@
       {
         "order": 3,
         "step_id": "indexar-busqueda-paso-3",
-        "title": "Revisa «Postgres»",
-        "body": "Sin MEILI_URL en el núcleo, el aviso dice que reindexar regenera el texto de búsqueda en SQL (Postgres) (#264).",
+        "title": "Revisa «reindexar»",
+        "body": "El aviso dice qué hará reindexar. Con Meilisearch activo (por defecto,",
         "route": "/internal/postgres-table-tracker",
         "route_kind": "heredada",
         "action_hint": "observe",
@@ -602,6 +745,83 @@
         "route_kind": "heredada",
         "anchor_attr": "indexar-busqueda-referencias",
         "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-configuracion-meilisearch-parametros",
+    "name": "Meilisearch configurable desde Parámetros del sistema",
+    "description": "El superadministrador busca «Meilisearch» en Parámetros, abre la URL del motor y pulsa «Probar conexión»; el aviso dice si hay motor, sin mostrar la llave.",
+    "icon": "fa-sliders",
+    "module_model_id": "Configuration",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "meilisearch-parametros-paso-1",
+        "title": "Haz clic en «Buscar»",
+        "body": "La lupa de la barra superior abre el buscador de la lista de parámetros.",
+        "route": "/internal/configuration",
+        "route_kind": "inicio",
+        "anchor_attr": "header-actions-buscar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "meilisearch-parametros-paso-2",
+        "title": "Escribe en «Buscar...»",
+        "body": "Escribe «Meilisearch» para ver el interruptor, la URL y la llave.",
+        "route": "/internal/configuration",
+        "route_kind": "heredada",
+        "anchor_attr": "header-actions-buscar-campo",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "Meilisearch"
+      },
+      {
+        "order": 3,
+        "step_id": "meilisearch-parametros-paso-3",
+        "title": "Presiona «Búsqueda · URL de Meilisearch»",
+        "body": "Enter filtra la lista a los parámetros «Búsqueda · URL de Meilisearch» y «Búsqueda · Llave de Meilisearch».",
+        "route": "/internal/configuration",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "meilisearch-parametros-paso-4",
+        "title": "Haz doble clic en «Búsqueda · URL de Meilisearch»",
+        "body": "Abre el parámetro de la URL; su formulario trae el estado del motor y «Probar conexión».",
+        "route": "/internal/configuration",
+        "route_kind": "heredada",
+        "anchor_attr": "parametros-probar-conexion",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "meilisearch-parametros-paso-5",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El estado dice Instalando, Listo, Error (con el motivo) o Inactivo. No muestra la llave.",
+        "route": "/internal/configuration",
+        "route_kind": "heredada",
+        "anchor_attr": "parametros-motor-estado",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "meilisearch-parametros-paso-6",
+        "title": "Haz clic en «Probar conexión»",
+        "body": "«Probar conexión» consulta al motor con lo escrito en el campo (o lo guardado) y avisa el resultado; la llave nunca se muestra.",
+        "route": "/internal/configuration",
+        "route_kind": "heredada",
+        "anchor_attr": "parametros-probar-conexion",
+        "action_hint": "click",
         "placement": "auto"
       }
     ]
@@ -691,6 +911,83 @@
         "route_kind": "heredada",
         "anchor_attr": "home-pin-editor-save",
         "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-configuracion-redis-parametros",
+    "name": "Redis configurable desde Parámetros del sistema",
+    "description": "El superadministrador busca «Redis» en Parámetros, ve el estado del motor y pulsa «Probar conexión»; el aviso no muestra la contraseña.",
+    "icon": "fa-sliders",
+    "module_model_id": "Configuration",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "redis-parametros-paso-1",
+        "title": "Haz clic en «Buscar»",
+        "body": "La lupa de la barra superior abre el buscador de la lista de parámetros.",
+        "route": "/internal/configuration",
+        "route_kind": "inicio",
+        "anchor_attr": "header-actions-buscar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "redis-parametros-paso-2",
+        "title": "Escribe en «Buscar...»",
+        "body": "Escribe «Redis» para ver el interruptor, la URL, el prefijo, el TTL, el límite y la contraseña.",
+        "route": "/internal/configuration",
+        "route_kind": "heredada",
+        "anchor_attr": "header-actions-buscar-campo",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "Redis"
+      },
+      {
+        "order": 3,
+        "step_id": "redis-parametros-paso-3",
+        "title": "Presiona «Redis · URL»",
+        "body": "Enter filtra la lista a los parámetros de Redis.",
+        "route": "/internal/configuration",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "redis-parametros-paso-4",
+        "title": "Haz doble clic en «Redis · URL»",
+        "body": "Abre la URL de Redis; el formulario trae el estado y «Probar conexión».",
+        "route": "/internal/configuration",
+        "route_kind": "heredada",
+        "anchor_attr": "parametros-probar-conexion",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "redis-parametros-paso-5",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El estado dice Instalando, Listo, Error (con el motivo) o Inactivo. No muestra la contraseña.",
+        "route": "/internal/configuration",
+        "route_kind": "heredada",
+        "anchor_attr": "parametros-motor-estado",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "redis-parametros-paso-6",
+        "title": "Haz clic en «Probar conexión»",
+        "body": "«Probar conexión» consulta Redis con lo escrito (o lo guardado) y avisa el resultado; la contraseña nunca se muestra.",
+        "route": "/internal/configuration",
+        "route_kind": "heredada",
+        "anchor_attr": "parametros-probar-conexion",
+        "action_hint": "click",
         "placement": "auto"
       }
     ]
@@ -3733,6 +4030,72 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-shell-changelog-series",
+    "name": "El registro de cambios abre las series «.x» y las entregas sueltas",
+    "description": "En el modal de versiones (web, PWA y APK) elegir una serie como «Serie 13.139.x» carga el resumen de esa serie; elegir una entrega como «Version 13.148.6» carga solo esa entrega, aunque la serie y su última entrega tengan la misma versión.",
+    "icon": "fa-compass",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "changelog-series-paso-1",
+        "title": "Haz clic en «Abrir opciones de usuario»",
+        "body": "Las opciones de la cuenta (avatar del encabezado; en el celular, la misma hoja) traen «Registro de cambios».",
+        "route": "/internal/dashboard",
+        "route_kind": "inicio",
+        "anchor_attr": "cuenta-opciones",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "changelog-series-paso-2",
+        "title": "Haz clic en el control señalado",
+        "body": "El modal abre la versión instalada y pinta su detalle.",
+        "route": "/internal/dashboard",
+        "route_kind": "heredada",
+        "anchor_attr": "cuenta-changelog",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "changelog-series-paso-3",
+        "title": "Escribe en «Version o serie»",
+        "body": "El selector busca entre series y entregas.",
+        "route": "/internal/dashboard",
+        "route_kind": "heredada",
+        "anchor_attr": "changelog-version",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "13.139"
+      },
+      {
+        "order": 4,
+        "step_id": "changelog-series-paso-4",
+        "title": "Haz clic en «Serie 13.139.x»",
+        "body": "La serie carga su resumen («Cambios de la serie 13.139.x» y sus entregas), no la entrega 13.139.0 sola.",
+        "route": "/internal/dashboard",
+        "route_kind": "heredada",
+        "anchor_attr": "changelog-titulo",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "changelog-series-paso-5",
+        "title": "Revisa «Version 13.139.0»",
+        "body": "El contenido es el de la serie (encabezado por entrega dentro del resumen).",
+        "route": "/internal/dashboard",
+        "route_kind": "heredada",
+        "anchor_attr": "changelog-contenido",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-shell-chip-abrir-registro",
     "name": "«Abrir registro» en los chips del datalist múltiple (#397)",
     "description": "Clic derecho en un chip de un datalist múltiple muestra «Abrir registro» en el menú contextual; abre ese registro en otra pestaña sin perder lo capturado en el formulario.",
@@ -4514,6 +4877,35 @@
       {
         "order": 2,
         "step_id": "contacto-vendedores-asignados-paso-2",
+        "title": "Haz clic en «Abrir lista de opciones»",
+        "body": "La flechita del datalist múltiple abre la lista de usuarios; IA Vendedor sale marcado «Seleccionado».",
+        "route_kind": "dinamica",
+        "anchor_attr": "datalist-flechita",
+        "within_anchor": "contacto-vendedores-asignados",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "contacto-vendedores-asignados-paso-3",
+        "title": "Revisa «IA Vendedor»",
+        "body": "La lista sigue abierta después del clic (antes se cerraba sola a los 200 ms porque la flechita le robaba el foco al buscador).",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "contacto-vendedores-asignados-paso-4",
+        "title": "Presiona Escape",
+        "body": "Se cierra la lista para buscar al siguiente vendedor.",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "contacto-vendedores-asignados-paso-5",
         "title": "Escribe en el campo señalado",
         "body": "Se busca otro usuario en el datalist para asignarlo.",
         "route_kind": "dinamica",
@@ -4523,8 +4915,8 @@
         "expected_value": "IA Ventas"
       },
       {
-        "order": 3,
-        "step_id": "contacto-vendedores-asignados-paso-3",
+        "order": 6,
+        "step_id": "contacto-vendedores-asignados-paso-6",
         "title": "Haz clic en «IA Ventas»",
         "body": "Al elegirlo queda como chip junto a IA Vendedor.",
         "route_kind": "dinamica",
@@ -4532,8 +4924,8 @@
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "contacto-vendedores-asignados-paso-4",
+        "order": 7,
+        "step_id": "contacto-vendedores-asignados-paso-7",
         "title": "Presiona Escape",
         "body": "Se cierra la lista del datalist (en el múltiple queda abierta para elegir más).",
         "route_kind": "dinamica",
@@ -4541,8 +4933,8 @@
         "placement": "auto"
       },
       {
-        "order": 5,
-        "step_id": "contacto-vendedores-asignados-paso-5",
+        "order": 8,
+        "step_id": "contacto-vendedores-asignados-paso-8",
         "title": "Haz clic en «Acciones»",
         "body": "En escritorio, guardar está en el menú Acciones.",
         "route_kind": "dinamica",
@@ -4551,8 +4943,8 @@
         "placement": "auto"
       },
       {
-        "order": 6,
-        "step_id": "contacto-vendedores-asignados-paso-6",
+        "order": 9,
+        "step_id": "contacto-vendedores-asignados-paso-9",
         "title": "Haz clic en «Guardar cambios»",
         "body": "«Guardar cambios» escribe solo los ids de usuario en contacto.usuariosAsignados.",
         "route_kind": "dinamica",
@@ -4560,8 +4952,8 @@
         "placement": "auto"
       },
       {
-        "order": 7,
-        "step_id": "contacto-vendedores-asignados-paso-7",
+        "order": 10,
+        "step_id": "contacto-vendedores-asignados-paso-10",
         "title": "Recarga la página (F5)",
         "body": "Se recarga la ficha (queda en modo vista) para ver que se conserva.",
         "route_kind": "dinamica",
@@ -4569,8 +4961,8 @@
         "placement": "auto"
       },
       {
-        "order": 8,
-        "step_id": "contacto-vendedores-asignados-paso-8",
+        "order": 11,
+        "step_id": "contacto-vendedores-asignados-paso-11",
         "title": "Revisa esta parte de la pantalla",
         "body": "Tras recargar, IA Ventas sigue asignado.",
         "route_kind": "dinamica",
@@ -4581,8 +4973,8 @@
         "placement": "auto"
       },
       {
-        "order": 9,
-        "step_id": "contacto-vendedores-asignados-paso-9",
+        "order": 12,
+        "step_id": "contacto-vendedores-asignados-paso-12",
         "title": "Haz clic en «Acciones»",
         "body": "Haz clic en «Acciones».",
         "route_kind": "dinamica",
@@ -4591,8 +4983,8 @@
         "placement": "auto"
       },
       {
-        "order": 10,
-        "step_id": "contacto-vendedores-asignados-paso-10",
+        "order": 13,
+        "step_id": "contacto-vendedores-asignados-paso-13",
         "title": "Haz clic en «Editar»",
         "body": "Guardar deja la ficha en modo vista; Acciones › Editar vuelve al formulario.",
         "route_kind": "dinamica",
@@ -4601,8 +4993,8 @@
         "placement": "auto"
       },
       {
-        "order": 11,
-        "step_id": "contacto-vendedores-asignados-paso-11",
+        "order": 14,
+        "step_id": "contacto-vendedores-asignados-paso-14",
         "title": "Haz clic en «Quitar IA Ventas»",
         "body": "La × del chip lo quita.",
         "route": "/internal/contacto/edit/",
@@ -4611,8 +5003,8 @@
         "placement": "auto"
       },
       {
-        "order": 12,
-        "step_id": "contacto-vendedores-asignados-paso-12",
+        "order": 15,
+        "step_id": "contacto-vendedores-asignados-paso-15",
         "title": "Presiona Escape",
         "body": "Se cierra la lista que queda abierta para elegir otro.",
         "route": "/internal/contacto/edit/",
@@ -4621,8 +5013,8 @@
         "placement": "auto"
       },
       {
-        "order": 13,
-        "step_id": "contacto-vendedores-asignados-paso-13",
+        "order": 16,
+        "step_id": "contacto-vendedores-asignados-paso-16",
         "title": "Haz clic en «Acciones»",
         "body": "Haz clic en «Acciones».",
         "route": "/internal/contacto/edit/",
@@ -4632,8 +5024,8 @@
         "placement": "auto"
       },
       {
-        "order": 14,
-        "step_id": "contacto-vendedores-asignados-paso-14",
+        "order": 17,
+        "step_id": "contacto-vendedores-asignados-paso-17",
         "title": "Haz clic en «Guardar cambios»",
         "body": "Se guarda de nuevo y el cliente queda solo con IA Vendedor, como lo deja el seed.",
         "route": "/internal/contacto/edit/",

@@ -19,6 +19,7 @@ import {
 	type KirletPrincipalType,
 } from '@opus-perpetuus/imperium-core-kit';
 import { build_access, build_menus, current_user } from './auth.ts';
+import { cached_query, invalidate_namespace } from './query-cache.ts';
 import type { ImperiumDoc } from './envelope.ts';
 import { share_binding_of } from './share-binding.ts';
 import { share_grants } from './shares.ts';
@@ -208,14 +209,11 @@ export function principal_type_of(user: ImperiumDoc | null): KirletPrincipalType
 	return String(user.type ?? '') === 'internal' ? 'internal' : 'external';
 }
 
-type CacheEntry = { at: number; grants: KirletGrant[]; is_admin: boolean };
-
 const GRANTS_TTL_MS = 15_000;
-const grants_cache = new Map<string, CacheEntry>();
 
 /** Vaciar la memoria de grants (tests, o tras cambiar grupos). */
 export function reset_subject_identity_cache(): void {
-	grants_cache.clear();
+	invalidate_namespace('permisos');
 }
 
 async function grants_for_user(
@@ -282,20 +280,19 @@ export async function resolve_subject_identity(input: {
 	let is_admin = false;
 	if (user_type === 'internal') {
 		const key = `${input.session_key}::${input.technical_id}`;
-		const hit = grants_cache.get(key);
-		if (hit && Date.now() - hit.at < GRANTS_TTL_MS) {
-			grants = hit.grants;
-			is_admin = hit.is_admin;
-		} else {
-			const built = await grants_for_user(input.store, input.sql, user, {
-				technical_id: input.technical_id,
-				slug: input.slug,
-				modules: input.modules,
-			});
-			grants = built.grants;
-			is_admin = built.is_admin;
-			grants_cache.set(key, { at: Date.now(), grants, is_admin });
-		}
+		const built = await cached_query(
+			'permisos',
+			key,
+			() =>
+				grants_for_user(input.store, input.sql, user, {
+					technical_id: input.technical_id,
+					slug: input.slug,
+					modules: input.modules,
+				}),
+			GRANTS_TTL_MS,
+		);
+		grants = built.grants;
+		is_admin = built.is_admin;
 		if (share_binding_of(input.req)) {
 			grants = share_grants({ slug: input.slug, modules: input.modules, grants, is_admin });
 			is_admin = false;

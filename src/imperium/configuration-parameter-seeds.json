@@ -821,5 +821,86 @@
 		"module_id": "ticketing-system-turn",
 		"type": "switch",
 		"value": false
+	},
+	{
+		"_ref": "configuration-search-engine-enabled",
+		"name": "Búsqueda · Meilisearch activo",
+		"description": "SI: la búsqueda usa Meilisearch (en una instalación nueva o ya existente queda en SI y apunta al motor de este despliegue). NO: la búsqueda sigue en Postgres. Si está en SI y el motor no responde, el núcleo intenta levantarlo. Solo lo cambia el superadministrador y se aplica sin reiniciar.",
+		"is_system": true,
+		"module_id": "NA",
+		"type": "switch",
+		"value": true
+	},
+	{
+		"_ref": "configuration-search-engine-url",
+		"name": "Búsqueda · URL de Meilisearch",
+		"description": "Dirección del motor de búsqueda Meilisearch (en Docker, http://meilisearch:7700; en este equipo, http://127.0.0.1:7700). Tiene prioridad sobre MEILI_URL (o MEILISEARCH_URL) del servidor; vacío usa la variable y, si tampoco existe, la búsqueda sigue en Postgres. Al arrancar, si está vacío y Meilisearch está activo, se rellena con la dirección de este despliegue. Solo la cambia el superadministrador y se aplica sin reiniciar. Usa «Probar conexión» después de guardar.",
+		"is_system": true,
+		"module_id": "NA",
+		"type": "text",
+		"value": ""
+	},
+	{
+		"_ref": "configuration-search-engine-key",
+		"name": "Búsqueda · Llave de Meilisearch",
+		"description": "Llave maestra del motor de búsqueda. Se guarda cifrada y nunca se vuelve a mostrar: aquí solo aparece ******** cuando hay una guardada. Déjalo sin cambios para conservarla o bórralo para quitarla. Solo la cambia el superadministrador.",
+		"is_system": true,
+		"module_id": "NA",
+		"type": "password",
+		"value": ""
+	},
+	{
+		"_ref": "configuration-redis-enabled",
+		"name": "Redis · Activo",
+		"description": "SI: la caché usa Redis (en una instalación nueva o ya existente queda en SI y apunta al Redis de este despliegue). NO: la caché se queda en la memoria de este proceso. Si está en SI y Redis no responde, el núcleo intenta levantarlo; si no puede, sigue en memoria. Solo lo cambia el superadministrador y se aplica sin reiniciar.",
+		"is_system": true,
+		"module_id": "NA",
+		"type": "switch",
+		"value": true
+	},
+	{
+		"_ref": "configuration-redis-url",
+		"name": "Redis · URL",
+		"description": "Dirección de Redis (en Docker, redis://redis:6379; en este equipo, redis://127.0.0.1:6379). Tiene prioridad sobre REDIS_URL (o REDIS_URI). La contraseña no va en la URL: va en su propio parámetro. Solo la cambia el superadministrador y se aplica sin reiniciar. Usa «Probar conexión» después de guardar.",
+		"is_system": true,
+		"module_id": "NA",
+		"type": "text",
+		"value": ""
+	},
+	{
+		"_ref": "configuration-redis-prefix",
+		"name": "Redis · Prefijo de claves",
+		"description": "Prefijo de las claves de esta instalación. Tiene prioridad sobre REDIS_KEY_PREFIX (o REDIS_PREFIX). Si está vacío se usa imperium:.",
+		"is_system": true,
+		"module_id": "NA",
+		"type": "text",
+		"value": "imperium:"
+	},
+	{
+		"_ref": "configuration-redis-ttl",
+		"name": "Redis · TTL por defecto (ms)",
+		"description": "Tiempo de vida de una entrada de caché, en milisegundos. Una escritura borra antes el dato de esa colección.",
+		"is_system": true,
+		"module_id": "NA",
+		"type": "number",
+		"value": 300000
+	},
+	{
+		"_ref": "configuration-redis-max-entries",
+		"name": "Redis · Límite de la caché en memoria",
+		"description": "Cuántas entradas conserva la memoria cuando Redis no está. No aplica al tamaño del servidor Redis.",
+		"is_system": true,
+		"module_id": "NA",
+		"type": "number",
+		"value": 5000
+	},
+	{
+		"_ref": "configuration-redis-password",
+		"name": "Redis · Contraseña",
+		"description": "Contraseña de Redis. Se guarda cifrada y nunca se vuelve a mostrar: aquí solo aparece ******** cuando hay una guardada. Déjala sin cambios para conservarla o bórrala para quitarla. Solo la cambia el superadministrador.",
+		"is_system": true,
+		"module_id": "NA",
+		"type": "password",
+		"value": ""
 	}
 ]

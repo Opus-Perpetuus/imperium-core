@@ -35,6 +35,7 @@ import { stock_valuation } from './inventory-valuation.ts';
 import { get_task, is_running, list_tasks, start_task, type Task } from './db-admin-tasks.ts';
 import { is_undefined_table, is_unique_violation, type ImperiumStore } from './store.ts';
 import { SearchEngine, search_field_for_reindex, search_index_text } from './search-engine.ts';
+import { search_status_info, test_search_connection } from './search-engine-settings.ts';
 import { search_all_builder, search_all_depth, type SearchAllBuilder } from './search-all.ts';
 import { assert_pos_pin, verify_user_pin } from './user-pin.ts';
 import { CHOFER_SIN_EMPLEADO_MESSAGE } from './chofer-messages.ts';
@@ -686,6 +687,20 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return normalize_counters(ctx);
 		case 'configuration:ai_generate_text':
 			return ai_generate_text(ctx);
+		case 'configuration:test_search_engine':
+			return configuration_test_search_engine(ctx);
+		case 'configuration:engines_status':
+			return configuration_engines_status(ctx);
+		case 'configuration:server_admin_overview':
+			return server_admin_overview(ctx);
+		case 'configuration:server_admin_files':
+			return server_admin_files(ctx);
+		case 'configuration:server_admin_download':
+			return server_admin_download(ctx);
+		case 'configuration:server_admin_upload':
+			return server_admin_upload(ctx);
+		case 'configuration:test_redis':
+			return configuration_test_redis(ctx);
 		case 'configuration:sync_missing_seeds':
 			return sync_missing_configuration_seeds(ctx);
 		case 'custom-pattern-increment-sequence-parts:get_by_counter_config':
@@ -958,7 +973,7 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 		case 'module-management:migrate_legacy_modules':
 			return migrate_legacy_modules(ctx);
 		case 'module-management:seed_default_data':
-			return seed_default_data(ctx);
+			return audited_action(ctx, 'servidor.documentos_por_defecto', null, () => seed_default_data(ctx));
 		case 'module-management:menu_audit':
 			return menu_audit(ctx);
 		case 'payroll-period:generate_drafts':
@@ -1295,11 +1310,13 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 		case 'postgres-table-tracker:get_all_models':
 			return postgres_table_tracker_all_models(ctx);
 		case 'postgres-table-tracker:get_search_engine_status':
-			return postgres_table_tracker_search_status();
+			return postgres_table_tracker_search_status(ctx);
 		case 'postgres-table-tracker:read_field_values_globally':
 			return postgres_table_tracker_field_values(ctx);
 		case 'postgres-table-tracker:trigger_reindex':
-			return postgres_table_tracker_reindex(ctx);
+			return audited_action(ctx, 'servidor.reindexar', ctx.params.model_name || 'todos', () =>
+				postgres_table_tracker_reindex(ctx),
+			);
 		case 'postgres-table-tracker:get_reindex_status':
 			return postgres_table_tracker_reindex_status(ctx);
 		default:
@@ -7522,14 +7539,250 @@ async function postgres_table_tracker_all_models(ctx: Ctx) {
 	return ok(rows, 'Todos los modelos registrados fueron obtenidos.', rows.length);
 }
 
-async function postgres_table_tracker_search_status() {
+async function postgres_table_tracker_search_status(ctx: Ctx) {
 	const active = await SearchEngine.ensure_available(true);
+	const origin = await search_status_info(ctx.store);
 	return ok(
-		[{ active, configured: SearchEngine.is_enabled(), profundidad_referencias: search_all_depth() }],
+		[
+			{
+				active,
+				configured: SearchEngine.is_enabled(),
+				profundidad_referencias: search_all_depth(),
+				fuente: origin.fuente,
+				url: is_seed_admin(ctx.actor) ? origin.url : '',
+				llave_configurada: origin.llave_configurada,
+				fase: origin.fase,
+				motivo: origin.motivo,
+			},
+		],
 		active
 			? 'Motor de búsqueda externo activo.'
 			: 'Motor de búsqueda externo no disponible.',
 	);
+}
+
+/** Estado de Meilisearch y Redis (#445). Solo el superadministrador; sin llaves. */
+async function configuration_engines_status(ctx: Ctx) {
+	const { engines_admin_status } = await import('./engines-status.ts');
+	const result = await engines_admin_status(ctx.store, ctx.actor);
+	if (result.status !== 200 || !result.data) {
+		return Response.json({ ...ok([], result.message), error: result.message }, { status: result.status });
+	}
+	return ok([result.data], result.message);
+}
+
+// (o==================================================================o)
+//   #region ADMINISTRACIÓN DE SERVIDOR
+// (o-----------------------------------------------------------\/-----o)
+
+/** Quién hizo la operación, para la bitácora del gestor de base de datos. */
+function audit_actor(ctx: Ctx) {
+	return {
+		actor_id: actor_id(ctx) || null,
+		actor_label: String(ctx.actor?.email ?? ctx.actor?.name ?? '') || null,
+		origin: 'session' as const,
+		source_ip:
+			ctx.req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || ctx.req.headers.get('x-real-ip') || null,
+	};
+}
+
+/** Deja constancia en `db_admin.audit_log`. Nunca lanza. */
+async function server_admin_audit(
+	ctx: Ctx,
+	operation: string,
+	target: string | null,
+	succeeded: boolean,
+	error: string | null = null,
+	started = Date.now(),
+): Promise<void> {
+	try {
+		const { ensure_db_admin_objects, write_audit } = await import('./db-admin-setup.ts');
+		await ensure_db_admin_objects(ctx.sql);
+		await write_audit(ctx.sql, {
+			...audit_actor(ctx),
+			operation,
+			target,
+			duration_ms: Date.now() - started,
+			succeeded,
+			error,
+		});
+	} catch (err) {
+		console.warn(`Bitácora de servidor: ${err instanceof Error ? err.message : String(err)}`);
+	}
+}
+
+/** Corre una acción existente y la deja en la bitácora (resultado incluido). */
+async function audited_action(
+	ctx: Ctx,
+	operation: string,
+	target: string | null,
+	run: () => Promise<unknown>,
+): Promise<unknown> {
+	const started = Date.now();
+	try {
+		const out = await run();
+		const failed = out instanceof Response && out.status >= 400;
+		await server_admin_audit(ctx, operation, target, !failed, failed ? `HTTP ${(out as Response).status}` : null, started);
+		return out;
+	} catch (err) {
+		await server_admin_audit(ctx, operation, target, false, err instanceof Error ? err.message : String(err), started);
+		throw err;
+	}
+}
+
+/** 403 si quien llama no es admin ni superadmin; `null` si puede pasar. */
+async function server_admin_denied(ctx: Ctx): Promise<Response | null> {
+	const { can_server_admin, SERVER_ADMIN_ONLY_MESSAGE } = await import('./server-admin.ts');
+	const allowed = await can_server_admin(ctx.actor, (actor) => actor_group_refs(ctx.store, actor));
+	if (allowed) return null;
+	return Response.json(fail(SERVER_ADMIN_ONLY_MESSAGE, 403, { code: 'access_denied' }).body, { status: 403 });
+}
+
+function server_admin_error(err: unknown): Response {
+	const status = typeof (err as { status?: unknown })?.status === 'number' ? (err as { status: number }).status : 500;
+	const message = err instanceof Error ? err.message : String(err);
+	return Response.json(fail(message, status).body, { status });
+}
+
+/** Panel: estadísticas, snapshot del equipo, motores, apps y raíces de archivos. */
+async function server_admin_overview(ctx: Ctx) {
+	const denied = await server_admin_denied(ctx);
+	if (denied) return denied;
+	const { server_stats, server_snapshot, server_file_roots } = await import('./server-admin.ts');
+	const { engines_admin_status } = await import('./engines-status.ts');
+	const { image_parts } = await import('./subject-versions.ts');
+	const stats = await server_stats();
+	const engines = await engines_admin_status(ctx.store, ctx.actor).catch(() => null);
+	const engine_refs = ['configuration-search-engine-enabled', 'configuration-redis-enabled'];
+	const params = ctx.store.has('configuration')
+		? (await collect_scan(ctx.store, 'configuration', { include_inactive: true, fields: ['_id', '_ref', 'value'] })).filter((row) =>
+				engine_refs.includes(String(row._ref ?? '')),
+			)
+		: [];
+	const modules = ctx.store.has('module-management')
+		? await collect_scan(ctx.store, 'module-management', { include_inactive: true, fields: ['_id', '_ref', 'name', 'module_name', 'is_enable'] })
+		: [];
+	const apps = ctx.store.subjects.map((sub) => {
+		const marker = modules.find((row) => String(row._ref ?? '') === sub.technical_id || String(row.module_name ?? '') === sub.slug);
+		const parts = image_parts(sub.image);
+		return {
+			_id: sub.technical_id || sub.slug,
+			nombre: sub.name,
+			slug: sub.slug,
+			version: parts?.tag ?? '',
+			estado: !marker ? 'No instalada' : marker.is_enable === false || marker.is_enable === 'false' ? 'Desactivada' : 'Activa',
+		};
+	});
+	return ok(
+		[
+			{
+				stats,
+				snapshot: server_snapshot(stats),
+				engines: engines?.status === 200 ? engines.data : null,
+				engines_message: engines?.status === 200 ? '' : (engines?.message ?? 'No se pudo leer el estado de los motores.'),
+				engine_params: params.map((row) => ({ _id: String(row._id ?? ''), _ref: String(row._ref ?? ''), value: row.value })),
+				apps,
+				core_version: stats.versions.imperium,
+				file_roots: server_file_roots().map(({ id, label }) => ({ id, label })),
+			},
+		],
+		'Estado del servidor.',
+	);
+}
+
+/** Explorador: lista una carpeta permitida. Auditado. */
+async function server_admin_files(ctx: Ctx) {
+	const denied = await server_admin_denied(ctx);
+	if (denied) return denied;
+	const { list_dir, server_file_roots } = await import('./server-admin.ts');
+	const root = ctx.url.searchParams.get('root') ?? 'archivos';
+	const path = ctx.url.searchParams.get('path') ?? '';
+	try {
+		const listing = list_dir(server_file_roots(), root, path);
+		await server_admin_audit(ctx, 'servidor.archivos.listar', `${root}:/${listing.path}`, true);
+		return ok([listing], 'Carpeta leída.');
+	} catch (err) {
+		await server_admin_audit(ctx, 'servidor.archivos.listar', `${root}:/${path}`, false, err instanceof Error ? err.message : String(err));
+		return server_admin_error(err);
+	}
+}
+
+/** Descarga de un archivo de una carpeta permitida. Auditado. */
+async function server_admin_download(ctx: Ctx) {
+	const denied = await server_admin_denied(ctx);
+	if (denied) return denied;
+	const { file_for_download, server_file_roots } = await import('./server-admin.ts');
+	const root = ctx.url.searchParams.get('root') ?? 'archivos';
+	const path = ctx.url.searchParams.get('path') ?? '';
+	try {
+		const file = file_for_download(server_file_roots(), root, path);
+		await server_admin_audit(ctx, 'servidor.archivos.descargar', `${root}:/${path}`, true);
+		return new Response(Bun.file(file.full), {
+			headers: {
+				'content-type': 'application/octet-stream',
+				'content-length': String(file.size),
+				'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+			},
+		});
+	} catch (err) {
+		await server_admin_audit(ctx, 'servidor.archivos.descargar', `${root}:/${path}`, false, err instanceof Error ? err.message : String(err));
+		return server_admin_error(err);
+	}
+}
+
+/** Subida (JSON con base64, máx. 25 MB) a una carpeta permitida. Auditado. */
+async function server_admin_upload(ctx: Ctx) {
+	const denied = await server_admin_denied(ctx);
+	if (denied) return denied;
+	const { save_upload, server_file_roots } = await import('./server-admin.ts');
+	const body = ctx.body ?? {};
+	const root = String(body.root ?? 'archivos');
+	const target = `${root}:/${String(body.path ?? '')}/${String(body.name ?? '')}`;
+	try {
+		const saved = save_upload(server_file_roots(), {
+			root,
+			path: String(body.path ?? ''),
+			name: String(body.name ?? ''),
+			content_base64: String(body.content_base64 ?? ''),
+			overwrite: body.overwrite === true || body.overwrite === 'true',
+		});
+		await server_admin_audit(ctx, 'servidor.archivos.subir', target, true);
+		return ok([saved], 'Archivo subido.');
+	} catch (err) {
+		await server_admin_audit(ctx, 'servidor.archivos.subir', target, false, err instanceof Error ? err.message : String(err));
+		return server_admin_error(err);
+	}
+}
+
+// (o-----------------------------------------------------------/\-----o)
+//   #endregion ADMINISTRACIÓN DE SERVIDOR
+// (o==================================================================o)
+
+/** «Probar conexión» de Redis (#445): solo el superadministrador; nunca devuelve la contraseña. */
+async function configuration_test_redis(ctx: Ctx) {
+	const { test_redis_connection } = await import('./cache-settings.ts');
+	const result = await test_redis_connection(ctx.store, ctx.actor, {
+		url: ctx.body.url,
+		password: ctx.body.password,
+	});
+	const data = [{ ok: result.ok }];
+	if (result.status !== 200) {
+		return Response.json({ ...ok(data, result.message), error: result.message }, { status: result.status });
+	}
+	return ok(data, result.message);
+}
+
+/** «Probar conexión» de Meilisearch (#445): solo el superadministrador; nunca devuelve la llave. */
+async function configuration_test_search_engine(ctx: Ctx) {
+	const result = await test_search_connection(ctx.store, ctx.actor, {
+		url: ctx.body.url,
+		key: ctx.body.key,
+	});
+	const data = [{ ok: result.ok, version: result.version ?? null }];
+	if (result.status !== 200) {
+		return Response.json({ ...ok(data, result.message), error: result.message }, { status: result.status });
+	}
+	return ok(data, result.message);
 }
 
 /**

@@ -6,6 +6,13 @@ import type { TerminalDeps } from './pos-card-terminal-flow.ts';
 import { principal_type_of } from './subject-identity.ts';
 import { is_master_request } from './subject-secret.ts';
 import { odoo_only_config_denied } from './odoo-only-config.ts';
+import {
+	load_search_params,
+	mask_search_key_response,
+	prepare_search_settings_write,
+} from './search-engine-settings.ts';
+import { load_cache_params, prepare_cache_settings_write } from './cache-settings.ts';
+import { cached_query } from './query-cache.ts';
 import { decorate_list_instance_type } from './list-headers.ts';
 import { apply_public_user_create } from '@opus-perpetuus/imperium-core-kit';
 import { as_array, as_object, fail, ok, type ImperiumDoc } from './envelope.ts';
@@ -458,6 +465,38 @@ export async function handle_crud(
 	actor: ImperiumDoc | null = null,
 	terminal: TerminalDeps | null = null,
 ): Promise<Response | null> {
+	if (resource !== 'configuration') return handle_crud_resource(store, req, url, resource, rest, actor, terminal);
+	// #445: la llave de Meilisearch se cifra al guardar, solo la toca el superadministrador y
+	// nunca sale de aquí en claro; al cambiar la URL o la llave, el servicio se reconfigura.
+	const segs = rest.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+	const prepared = await prepare_search_settings_write(store, req, actor, segs, (body, status) =>
+		json(resource, body, status),
+	);
+	if (prepared.denied) return prepared.denied;
+	const cache_prepared = await prepare_cache_settings_write(store, prepared.req, actor, segs, (body, status) =>
+		json(resource, body, status),
+	);
+	if (cache_prepared.denied) return cache_prepared.denied;
+	const res = await handle_crud_resource(store, cache_prepared.req, url, resource, rest, actor, terminal);
+	if (!res) return res;
+	if (prepared.touched && res.status < 300) {
+		await load_search_params(store);
+		const { refresh_search_engine } = await import('./search-engine-bootstrap.ts');
+		void refresh_search_engine(store);
+	}
+	if (cache_prepared.touched && res.status < 300) await load_cache_params(store);
+	return mask_search_key_response(res);
+}
+
+async function handle_crud_resource(
+	store: ImperiumStore,
+	req: Request,
+	url: URL,
+	resource: string,
+	rest: string,
+	actor: ImperiumDoc | null = null,
+	terminal: TerminalDeps | null = null,
+): Promise<Response | null> {
 	if (is_chat_private_resource(resource)) return null;
 	const method = req.method.toUpperCase();
 	const segs = rest.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
@@ -545,62 +584,71 @@ export async function handle_crud(
 		// las otras columnas y contexto de la ruta, p. ej. el padre de la subtabla).
 		const view_where = await field_values_view_where(store, resource, url, actor, field_path);
 		const include_inactive = query_list(url).include_inactive;
-		const computed = await computed_distinct_counts(store, resource, field_path, {
-			q: termino,
-			mongo_match: scope.match,
-			where: view_where,
-			include_inactive,
-		});
-		const counted =
-			computed ??
-			(typeof store.distinct_counts === 'function'
-				? await store.distinct_counts(resource, field_path, {
-						q: termino,
-						mongo_match: scope.match,
-						where: view_where,
-						include_inactive,
-					})
-				: null);
-		const values = counted
-			? counted.map((row) => row.v)
-			: await store.distinct(resource, field_path, termino, scope.match);
-		const metadata = await load_state_fields_metadata(store, resource);
-		if (!state_field_for(metadata, field_path)) {
-			const bound = store.has(resource)
-				? store.loc(resource).columns.find((column) => column.name === field_path)?.option_list
-				: undefined;
-			const listed = await general_choice_options(
-				store,
-				model_id_for_resource(resource),
-				field_path,
-				bound,
-			);
-			if (listed) {
-				const listed_counts = counted
-					? new Map(
-							field_values_from_counts(counted, field_path, null).map((o) => [o.value, o.count]),
-						)
-					: null;
-				const with_counts = listed_counts
-					? listed.map((o) => ({ ...o, count: listed_counts.get(String(o.value)) ?? 0 }))
-					: listed;
-				return json(resource, ok(with_counts, field_values_message(field_path), with_counts.length));
-			}
-		}
-		const options = await filter_pedido_estado_options(
-			store,
-			actor,
-			resource,
+		const cache_key = JSON.stringify({
 			field_path,
-			await label_ref_field_values(
+			termino,
+			include_inactive,
+			actor: String(actor?._id ?? ''),
+			match: scope.match ?? null,
+			where: view_where ?? null,
+		});
+		const options = await cached_query(`fv:${resource}`, cache_key, async () => {
+			const computed = await computed_distinct_counts(store, resource, field_path, {
+				q: termino,
+				mongo_match: scope.match,
+				where: view_where,
+				include_inactive,
+			});
+			const counted =
+				computed ??
+				(typeof store.distinct_counts === 'function'
+					? await store.distinct_counts(resource, field_path, {
+							q: termino,
+							mongo_match: scope.match,
+							where: view_where,
+							include_inactive,
+						})
+					: null);
+			const values = counted
+				? counted.map((row) => row.v)
+				: await store.distinct(resource, field_path, termino, scope.match);
+			const metadata = await load_state_fields_metadata(store, resource);
+			if (!state_field_for(metadata, field_path)) {
+				const bound = store.has(resource)
+					? store.loc(resource).columns.find((column) => column.name === field_path)?.option_list
+					: undefined;
+				const listed = await general_choice_options(
+					store,
+					model_id_for_resource(resource),
+					field_path,
+					bound,
+				);
+				if (listed) {
+					const listed_counts = counted
+						? new Map(
+								field_values_from_counts(counted, field_path, null).map((o) => [o.value, o.count]),
+							)
+						: null;
+					return listed_counts
+						? listed.map((o) => ({ ...o, count: listed_counts.get(String(o.value)) ?? 0 }))
+						: listed;
+				}
+			}
+			return filter_pedido_estado_options(
 				store,
+				actor,
 				resource,
 				field_path,
-				counted
-					? field_values_from_counts(counted, field_path, state_field_for(metadata, field_path))
-					: field_values_from_distinct(values, field_path, state_field_for(metadata, field_path)),
-			),
-		);
+				await label_ref_field_values(
+					store,
+					resource,
+					field_path,
+					counted
+						? field_values_from_counts(counted, field_path, state_field_for(metadata, field_path))
+						: field_values_from_distinct(values, field_path, state_field_for(metadata, field_path)),
+				),
+			);
+		});
 		return json(resource, ok(options, field_values_message(field_path), options.length));
 	}
 	if (method === 'GET' && segs[0] === 'export.csv' && segs.length === 1) {

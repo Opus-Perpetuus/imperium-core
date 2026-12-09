@@ -16,6 +16,7 @@ import type { ImperiumStore, SubjectInfo } from './store.ts';
 import { plan_escritorio_menu } from './escritorio-menu-seed.ts';
 import { plan_portal_menus } from './portal-menu-seed.ts';
 import { plan_reuniones_menu } from './reuniones-menu-seed.ts';
+import { plan_server_admin_group_menu, plan_server_admin_menu } from './server-admin-menu-seed.ts';
 import { ensure_almacen_pedidos_access } from './almacen-pedidos-acceso-seed.ts';
 import { ensure_vendedores_pedidos_propios } from './vendedores-pedidos-propios-seed.ts';
 import { ensure_devoluciones_access } from './devoluciones-acceso-seed.ts';
@@ -117,6 +118,23 @@ async function ensure_reuniones_menu(store: ImperiumStore): Promise<void> {
 	if (plan.insert) await store.insert('menu-management', plan.row);
 }
 
+async function ensure_server_admin_menu(store: ImperiumStore): Promise<void> {
+	if (!store.has('menu-management')) return;
+	const menus = await collect_scan(store, 'menu-management', {
+		include_inactive: true,
+		fields: ['_id', '_ref', 'parent_id'],
+	});
+	const plan = plan_server_admin_menu(menus);
+	if (!plan.insert) return;
+	const created = await store.insert('menu-management', plan.row);
+	if (!store.has('user-group')) return;
+	const patch = plan_server_admin_group_menu(
+		String(created?._id ?? ''),
+		await collect_scan(store, 'user-group', { fields: ['_id', '_ref', 'menus_ids'] }),
+	);
+	if (patch) await store.update('user-group', patch.id, { menus_ids: patch.menus_ids });
+}
+
 export async function apply_missing_configuration_seeds(
 	store: ImperiumStore,
 	sql?: RegistrySql | null,
@@ -155,6 +173,7 @@ export async function apply_missing_configuration_seeds(
 	await ensure_portal_landing_menu(store);
 	await ensure_escritorio_menu(store);
 	await ensure_reuniones_menu(store);
+	await ensure_server_admin_menu(store);
 	try {
 		await ensure_system_locations(store);
 	} catch (err) {

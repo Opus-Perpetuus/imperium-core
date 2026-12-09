@@ -4,6 +4,7 @@
  * listas con clave (`list_key`) y la siembra solo agrega valores ausentes.
  */
 import { as_array, as_object, ok, type ImperiumDoc } from './envelope.ts';
+import { cached_query } from './query-cache.ts';
 import { query_list } from './body.ts';
 import { fill_empty_presentation, insert_missing, sanitize_option_value } from './option-seed.ts';
 import type { ImperiumStore } from './store.ts';
@@ -218,6 +219,10 @@ function public_option(option: GeneralOption) {
 export async function option_lists_for_model(store: ImperiumStore, model_id: string) {
 	const wanted = text(model_id);
 	if (!wanted) return [] as GeneralList[];
+	return cached_query('catalogo-opciones', wanted, () => option_lists_uncached(store, wanted));
+}
+
+async function option_lists_uncached(store: ImperiumStore, wanted: string) {
 	const rows = await list_configurations(store);
 	const row = rows.find((item) => config_matches(item, '', wanted));
 	if (!row) return [] as GeneralList[];

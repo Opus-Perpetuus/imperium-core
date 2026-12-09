@@ -25,6 +25,7 @@ import {
 import { is_record_id } from './record-id.ts';
 import { GEO_LEGACY_SCHEMA, relocate_geo_tables, seed_geo_catalog, type GeoSeedResult } from './geo-catalog.ts';
 import { SearchEngine, search_index_text } from './search-engine.ts';
+import { invalidate_resource } from './query-cache.ts';
 import {
 	SEARCH_ALL_COLUMN,
 	search_all_applies,
@@ -5318,6 +5319,23 @@ export class ImperiumStore {
 				/* snapshot o tabla ausente */
 			}
 			try {
+				// #445: Meilisearch activo por defecto, con la dirección de este despliegue.
+				const { ensure_search_engine_defaults, load_search_params } = await import(
+					'./search-engine-settings.ts'
+				);
+				await ensure_search_engine_defaults(this);
+				await load_search_params(this);
+				const { refresh_search_engine } = await import('./search-engine-bootstrap.ts');
+				void refresh_search_engine(this);
+				const { ensure_redis_defaults, reload_cache } = await import('./cache-settings.ts');
+				await ensure_redis_defaults(this);
+				await reload_cache(this);
+				const { sync_redis_phase } = await import('./redis-bootstrap.ts');
+				void sync_redis_phase(this);
+			} catch {
+				/* parámetros aún no disponibles: sigue el entorno */
+			}
+			try {
 				const { disabled_subject_slugs } = await import(
 					'./subjects-admin.ts'
 				);
@@ -6655,6 +6673,7 @@ export class ImperiumStore {
 		void SearchEngine.in_background(() => this.sync_search(resource, created));
 		this.queue_search_all(resource, created);
 		await record_document_history(this, resource, null, created).catch(() => undefined);
+		invalidate_resource(resource);
 		return created;
 	}
 
@@ -6700,6 +6719,7 @@ export class ImperiumStore {
 		if (saved) void SearchEngine.in_background(() => this.sync_search(resource, saved));
 		if (saved) this.queue_search_all(resource, saved);
 		if (saved) await record_document_history(this, resource, existing, saved).catch(() => undefined);
+		if (saved) invalidate_resource(resource);
 		return saved;
 	}
 

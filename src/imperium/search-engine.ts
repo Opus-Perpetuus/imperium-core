@@ -3,17 +3,37 @@
  * `search-engine.service.ts`: si falla, el llamador cae al ILIKE de SQL.
  */
 import { as_object, type ImperiumDoc } from './envelope.ts';
+import { meili_env_key, meili_env_url } from './engine-env.ts';
+import { redact_secrets } from './secret-box.ts';
 
 export type SearchDocument = { id: string; search_text: string };
 
 const AVAILABILITY_TTL_MS = 30 * 1000;
 
+export type SearchEngineSource = 'parametro' | 'env' | 'ninguno';
+
+/**
+ * URL y llave guardadas en Parámetros (#445). Con URL de parámetro la llave sale también del
+ * parámetro (aunque esté vacía): no se mezcla la URL de un lado con la llave del otro.
+ * `params_enabled === false` apaga el motor aunque el entorno tenga URL (#445 ext).
+ */
+let params_url = '';
+let params_key = '';
+let params_enabled: boolean | null = null;
+
+function env_url() {
+	return meili_env_url();
+}
+
 function meili_url() {
-	return String(process.env.MEILI_URL ?? '').trim().replace(/\/+$/, '');
+	if (params_enabled === false) return '';
+	return params_url || env_url();
 }
 
 function meili_key() {
-	return String(process.env.MEILI_MASTER_KEY ?? '').trim();
+	if (params_enabled === false) return '';
+	if (params_url) return params_key;
+	return meili_env_key();
 }
 
 class SearchEngineService {
@@ -25,6 +45,73 @@ class SearchEngineService {
 
 	is_enabled() {
 		return Boolean(meili_url());
+	}
+
+	/** De dónde sale la configuración vigente: parámetro > entorno > sin motor. */
+	source(): SearchEngineSource {
+		if (params_enabled === false) return 'ninguno';
+		if (params_url) return 'parametro';
+		return env_url() ? 'env' : 'ninguno';
+	}
+
+	/** URL vigente (nunca la llave). */
+	url() {
+		return meili_url();
+	}
+
+	/**
+	 * Aplica los Parámetros sin reiniciar el núcleo: olvida la disponibilidad y los índices ya
+	 * verificados para que la siguiente operación revise el motor nuevo.
+	 */
+	apply_params(next: { url?: string; key?: string; enabled?: boolean | null }) {
+		params_url = String(next.url ?? '').trim().replace(/\/+$/, '');
+		params_key = params_url ? String(next.key ?? '').trim() : '';
+		params_enabled = next.enabled === undefined || next.enabled === null ? null : Boolean(next.enabled);
+		this.available = false;
+		this.availability_checked_at = 0;
+		this.ensured.clear();
+		this.error_logged = false;
+	}
+
+	/**
+	 * «Probar conexión»: salud del motor y, si hay llave, una consulta que la exige. No toca el
+	 * estado del servicio ni devuelve la llave en el mensaje.
+	 */
+	async test_connection(
+		url: string,
+		key: string,
+	): Promise<{ ok: boolean; message: string; version?: string }> {
+		const host = url.trim().replace(/\/+$/, '');
+		if (!host) return { ok: false, message: 'No hay URL de Meilisearch para probar.' };
+		const headers: Record<string, string> = { accept: 'application/json' };
+		if (key) headers.authorization = `Bearer ${key}`;
+		try {
+			const health = await fetch(`${host}/health`, {
+				headers,
+				signal: AbortSignal.timeout(4000),
+			});
+			if (!health.ok) {
+				return { ok: false, message: `Meilisearch respondió ${health.status} en /health.` };
+			}
+			const version = await fetch(`${host}/version`, {
+				headers,
+				signal: AbortSignal.timeout(4000),
+			});
+			if (version.status === 401 || version.status === 403) {
+				return { ok: false, message: 'Meilisearch está en línea, pero rechazó la llave.' };
+			}
+			const body = version.ok
+				? ((await version.json().catch(() => ({}))) as { pkgVersion?: string })
+				: {};
+			return {
+				ok: true,
+				message: 'Conexión correcta con Meilisearch.',
+				version: body.pkgVersion,
+			};
+		} catch (error) {
+			const reason = error instanceof Error ? error.message : String(error);
+			return { ok: false, message: `No se pudo conectar con Meilisearch: ${reason}` };
+		}
 	}
 
 	is_active() {
@@ -44,6 +131,15 @@ class SearchEngineService {
 		try {
 			const res = await this.request('GET', '/health');
 			this.available = Boolean(res?.ok);
+			if (this.available) {
+				// /health es público: sin esta consulta una llave equivocada (p. ej. la de Parámetros)
+				// pasaría por «activo» y cada indexado fallaría en silencio.
+				const auth = await this.request('GET', '/version');
+				if (auth?.status === 401 || auth?.status === 403) {
+					this.available = false;
+					this.log_error(new Error('Meilisearch rechazó la llave configurada'));
+				}
+			}
 		} catch {
 			this.available = false;
 		}
@@ -202,7 +298,9 @@ class SearchEngineService {
 		if (this.error_logged) return;
 		this.error_logged = true;
 		const message = error instanceof Error ? error.message : String(error);
-		console.warn(`[search] Meilisearch no disponible, usando fallback SQL: ${message}`);
+		console.warn(
+			`[search] Meilisearch no disponible, usando fallback SQL: ${redact_secrets(message, [meili_key()])}`,
+		);
 	}
 }
 

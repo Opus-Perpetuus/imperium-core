@@ -104,6 +104,48 @@
   {
     "resource": "configuration",
     "method": "post",
+    "path": "/search-engine/test",
+    "action": "test_search_engine"
+  },
+  {
+    "resource": "configuration",
+    "method": "get",
+    "path": "/engines/status",
+    "action": "engines_status"
+  },
+  {
+    "resource": "configuration",
+    "method": "get",
+    "path": "/server-admin/overview",
+    "action": "server_admin_overview"
+  },
+  {
+    "resource": "configuration",
+    "method": "get",
+    "path": "/server-admin/files",
+    "action": "server_admin_files"
+  },
+  {
+    "resource": "configuration",
+    "method": "get",
+    "path": "/server-admin/files/download",
+    "action": "server_admin_download"
+  },
+  {
+    "resource": "configuration",
+    "method": "post",
+    "path": "/server-admin/files/upload",
+    "action": "server_admin_upload"
+  },
+  {
+    "resource": "configuration",
+    "method": "post",
+    "path": "/redis/test",
+    "action": "test_redis"
+  },
+  {
+    "resource": "configuration",
+    "method": "post",
     "path": "/sync-missing-seeds",
     "action": "sync_missing_seeds"
   },

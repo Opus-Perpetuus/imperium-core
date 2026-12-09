@@ -5,6 +5,7 @@
  */
 import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
 import { kardex_bounds, type KardexRange } from './inventory-kardex.ts';
+import { cached_query } from './query-cache.ts';
 import type { ImperiumStore } from './store.ts';
 
 const CANCELED = new Set(['cancelado', 'canceled', 'cancelled']);
@@ -136,6 +137,18 @@ export async function pos_sales_by_product(
 	range: KardexRange & { sesion?: string } = {},
 ): Promise<SalesByProduct> {
 	kardex_bounds(range);
+	const cache_key = JSON.stringify({
+		desde: range.desde ?? null,
+		hasta: range.hasta ?? null,
+		sesion: range.sesion ?? '',
+	});
+	return cached_query('reporte-ventas', cache_key, () => sales_by_product_uncached(store, range));
+}
+
+async function sales_by_product_uncached(
+	store: ImperiumStore,
+	range: KardexRange & { sesion?: string },
+): Promise<SalesByProduct> {
 	const tickets: ImperiumDoc[] = [];
 	if (store.has('pos-tickets')) {
 		const session = text(range.sesion);
