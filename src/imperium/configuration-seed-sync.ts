@@ -19,6 +19,7 @@ import { plan_reuniones_menu } from './reuniones-menu-seed.ts';
 import { plan_server_admin_group_menu, plan_server_admin_menu } from './server-admin-menu-seed.ts';
 import { ensure_almacen_pedidos_access } from './almacen-pedidos-acceso-seed.ts';
 import { ensure_vendedores_pedidos_propios } from './vendedores-pedidos-propios-seed.ts';
+import { ensure_vista_pedidos_vendedores } from './vendedores-vista-pedidos-seed.ts';
 import { ensure_devoluciones_access } from './devoluciones-acceso-seed.ts';
 import { ensure_system_locations } from './system-locations.ts';
 import { ensure_almacen_traslado_access } from './inventario-traslado-acceso-seed.ts';
@@ -207,6 +208,13 @@ export async function apply_missing_configuration_seeds(
 	} catch (err) {
 		console.warn(
 			`No se pudieron sembrar los permisos de pedidos de Vendedores: ${err instanceof Error ? err.message : String(err)}`,
+		);
+	}
+	try {
+		await ensure_vista_pedidos_vendedores(store);
+	} catch (err) {
+		console.warn(
+			`No se pudo sembrar la vista por defecto de Pedidos de Vendedores: ${err instanceof Error ? err.message : String(err)}`,
 		);
 	}
 	await ensure_installed_subject_menus(

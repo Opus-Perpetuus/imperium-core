@@ -27,7 +27,7 @@ describe('formatos de pedido: nombre del pedido (#263)', () => {
 		test.skipIf(!hay_seed)(`${nombre} lleva el nombre y los folios del pedido`, async () => {
 			const html = await interpolate_report_template(plantilla, PEDIDO, 'Ana', new Date(2026, 10, 18));
 			expect(html).toMatch(/class="report-pedido-name"[^>]*>PEDIDO-admin-20261118-122825</);
-			expect(html).toContain('Folio: admin-20261118-122825');
+			expect(html).toContain('Folio del vendedor: admin-20261118-122825');
 			expect(html).toContain('Folio interno: 41');
 		});
 	}

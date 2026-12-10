@@ -40,6 +40,9 @@ export async function routes_by_contact(
 	return out;
 }
 
+/** #363: lo que imprime la hoja del pedido cuando el cliente no está en ninguna ruta. */
+export const SIN_RUTA_IMPRESA = 'Sin ruta';
+
 export function ruta_names(rutas: ContactoRuta[] | undefined): string {
 	return (rutas ?? []).map((ruta) => ruta.name).filter(Boolean).join(', ');
 }
@@ -64,7 +67,9 @@ export function strip_contacto_rutas(doc: ImperiumDoc): ImperiumDoc {
  * Pedidos con `ruta` (nombres de las rutas de entrega de su cliente), como los
  * ve la lista y el detalle (#275). La ruta no se guarda en el pedido: la hoja
  * impresa (`{{ruta}}`) salía en blanco porque el reporte leía el pedido crudo
- * (#292).
+ * (#292). Si el cliente no está en ninguna ruta (delivery-route.contacts), la
+ * hoja dice «Sin ruta» en vez de dejar «Ruta:» en blanco, que se leía como un
+ * error del sistema (#363, pedido 33741 de PROFESA).
  */
 export async function pedidos_con_ruta(
 	store: ImperiumStore,
@@ -76,6 +81,6 @@ export async function pedidos_con_ruta(
 	const by_contact = routes ?? (await routes_by_contact(store));
 	return rows.map((row) => {
 		const contact_id = ref_id(row.contacto_id) || ref_id(row.contacto);
-		return { ...row, ruta: ruta_names(by_contact.get(contact_id)) };
+		return { ...row, ruta: ruta_names(by_contact.get(contact_id)) || SIN_RUTA_IMPRESA };
 	});
 }

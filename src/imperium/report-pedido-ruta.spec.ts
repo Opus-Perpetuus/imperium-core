@@ -12,6 +12,8 @@ import type { ImperiumStore } from './store.ts';
 const CLIENTE = 'c0ffee000000000000000001';
 const pedidos: ImperiumDoc[] = [
 	{ _id: 'p1', name: 'CESAR GUERRERO-20261118-205347', folio_interno: '33331', contacto: { _id: CLIENTE, name: 'FAUSTO GONZALEZ MARIA CECILIA' }, articulos: [] },
+	/* Como el 33741 de PROFESA: el cliente no está en delivery-route.contacts; su homónimo (otro _id) sí. */
+	{ _id: 'p3', name: 'ALBERTO VAZQUEZ-20261124-170804-33741', folio_interno: '33741', contacto: { _id: 'c0ffee000000000000000002', name: 'FAUSTO GONZALEZ MARIA CECILIA' }, articulos: [] },
 	{ _id: 'p2', name: 'SIN RUTA-1', contacto: 'c0ffee00000000000000ffff', articulos: [] },
 ];
 
@@ -47,9 +49,9 @@ async function records(resource: string, body: Record<string, unknown>) {
 }
 
 describe('hoja impresa del pedido: Ruta (#292)', () => {
-	test('cada pedido trae la ruta de su cliente; sin ruta queda vacía', async () => {
+	test('cada pedido trae la ruta de su cliente; sin ruta dice «Sin ruta» (#363)', async () => {
 		const out = await records('pedidos', { record_ids: ['p1', 'p2'] });
-		expect(out.map((r) => r.ruta)).toEqual(['CENTRO, SANTA MARTHA', '']);
+		expect(out.map((r) => r.ruta)).toEqual(['CENTRO, SANTA MARTHA', 'Sin ruta']);
 	});
 
 	test('también al imprimir desde Por surtir (pedidos-surtir)', async () => {
@@ -61,6 +63,15 @@ describe('hoja impresa del pedido: Ruta (#292)', () => {
 		for (const seed of seeds) {
 			const html = await interpolate_report_template(seed.doc.html_content, record!, 'test');
 			expect(html).toMatch(/Ruta:<\/span>\s*CENTRO, SANTA MARTHA/);
+		}
+	});
+
+	test('#363: cliente fuera de las rutas (aunque un homónimo sí esté) imprime «Sin ruta», no en blanco', async () => {
+		const [record] = await records('pedidos', { record_id: 'p3' });
+		expect(record?.ruta).toBe('Sin ruta');
+		for (const seed of seeds) {
+			const html = await interpolate_report_template(seed.doc.html_content, record!, 'test');
+			expect(html).toMatch(/Ruta:<\/span>\s*Sin ruta/);
 		}
 	});
 

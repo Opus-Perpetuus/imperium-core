@@ -1865,6 +1865,17 @@
         "anchor_attr": "flotante-cuerpo",
         "action_hint": "observe",
         "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "flotante-ultima-opcion-movil-paso-7",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "La barra de navegación de Android aparece o cambia de alto con la hoja abierta (rotación, botones ↔ gestos, WebView que cambia de tamaño). El token --imperium-inset-bottom pasa a 72 px sin cerrar la hoja y la última opción sigue arriba de la barra y recibe el toque (#464).",
+        "route": "/internal/lista-de-precios/new",
+        "route_kind": "heredada",
+        "anchor_attr": "flotante-cuerpo",
+        "action_hint": "observe",
+        "placement": "auto"
       }
     ]
   },
@@ -2470,7 +2481,7 @@
   {
     "_ref": "interactive-manual-flow-logistica-pedidos-lista-resoluciones",
     "name": "La lista de Pedidos se ve completa en celular, tableta y escritorio",
-    "description": "Logística > Pedidos (view-list genérica) en la matriz de resoluciones: la barra de la lista cabe en la pantalla, el botón de estado no parte la palabra, el título se lee completo, con el cel acostado se ve al menos una fila y «Cargando…» queda junto al logo (#420–#423).",
+    "description": "Logística > Pedidos (view-list genérica) en la matriz de resoluciones: la barra de la lista va en una línea y se desliza si no cabe, el botón de estado no parte la palabra, el título se lee completo, con el cel acostado se ve al menos una fila y «Cargando…» queda junto al logo (#420–#423).",
     "icon": "fa-truck-fast",
     "module_model_id": "DeliveryPackage",
     "is_default_for_module": true,
@@ -2491,7 +2502,7 @@
         "order": 2,
         "step_id": "pedidos-lista-resoluciones-paso-2",
         "title": "Revisa esta parte de la pantalla",
-        "body": "Acciones, Crear, contador, páginas y selector de vista caben en la pantalla; si no caben en una fila, pasan a la siguiente (#420).",
+        "body": "Acciones, Crear, contador, páginas y selector de vista se ven o se alcanzan deslizando la barra; nada queda cortado a la derecha (#420).",
         "route": "/internal/pedidos",
         "route_kind": "confirmada",
         "anchor_attr": "view-list-barra",
@@ -2502,6 +2513,17 @@
         "order": 3,
         "step_id": "pedidos-lista-resoluciones-paso-3",
         "title": "Revisa esta parte de la pantalla",
+        "body": "En celular y tableta la barra de la lista va en UNA sola línea; lo que no cabe se alcanza deslizando con el dedo, con scroll suave (orden de Yael 2026-12-09, reemplaza el envolver de #420).",
+        "route": "/internal/pedidos",
+        "route_kind": "confirmada",
+        "anchor_attr": "view-list-barra",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "pedidos-lista-resoluciones-paso-4",
+        "title": "Revisa esta parte de la pantalla",
         "body": "El botón de estado de cada tarjeta y los demás botones muestran la palabra completa («Confirmado», no «Confir/mado») (#421).",
         "route": "/internal/pedidos",
         "route_kind": "confirmada",
@@ -2510,8 +2532,8 @@
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "pedidos-lista-resoluciones-paso-4",
+        "order": 5,
+        "step_id": "pedidos-lista-resoluciones-paso-5",
         "title": "Revisa esta parte de la pantalla",
         "body": "El título de la pantalla se lee desde la primera letra: el degradado de la orilla solo sale cuando hay texto escondido que deslizar (#422).",
         "route": "/internal/pedidos",
@@ -2521,8 +2543,8 @@
         "placement": "auto"
       },
       {
-        "order": 5,
-        "step_id": "pedidos-lista-resoluciones-paso-5",
+        "order": 6,
+        "step_id": "pedidos-lista-resoluciones-paso-6",
         "title": "Espera a que cargue la pantalla",
         "body": "El aviso «Cargando…» queda centrado debajo del logo (celular vertical) o a su lado (cel acostado, tableta y escritorio) (#423).",
         "route": "/internal/pedidos",
@@ -2921,7 +2943,7 @@
   {
     "_ref": "interactive-manual-flow-pos-pos-celular-barra-estado",
     "name": "POS en celular con la APK sin encabezado debajo de la barra de estado",
-    "description": "(#438) En el celular con la APK (de borde a borde, SM-A366E), el encabezado del POS (logo y botones) queda siempre debajo de la barra de estado de Android: al tocar la tira de productos, al cobrar y al cerrar el cobro la caja no se desplaza, y la selección de sesión y el cobro respetan las dos barras del sistema.",
+    "description": "(#438) En el celular con la APK (de borde a borde, SM-A366E), el encabezado del POS (logo y botones) queda siempre debajo de la barra de estado de Android y dentro de la pantalla: en la caja vacía, con un pedido largo (la caja se desplaza pero el encabezado se queda fijo arriba), al tocar la tira de productos, al cobrar y al cerrar el cobro. La selección de sesión y el cobro respetan las dos barras del sistema. Se prueba con la barra de 24, 37 y 40 px.",
     "icon": "fa-cash-register",
     "module_model_id": "PosSession",
     "is_default_for_module": true,
@@ -2985,7 +3007,7 @@
         "order": 6,
         "step_id": "pos-celular-barra-estado-paso-6",
         "title": "Revisa esta parte de la pantalla",
-        "body": "Logo y botones del encabezado completos debajo de la barra de estado.",
+        "body": "Logo del encabezado completo debajo de la barra de estado, aunque la caja se desplace hasta el fondo con un pedido largo.",
         "route": "/internal/pos",
         "route_kind": "heredada",
         "anchor_attr": "pos-marca",
@@ -2995,6 +3017,17 @@
       {
         "order": 7,
         "step_id": "pos-celular-barra-estado-paso-7",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El botón de menú de la caja (POS) queda dentro de la pantalla, a la derecha, y se puede tocar.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-menu-caja",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "pos-celular-barra-estado-paso-8",
         "title": "Haz clic en el control señalado",
         "body": "Toca la tira de productos (una fila al pie, dentro de la caja). Antes la tira quedaba fuera de la caja y tocarla desplazaba el POS 202 px hacia arriba.",
         "route": "/internal/pos",
@@ -3004,10 +3037,10 @@
         "placement": "auto"
       },
       {
-        "order": 8,
-        "step_id": "pos-celular-barra-estado-paso-8",
+        "order": 9,
+        "step_id": "pos-celular-barra-estado-paso-9",
         "title": "Revisa esta parte de la pantalla",
-        "body": "El encabezado sigue en su lugar después de tocar la tira.",
+        "body": "El encabezado sigue en su lugar después de tocar la tira, con el pedido en progreso.",
         "route": "/internal/pos",
         "route_kind": "heredada",
         "anchor_attr": "pos-marca",
@@ -3015,8 +3048,19 @@
         "placement": "auto"
       },
       {
-        "order": 9,
-        "step_id": "pos-celular-barra-estado-paso-9",
+        "order": 10,
+        "step_id": "pos-celular-barra-estado-paso-10",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El botón de menú de la caja sigue a la derecha, dentro de la pantalla, con el pedido en progreso.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-menu-caja",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 11,
+        "step_id": "pos-celular-barra-estado-paso-11",
         "title": "Haz clic en «Cobrar ahora»",
         "body": "El cobro a pantalla completa deja «Cerrar» debajo de la barra de estado.",
         "route": "/internal/pos",
@@ -3026,8 +3070,8 @@
         "placement": "auto"
       },
       {
-        "order": 10,
-        "step_id": "pos-celular-barra-estado-paso-10",
+        "order": 12,
+        "step_id": "pos-celular-barra-estado-paso-12",
         "title": "Revisa esta parte de la pantalla",
         "body": "Revisa esta parte de la pantalla.",
         "route": "/internal/pos",
@@ -3037,8 +3081,8 @@
         "placement": "auto"
       },
       {
-        "order": 11,
-        "step_id": "pos-celular-barra-estado-paso-11",
+        "order": 13,
+        "step_id": "pos-celular-barra-estado-paso-13",
         "title": "Haz clic en «Cerrar»",
         "body": "Haz clic en «Cerrar».",
         "route": "/internal/pos",
@@ -3048,8 +3092,8 @@
         "placement": "auto"
       },
       {
-        "order": 12,
-        "step_id": "pos-celular-barra-estado-paso-12",
+        "order": 14,
+        "step_id": "pos-celular-barra-estado-paso-14",
         "title": "Presiona Escape",
         "body": "Cierra la hoja de búsqueda de cliente que deja abierta el cobro en celular.",
         "route": "/internal/pos",
@@ -3058,13 +3102,24 @@
         "placement": "auto"
       },
       {
-        "order": 13,
-        "step_id": "pos-celular-barra-estado-paso-13",
+        "order": 15,
+        "step_id": "pos-celular-barra-estado-paso-15",
         "title": "Revisa esta parte de la pantalla",
         "body": "Al cerrar el cobro el encabezado sigue completo.",
         "route": "/internal/pos",
         "route_kind": "heredada",
         "anchor_attr": "pos-marca",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 16,
+        "step_id": "pos-celular-barra-estado-paso-16",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Al cerrar el cobro el botón de menú de la caja sigue a la derecha, dentro de la pantalla.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-menu-caja",
         "action_hint": "observe",
         "placement": "auto"
       }
@@ -3465,6 +3520,85 @@
         "route": "/internal/pos",
         "route_kind": "heredada",
         "anchor_attr": "pin-prompt-submit",
+        "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-pos-pos-salir-sesion-caja",
+    "name": "Salir del POS desde «Sesión de caja» con el menú en barra (#440)",
+    "description": "Con la preferencia de menú en barra, en la pantalla «Sesión de caja» (antes de tomar una caja) «Menú principal» abre el menú general encima de la pantalla y deja ir a otra app; la flechita de perfil abre las opciones de la cuenta con «Cerrar sesión». Antes el menú en barra se abría detrás de esa pantalla y parecía que ningún botón respondía.",
+    "icon": "fa-cash-register",
+    "module_model_id": "PosSession",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pos-salir-sesion-caja-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Se ve «Sesión de caja» a pantalla completa; aún no se toma ninguna caja.",
+        "route": "/internal/pos",
+        "route_kind": "inicio",
+        "anchor_attr": "pos-sesion-opcion",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pos-salir-sesion-caja-paso-2",
+        "title": "Haz clic en «Abrir opciones de usuario»",
+        "body": "La flechita de perfil abre las opciones de la cuenta, con «Cerrar sesión», encima de la pantalla.",
+        "route": "/internal/pos",
+        "route_kind": "confirmada",
+        "anchor_attr": "cuenta-opciones",
+        "within_anchor": "pos-sesion-acciones",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pos-salir-sesion-caja-paso-3",
+        "title": "Presiona Escape",
+        "body": "Presiona Escape.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "pos-salir-sesion-caja-paso-4",
+        "title": "Haz clic en «Menú principal»",
+        "body": "«Menú principal» abre el menú general encima de «Sesión de caja», aunque el usuario tenga el menú en barra.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-sesion-menu-principal",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "pos-salir-sesion-caja-paso-5",
+        "title": "Escribe en «Buscar menú»",
+        "body": "Se puede escribir en el buscador del menú (sin el arreglo el menú quedaba detrás y no recibía el clic).",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "main-menu-search",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "Existencias"
+      },
+      {
+        "order": 6,
+        "step_id": "pos-salir-sesion-caja-paso-6",
+        "title": "Haz clic en el control señalado",
+        "body": "Elegir otra app («Existencias por ubicación») saca del POS.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "main-menu-search-result",
+        "filter_text": "Existencias por ubicación",
         "action_hint": "click",
         "placement": "auto"
       }
@@ -4124,6 +4258,16 @@
         "anchor_attr": "context-action-record-open",
         "action_hint": "observe",
         "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "chip-abrir-registro-paso-3",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Todas las filas del menú contextual usan los tokens de fila flotante (radio, alto, padding, sin borde) y van separadas por la misma distancia que en los demás flotantes.",
+        "route_kind": "dinamica",
+        "anchor_attr": "context-action-record-open",
+        "action_hint": "observe",
+        "placement": "auto"
       }
     ]
   },
@@ -4201,6 +4345,124 @@
         "action_hint": "input",
         "placement": "auto",
         "expected_value": "Usuarios"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-shell-visor-imagenes",
+    "name": "Visor de imágenes a pantalla completa con zoom, arrastre y galería",
+    "description": "Una miniatura abre el dialog «Visor de imágenes»; se acerca con botones, doble clic, rueda o pellizco, se arrastra sin perder la imagen, se cambia de foto con flechas o deslizando, y Esc lo cierra devolviendo el foco.",
+    "icon": "fa-compass",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "visor-imagenes-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "La muestra de componentes (solo desarrollo) trae una galería de tres imágenes con el visor de la app.",
+        "route": "/internal/dev/muestra-de-componentes",
+        "route_kind": "inicio",
+        "anchor_attr": "showcase-visor-galeria",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "visor-imagenes-paso-2",
+        "title": "Haz clic en «Ver imagen: Fondo de muestra horizontal»",
+        "body": "La miniatura abre el dialog «Visor de imágenes» a pantalla completa.",
+        "route": "/internal/dev/muestra-de-componentes",
+        "route_kind": "confirmada",
+        "anchor_attr": "visor-imagenes-imagen",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "visor-imagenes-paso-3",
+        "title": "Revisa «Imagen 1 de 3»",
+        "body": "La barra dice qué imagen es; controles de 44 px que caben en la pantalla.",
+        "route": "/internal/dev/muestra-de-componentes",
+        "route_kind": "heredada",
+        "anchor_attr": "visor-imagenes-escenario",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "visor-imagenes-paso-4",
+        "title": "Haz clic en «Acercar imagen»",
+        "body": "«Acercar imagen» sube el zoom a 150 %; en escritorio la ayuda cambia a «Arrastra para mover».",
+        "route": "/internal/dev/muestra-de-componentes",
+        "route_kind": "heredada",
+        "anchor_attr": "visor-imagenes-acercar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "visor-imagenes-paso-5",
+        "title": "Haz clic en «100 %»",
+        "body": "El porcentaje restablece a 100 %.",
+        "route": "/internal/dev/muestra-de-componentes",
+        "route_kind": "heredada",
+        "anchor_attr": "visor-imagenes-zoom",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "visor-imagenes-paso-6",
+        "title": "Haz doble clic en «250 %»",
+        "body": "Doble clic (o doble toque) acerca al 250 % en el punto tocado.",
+        "route": "/internal/dev/muestra-de-componentes",
+        "route_kind": "heredada",
+        "anchor_attr": "visor-imagenes-escenario",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "visor-imagenes-paso-7",
+        "title": "Presiona «100 %»",
+        "body": "0 vuelve al 100 %.",
+        "route": "/internal/dev/muestra-de-componentes",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "visor-imagenes-paso-8",
+        "title": "Presiona «Imagen 2 de 3»",
+        "body": "Sin zoom, → pasa a la siguiente imagen (en el celular se desliza).",
+        "route": "/internal/dev/muestra-de-componentes",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "visor-imagenes-paso-9",
+        "title": "Haz clic en «Imagen siguiente»",
+        "body": "Haz clic en «Imagen siguiente».",
+        "route": "/internal/dev/muestra-de-componentes",
+        "route_kind": "heredada",
+        "anchor_attr": "visor-imagenes-siguiente",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 10,
+        "step_id": "visor-imagenes-paso-10",
+        "title": "Presiona Escape",
+        "body": "Esc cierra el visor y el foco vuelve a la miniatura que lo abrió.",
+        "route": "/internal/dev/muestra-de-componentes",
+        "route_kind": "heredada",
+        "anchor_attr": "showcase-visor-galeria",
+        "action_hint": "observe",
+        "placement": "auto"
       }
     ]
   },
@@ -5361,6 +5623,17 @@
         "anchor_attr": "header-accion-archivar",
         "action_hint": "observe",
         "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "header-accion-archivar-paso-5",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Cada opción de Acciones usa el radio, alto y padding de fila flotante y no lleva borde; entre opciones va la separación común de los flotantes.",
+        "route": "/internal/pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "header-accion-archivar",
+        "action_hint": "observe",
+        "placement": "auto"
       }
     ]
   },
@@ -5547,6 +5820,47 @@
         "step_id": "imprimir-pedido-ruta-partidas-paso-3",
         "title": "Haz clic en «Vista previa»",
         "body": "El núcleo arma el PDF del pedido: agrega la ruta del cliente (delivery-route.contacts) e imprime la tabla de partidas (articulos). En la captura se lee «Ruta: QA-IA Ruta Centro», la fila 1 con QAIA-IMP y cantidad 2 (No. angosto y gris, Cant. en negrita con fondo).",
+        "route_kind": "dinamica",
+        "anchor_attr": "report-item",
+        "filter_text": "Pedido | Formato de impresión",
+        "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-ventas-imprimir-pedido-sin-ruta",
+    "name": "La hoja del pedido dice «Ruta: Sin ruta» si el cliente no está en ninguna ruta (#363)",
+    "description": "Ventas abre un pedido cuyo cliente no está en ninguna ruta de entrega, entra a Acciones → Imprimir y abre la vista previa de «Pedido | Formato de impresión». La hoja trae «Ruta: Sin ruta» en vez de dejar la Ruta en blanco.",
+    "icon": "fa-cart-shopping",
+    "module_model_id": "Pedidos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "imprimir-pedido-sin-ruta-paso-1",
+        "title": "Haz clic en «Acciones»",
+        "body": "El menú Acciones del detalle trae Imprimir.",
+        "route_kind": "dinamica",
+        "anchor_attr": "header-actions-menu",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "imprimir-pedido-sin-ruta-paso-2",
+        "title": "Haz clic en «Imprimir»",
+        "body": "El catálogo ofrece los formatos oficiales del pedido.",
+        "route_kind": "dinamica",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "imprimir-pedido-sin-ruta-paso-3",
+        "title": "Haz clic en «Vista previa»",
+        "body": "El núcleo arma el PDF del pedido: el pedido de prueba no tiene cliente en ninguna ruta (delivery-route.contacts), así que en la captura se lee «Ruta: Sin ruta» y no «Ruta:» vacío.",
         "route_kind": "dinamica",
         "anchor_attr": "report-item",
         "filter_text": "Pedido | Formato de impresión",
@@ -6008,8 +6322,8 @@
   },
   {
     "_ref": "interactive-manual-flow-ventas-pedidos-folio-interno-detalle",
-    "name": "Ver el folio interno en el detalle del pedido",
-    "description": "Ventas abre un pedido desde la lista de Pedidos (fuera del tablero) y el detalle muestra su folio interno, el mismo que sale en la impresión (#279).",
+    "name": "Ver el folio interno y el folio del vendedor en el detalle del pedido",
+    "description": "Ventas abre un pedido desde la lista de Pedidos (fuera del tablero) y el detalle muestra su folio interno (#279) y el folio del vendedor (#362), los mismos de la cabecera de la impresión.",
     "icon": "fa-cart-shopping",
     "module_model_id": "Pedidos",
     "is_default_for_module": true,
@@ -6044,6 +6358,16 @@
         "route": "/internal/pedidos",
         "route_kind": "heredada",
         "anchor_attr": "pedidos-detalle-folio-interno",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "pedidos-folio-interno-detalle-paso-4",
+        "title": "Revisa «Folio del vendedor»",
+        "body": "El campo de folio largo del detalle se llama «Folio del vendedor» (vendedor + fecha + hora), junto al folio interno (#362)",
+        "route": "/internal/pedidos",
+        "route_kind": "heredada",
         "action_hint": "observe",
         "placement": "auto"
       }
@@ -6360,6 +6684,59 @@
         "title": "Espera a que cargue la pantalla",
         "body": "El pedido sigue «Por surtir»",
         "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-ventas-pedidos-vista-vendedor",
+    "name": "La lista de Pedidos del vendedor abre con su vista por defecto, con el folio interno (#409)",
+    "description": "El vendedor (grupo Vendedores) abre Ventas › Pedidos y la lista ya trae las columnas de su vista por defecto: folio interno primero, folio del vendedor, fecha, cliente, ruta, estado y total, sin las de almacén ni facturación. Viene de una configuración de vista compartida asignada al grupo.",
+    "icon": "fa-cart-shopping",
+    "module_model_id": "Pedidos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pedidos-vista-vendedor-paso-1",
+        "title": "Espera a que cargue la pantalla",
+        "body": "La lista trae el pedido del vendedor",
+        "route": "/internal/pedidos",
+        "route_kind": "inicio",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pedidos-vista-vendedor-paso-2",
+        "title": "Revisa «Folio Interno»",
+        "body": "La columna Folio interno aparece en la vista por defecto del vendedor",
+        "route": "/internal/pedidos",
+        "route_kind": "confirmada",
+        "anchor_attr": "view-list-column-folio_interno",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pedidos-vista-vendedor-paso-3",
+        "title": "Revisa «Folio Del Vendedor»",
+        "body": "Junto al folio interno viene el folio del vendedor (#362)",
+        "route": "/internal/pedidos",
+        "route_kind": "confirmada",
+        "anchor_attr": "view-list-column-folio",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "pedidos-vista-vendedor-paso-4",
+        "title": "Espera a que cargue la pantalla",
+        "body": "Las columnas de facturación y almacén (Importe, IVA, Empleado asignado…) no vienen en la vista del vendedor",
+        "route": "/internal/pedidos",
+        "route_kind": "confirmada",
         "action_hint": "observe",
         "placement": "auto"
       }
