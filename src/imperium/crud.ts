@@ -718,6 +718,7 @@ async function handle_crud_resource(
 				rows: items,
 				match_field: match || null,
 				lista_id: lista_id || null,
+				row_numbers: Array.isArray(b.row_numbers) ? b.row_numbers : undefined,
 				dry_run,
 				persist_create: async (doc) =>
 					store.insert(

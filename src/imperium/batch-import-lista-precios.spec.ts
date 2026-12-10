@@ -18,7 +18,9 @@ type Lista = {
 	product: Line[] | string;
 };
 
-function memory(seed: { lista: Lista; products: Product[] }) {
+type Seed = { lista: Lista; products: Product[]; fail_code?: string };
+
+function memory(seed: Seed) {
 	const lista = structuredClone(seed.lista);
 	const products = structuredClone(seed.products);
 	const writes: Array<Record<string, unknown>> = [];
@@ -31,11 +33,20 @@ function memory(seed: { lista: Lista; products: Product[] }) {
 		},
 		find_many: async (
 			resource: string,
-			opts: { where?: Record<string, unknown>; include_inactive?: boolean; take?: number },
+			opts: {
+				where?: Record<string, unknown>;
+				mongo_match?: { codigo?: { $regex: string; $options?: string } };
+				include_inactive?: boolean;
+				take?: number;
+			},
 		) => {
 			if (resource !== 'products') return { rows: [], total: 0 };
-			const code = opts.where?.codigo;
-			let rows = products.filter((row) => row.codigo === code);
+			if (seed.fail_code !== undefined && JSON.stringify(opts).includes(seed.fail_code)) {
+				throw new Error('se cayó la consulta');
+			}
+			const loose = opts.mongo_match?.codigo;
+			const pattern = loose ? new RegExp(loose.$regex, loose.$options) : null;
+			let rows = products.filter((row) => (pattern ? pattern.test(row.codigo) : row.codigo === opts.where?.codigo));
 			if (!opts.include_inactive) rows = rows.filter((row) => row.is_active !== false);
 			if (opts.take) rows = rows.slice(0, opts.take);
 			return { rows, total: rows.length };
@@ -81,7 +92,13 @@ const base_products = (): Product[] => [
 
 async function run(
 	rows: unknown[],
-	opts: { dry_run?: boolean; lista_id?: string | null; resource?: string; seed?: { lista: Lista; products: Product[] } } = {},
+	opts: {
+		dry_run?: boolean;
+		lista_id?: string | null;
+		resource?: string;
+		seed?: Seed;
+		row_numbers?: unknown[];
+	} = {},
 ) {
 	const mem = memory(opts.seed ?? { lista: base_lista(), products: base_products() });
 	const result = (await run_batch_import({
@@ -91,6 +108,7 @@ async function run(
 		match_field: null,
 		lista_id: opts.lista_id === undefined ? LIST : opts.lista_id,
 		dry_run: opts.dry_run,
+		row_numbers: opts.row_numbers,
 		persist_create: mem.persist_create,
 		persist_update: mem.persist_update,
 	})) as Record<string, any>;
@@ -120,7 +138,7 @@ describe('importación de listas de precios desde Excel plano', () => {
 		expect(mem.lista.name).toBe('LOCAL');
 		expect(mem.lista.description).toBe('no tocar');
 		expect(Object.keys(mem.writes[0] ?? {})).toEqual(['product']);
-		expect(reasons(result)).toEqual([[3, 'código inexistente']]);
+		expect(reasons(result)).toEqual([[4, 'código inexistente']]);
 	});
 
 	test('omite con motivo y el código repetido lo gana la última fila', async () => {
@@ -137,22 +155,22 @@ describe('importación de listas de precios desde Excel plano', () => {
 			{ codigo: '100', precio: 19 },
 		]);
 		expect(reasons(result)).toEqual([
-			[1, 'código repetido'],
-			[2, 'código vacío'],
+			[2, 'código repetido'],
 			[3, 'código vacío'],
-			[4, 'precio 0'],
-			[5, 'precio vacío'],
-			[6, 'precio negativo'],
-			[7, 'precio no numérico'],
-			[8, 'producto inactivo'],
-			[9, 'código inexistente'],
+			[4, 'código vacío'],
+			[5, 'precio 0'],
+			[6, 'precio vacío'],
+			[7, 'precio negativo'],
+			[8, 'precio no numérico'],
+			[9, 'producto inactivo'],
+			[10, 'código inexistente'],
 		]);
 		expect(result.summary).toMatchObject({ updated: 1, created: 0, skipped: 9, unchanged: 0 });
 		expect(result.summary.updated + result.summary.created + result.summary.skipped + result.summary.unchanged).toBe(10);
 		const lines = mem.lista.product as Line[];
 		expect(lines.find((line) => line.product === A)?.precio).toBe(19);
 		expect(lines.find((line) => line.product === B)?.precio).toBe(20);
-		expect(result.success.find((row: any) => row.row === 10)?.operation).toBe('update');
+		expect(result.success.find((row: any) => row.row === 11)?.operation).toBe('update');
 	});
 
 	test('si la última repetición es inválida, no aplica la anterior', async () => {
@@ -161,8 +179,8 @@ describe('importación de listas de precios desde Excel plano', () => {
 			{ codigo: '100', precio: 0 },
 		]);
 		expect(reasons(result)).toEqual([
-			[1, 'código repetido'],
-			[2, 'precio 0'],
+			[2, 'código repetido'],
+			[3, 'precio 0'],
 		]);
 		expect((mem.lista.product as Line[])[0]?.precio).toBe(10);
 		expect(mem.writes).toEqual([]);
@@ -174,7 +192,7 @@ describe('importación de listas de precios desde Excel plano', () => {
 			{ codigo: 1262.0, precio: '1,262.50' },
 			{ Codigo: '100', Precio: 12 },
 		]);
-		expect(reasons(result)).toEqual([[1, 'código repetido']]);
+		expect(reasons(result)).toEqual([[2, 'código repetido']]);
 		expect(result.summary).toMatchObject({ updated: 1, created: 1, skipped: 1, unchanged: 0 });
 		const lines = mem.lista.product as Line[];
 		expect(lines.find((line) => line.product === '222222222222222222222222')?.precio).toBe(1262.5);
@@ -192,7 +210,101 @@ describe('importación de listas de precios desde Excel plano', () => {
 				],
 			},
 		});
-		expect(reasons(result)).toEqual([[1, 'varios productos activos con el mismo código']]);
+		expect(reasons(result)).toEqual([[2, 'varios productos activos con el mismo código']]);
+	});
+
+	test('el activo guardado con espacios o minúsculas gana al inactivo exacto', async () => {
+		const J_OLD = '333333333333333333333333';
+		const J_NEW = '444444444444444444444444';
+		const K = '555555555555555555555555';
+		const { result, mem } = await run(
+			[
+				{ codigo: 'J862', precio: 7 },
+				{ codigo: ' k-1.5 ', precio: 3 },
+			],
+			{
+				seed: {
+					lista: base_lista(),
+					products: [
+						{ _id: J_OLD, codigo: 'J862', is_active: false },
+						{ _id: J_NEW, codigo: 'j862 ', is_active: true },
+						{ _id: K, codigo: 'K-1.5' },
+					],
+				},
+			},
+		);
+		expect(result.errors).toEqual([]);
+		const lines = mem.lista.product as Line[];
+		expect(lines.find((line) => line.product === J_NEW)?.precio).toBe(7);
+		expect(lines.find((line) => line.product === K)?.precio).toBe(3);
+		expect(lines.some((line) => line.product === J_OLD)).toBe(false);
+	});
+
+	test('el código en minúsculas no casa con otro que solo se parece', async () => {
+		const { result } = await run([{ codigo: '1.0x', precio: 2 }], {
+			seed: { lista: base_lista(), products: [{ _id: C, codigo: '100x', is_active: true }] },
+		});
+		expect(reasons(result)).toEqual([[2, 'código inexistente']]);
+	});
+
+	test('una fila inactiva entre válidas se omite con fila, código y motivo; las demás se aplican', async () => {
+		const { result, mem } = await run(
+			[
+				{ codigo: '100', precio: 15 },
+				{ codigo: '400', precio: 9 },
+				{ codigo: '300', precio: 8 },
+			],
+			{ row_numbers: [2, 4, 5] },
+		);
+		expect(result.errors).toEqual([
+			{ row: 4, code: '400', data: { codigo: '400', precio: 9 }, errors: ['producto inactivo'] },
+		]);
+		expect(result.success.map((row: any) => [row.row, row.operation])).toEqual([
+			[2, 'update'],
+			[5, 'create'],
+		]);
+		expect(result.summary).toMatchObject({ updated: 1, created: 1, skipped: 1, successful: 2 });
+		const lines = mem.lista.product as Line[];
+		expect(lines.find((line) => line.product === A)?.precio).toBe(15);
+		expect(lines.find((line) => line.product === C)?.precio).toBe(8);
+		expect(mem.writes).toHaveLength(1);
+	});
+
+	test('fila de Excel: sin números del cliente, el primer dato es la fila 2; uno inválido cae al respaldo', async () => {
+		const sin = await run([{ codigo: '999', precio: 1 }]);
+		expect(reasons(sin.result)).toEqual([[2, 'código inexistente']]);
+		const con = await run(
+			[
+				{ codigo: '999', precio: 1 },
+				{ codigo: '998', precio: 1 },
+			],
+			{ row_numbers: [93, 'x'] },
+		);
+		expect(reasons(con.result)).toEqual([
+			[93, 'código inexistente'],
+			[3, 'código inexistente'],
+		]);
+	});
+
+	test('una excepción en una fila se reporta en esa fila y no tumba el lote', async () => {
+		const { result, mem } = await run(
+			[
+				{ codigo: '300', precio: 8 },
+				{ codigo: 'ROTO', precio: 2 },
+				{ codigo: '100', precio: 15 },
+			],
+			{ seed: { lista: base_lista(), products: base_products(), fail_code: 'ROTO' } },
+		);
+		expect(result.errors).toEqual([
+			{
+				row: 3,
+				code: 'ROTO',
+				data: { codigo: 'ROTO', precio: 2 },
+				errors: ['error inesperado: se cayó la consulta'],
+			},
+		]);
+		expect(result.summary).toMatchObject({ updated: 1, created: 1, skipped: 1 });
+		expect(mem.writes).toHaveLength(1);
 	});
 
 	test('el mismo precio cuenta como sin cambio y no escribe', async () => {

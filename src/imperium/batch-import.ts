@@ -26,6 +26,7 @@ export async function run_batch_import(params: {
 	/** Simulación (#458): misma preparación y coincidencia, sin persistir. */
 	dry_run?: boolean;
 	lista_id?: string | null;
+	row_numbers?: unknown[];
 }): Promise<Record<string, unknown>> {
 	if (params.resource === 'lista-de-precios') {
 		return run_price_list_flat_import(params);
@@ -410,6 +411,7 @@ async function run_price_list_flat_import(params: {
 	rows: unknown[];
 	dry_run?: boolean;
 	lista_id?: string | null;
+	row_numbers?: unknown[];
 	persist_update: (id: string, doc: ImperiumDoc) => Promise<ImperiumDoc | null>;
 }): Promise<Record<string, unknown>> {
 	const lista_id = text(params.lista_id);
@@ -427,7 +429,7 @@ async function run_price_list_flat_import(params: {
 		index_by_product.set(id, hits);
 	});
 
-	const prepared = params.rows.map((row, index) => prepare_price_row(row, index + 1));
+	const prepared = params.rows.map((row, index) => prepare_price_row(row, sheet_row(params.row_numbers, index)));
 	const last_of_code = new Map<string, number>();
 	prepared.forEach((row, index) => {
 		if (row.code) last_of_code.set(row.code, index);
@@ -441,35 +443,41 @@ async function run_price_list_flat_import(params: {
 	const success: Array<Record<string, unknown>> = [];
 	const errors: Array<Record<string, unknown>> = [];
 	for (const row of prepared) {
+		const omit = (reason: string) =>
+			errors.push({ row: row.row, code: row.code, data: row.raw, errors: [reason] });
 		if (row.reason || row.price === null) {
-			errors.push({ row: row.row, data: row.raw, errors: [row.reason ?? 'precio vacío'] });
+			omit(row.reason ?? 'precio vacío');
 			continue;
 		}
-		let product = product_by_code.get(row.code);
-		if (!product) {
-			product = await lookup_product_by_code(params.store, row.code);
-			product_by_code.set(row.code, product);
+		try {
+			let product = product_by_code.get(row.code);
+			if (!product) {
+				product = await lookup_product_by_code(params.store, row.code);
+				product_by_code.set(row.code, product);
+			}
+			if ('reason' in product) {
+				omit(product.reason);
+				continue;
+			}
+			const hits = index_by_product.get(product.id) ?? [];
+			if (!hits.length) {
+				lines.push({ product: product.id, precio: row.price });
+				index_by_product.set(product.id, [lines.length - 1]);
+				success.push({ row: row.row, _id: lista_id, operation: 'create' });
+				continue;
+			}
+			if (hits.every((index) => prices_equal(lines[index]?.precio, row.price as number))) {
+				success.push({ row: row.row, _id: lista_id, operation: 'unchanged' });
+				continue;
+			}
+			for (const index of hits) {
+				const line = lines[index];
+				if (line) line.precio = row.price;
+			}
+			success.push({ row: row.row, _id: lista_id, operation: 'update' });
+		} catch (error) {
+			omit(`error inesperado: ${error instanceof Error ? error.message : String(error)}`);
 		}
-		if ('reason' in product) {
-			errors.push({ row: row.row, data: row.raw, errors: [product.reason] });
-			continue;
-		}
-		const hits = index_by_product.get(product.id) ?? [];
-		if (!hits.length) {
-			lines.push({ product: product.id, precio: row.price });
-			index_by_product.set(product.id, [lines.length - 1]);
-			success.push({ row: row.row, _id: lista_id, operation: 'create' });
-			continue;
-		}
-		if (hits.every((index) => prices_equal(lines[index]?.precio, row.price as number))) {
-			success.push({ row: row.row, _id: lista_id, operation: 'unchanged' });
-			continue;
-		}
-		for (const index of hits) {
-			const line = lines[index];
-			if (line) line.precio = row.price;
-		}
-		success.push({ row: row.row, _id: lista_id, operation: 'update' });
 	}
 
 	const created = success.filter((row) => row.operation === 'create').length;
@@ -530,6 +538,11 @@ function product_id_of(product: unknown): string {
 	return text(product);
 }
 
+function sheet_row(row_numbers: unknown[] | undefined, index: number): number {
+	const n = Number(row_numbers?.[index]);
+	return Number.isInteger(n) && n >= 2 ? n : index + 2;
+}
+
 function prepare_price_row(row: unknown, row_number: number): {
 	row: number;
 	raw: Record<string, unknown>;
@@ -580,23 +593,30 @@ async function lookup_product_by_code(
 	store: ImperiumStore,
 	code: string,
 ): Promise<{ id: string } | { reason: string }> {
-	const active = await store.find_many('products', {
-		where: { codigo: code },
-		include_inactive: false,
-		take: 2,
-		populate: false,
-	});
-	if (active.rows.length > 1) return { reason: 'varios productos activos con el mismo código' };
-	const active_id = active.rows[0]?._id ? String(active.rows[0]._id) : '';
-	if (active_id) return { id: active_id };
-	const inactive = await store.find_many('products', {
-		where: { codigo: code },
+	const loose = { codigo: { $regex: `^\\s*${escape_regex(code)}\\s*$`, $options: 'i' } };
+	const active = async (filter: { where?: ImperiumDoc; mongo_match?: ImperiumDoc }) => {
+		const { rows } = await store.find_many('products', {
+			...filter,
+			include_inactive: false,
+			take: 2,
+			populate: false,
+		});
+		if (rows.length > 1) return { reason: 'varios productos activos con el mismo código' };
+		return rows[0]?._id ? { id: String(rows[0]._id) } : null;
+	};
+	const found = (await active({ where: { codigo: code } })) ?? (await active({ mongo_match: loose }));
+	if (found) return found;
+	const any = await store.find_many('products', {
+		mongo_match: loose,
 		include_inactive: true,
 		take: 1,
 		populate: false,
 	});
-	if (inactive.rows.length) return { reason: 'producto inactivo' };
-	return { reason: 'código inexistente' };
+	return { reason: any.rows.length ? 'producto inactivo' : 'código inexistente' };
+}
+
+function escape_regex(value: string) {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function named_cell(raw: Record<string, unknown>, wanted: string): unknown {
