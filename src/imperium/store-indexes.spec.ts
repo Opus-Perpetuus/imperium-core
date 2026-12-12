@@ -791,8 +791,8 @@ describe('documentation_page neighbor sql', () => {
 
 describe('debug_payload_expr', () => {
 	test('reads payload object keys without a CASE unwrap', () => {
-		expect(debug_payload_expr('level')).toBe("payload ->> 'level'");
-		expect(debug_payload_expr('origin.file')).toBe("payload #>> '{origin,file}'");
+		expect(debug_payload_expr('level')).toBe("(payload ->> 'level')");
+		expect(debug_payload_expr('origin.file')).toBe("(payload #>> '{origin,file}')");
 		expect(debug_payload_expr('level')).not.toContain('jsonb_typeof');
 	});
 });

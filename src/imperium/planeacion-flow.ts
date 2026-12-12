@@ -126,7 +126,7 @@ export function prepare_project_write(
 			: ref_list(previous?.collaborator_users);
 	const owner_user =
 		ref_id(incoming.owner_user) || ref_id(previous?.owner_user) || actor_id(actor);
-	return {
+	const out: ImperiumDoc = {
 		...incoming,
 		name: incoming.name,
 		description: incoming.description,
@@ -149,6 +149,12 @@ export function prepare_project_write(
 		tasks: undefined,
 		time_logs: undefined,
 	};
+	// PUT parcial (cambiar solo el estatus desde la lista o el kanban): lo que no
+	// viene no se toca; `undefined` volvería NULL la columna (name, is_active).
+	for (const key of Object.keys(out)) {
+		if (out[key] === undefined && key !== 'tasks' && key !== 'time_logs') delete out[key];
+	}
+	return out;
 }
 
 export function prepare_project_task_write(incoming: ImperiumDoc, actor: ImperiumDoc | null): ImperiumDoc {

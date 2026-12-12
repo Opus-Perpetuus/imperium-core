@@ -2713,8 +2713,8 @@ export function payload_text_expr(field: string): string {
 		throw new Error(`bad ident ${field}`);
 	}
 	const root = `(${payload_list_expr()})`;
-	if (!field.includes('.')) return `${root} ->> ${literal(field)}`;
-	return `${root} #>> '{${field.split('.').join(',')}}'`;
+	if (!field.includes('.')) return `(${root} ->> ${literal(field)})`;
+	return `(${root} #>> '{${field.split('.').join(',')}}')`;
 }
 
 /**
@@ -2837,8 +2837,10 @@ export function debug_payload_expr(field: string): string {
 	if (!/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/.test(field)) {
 		throw new Error(`bad ident ${field}`);
 	}
-	if (!field.includes('.')) return `payload ->> ${literal(field)}`;
-	return `payload #>> '{${field.split('.').join(',')}}'`;
+	// Entre paréntesis: `::` liga más fuerte que `->>`/`#>>`; sin ellos
+	// `expr::int` castea la ruta literal y Postgres responde 400.
+	if (!field.includes('.')) return `(payload ->> ${literal(field)})`;
+	return `(payload #>> '{${field.split('.').join(',')}}')`;
 }
 
 export type DebugLogFilter = {
@@ -2861,7 +2863,7 @@ const DEBUG_LOG_SORTS: Record<string, string> = {
 	'request_context.response.duration_ms': 'request_context.response.duration_ms',
 };
 
-function debug_log_sort_sql(field: string, dir: 'ASC' | 'DESC'): string {
+export function debug_log_sort_sql(field: string, dir: 'ASC' | 'DESC'): string {
 	const key = DEBUG_LOG_SORTS[field] ?? 'created_at';
 	if (key === 'created_at') return `created_at ${dir} NULLS LAST, id ${dir}`;
 	if (key === 'request_context.response.status_code' || key === 'request_context.response.duration_ms') {
@@ -2918,9 +2920,66 @@ export function debug_log_list_select_sql(): string {
 		)) AS payload`;
 }
 
-function debug_log_status_sql(lo: number, hi: number): string {
-	const expr = debug_payload_expr('request_context.response.status_code');
-	return `(CASE WHEN ${expr} ~ '^[0-9]+$' THEN ${expr}::int END BETWEEN ${lo} AND ${hi})`;
+const DEBUG_REQUEST_RESULT_ALIASES: Record<string, string> = {
+	ok: 'success',
+	danger: 'error',
+	notice: 'warning',
+	redirect: 'warning',
+	redirection: 'warning',
+};
+
+/** `ok`/`danger`/`redirect`… → info|success|warning|error (o el valor tal cual). */
+export function normalize_debug_request_result(value: string): string {
+	const key = value.trim().toLowerCase();
+	return DEBUG_REQUEST_RESULT_ALIASES[key] ?? key;
+}
+
+/**
+ * Clase del request: manda `response.result` guardado (400 user_pin_required
+ * es warning); sin result, el rango del status_code. Mismo criterio que
+ * `request_result` de debug-request-log.ts.
+ */
+export function debug_log_request_class_sql(): string {
+	const result = `lower(${debug_payload_expr('request_context.response.result')})`;
+	const status = debug_payload_expr('request_context.response.status_code');
+	const code = `(CASE WHEN ${status} ~ '^[0-9]+$' THEN (${status})::int END)`;
+	return `(CASE
+		WHEN ${result} IN ('success', 'ok') THEN 'success'
+		WHEN ${result} IN ('error', 'danger') THEN 'error'
+		WHEN ${result} IN ('warning', 'notice', 'redirect', 'redirection') THEN 'warning'
+		WHEN ${result} = 'info' THEN 'info'
+		WHEN ${code} >= 400 THEN 'error'
+		WHEN ${code} >= 300 THEN 'warning'
+		WHEN ${code} >= 200 THEN 'success'
+		WHEN ${code} >= 100 THEN 'info'
+	END)`;
+}
+
+/** Campos de la consola de logs con datalist de valores (#logs-filtros). */
+export type DebugLogFilterValueField = 'user' | 'origin_file';
+
+/**
+ * Valores distintos para el datalist de Usuario o Archivo origen en Logs y
+ * Estadísticas: lo mismo que filtra `debug_log_filter_sql` (nombre/correo del
+ * usuario del request o `user`; `origin.file`), sin vacíos, máx. 50.
+ */
+export function debug_log_filter_values_sql(
+	table_sql: string,
+	field: DebugLogFilterValueField,
+	q: string,
+	params: unknown[],
+): string {
+	const expr =
+		field === 'user'
+			? `COALESCE(NULLIF(${debug_payload_expr('request_context.user.name')}, ''), NULLIF(${debug_payload_expr('request_context.user.email')}, ''), NULLIF(${debug_payload_expr('user')}, ''))`
+			: `COALESCE(NULLIF(${debug_payload_expr('origin.file')}, ''), NULLIF(${debug_payload_expr('origin_file')}, ''))`;
+	let where = `WHERE ${expr} IS NOT NULL`;
+	const term = String(q ?? '').trim();
+	if (term) {
+		params.push(`%${term}%`);
+		where += ` AND ${expr} ILIKE $${params.length}`;
+	}
+	return `SELECT v, count(*)::int AS n FROM (SELECT ${expr} AS v FROM ${table_sql} ${where}) t GROUP BY v ORDER BY n DESC, v ASC LIMIT 50`;
 }
 
 export function debug_log_filter_sql(filter: DebugLogFilter, params: unknown[]): string {
@@ -2969,21 +3028,16 @@ export function debug_log_filter_sql(filter: DebugLogFilter, params: unknown[]):
 		)`);
 	}
 	if (filter.request_results.length) {
-		const result_expr = `lower(${debug_payload_expr('request_context.response.result')})`;
-		const branches = filter.request_results.map((value) => {
-			if (value === 'success') {
-				return `(${debug_log_status_sql(200, 299)} OR ${result_expr} IN ('success', 'ok'))`;
-			}
-			if (value === 'warning') {
-				return `(${debug_log_status_sql(300, 399)} OR ${result_expr} IN ('warning', 'notice', 'redirect', 'redirection'))`;
-			}
-			if (value === 'error') {
-				return `(${debug_log_status_sql(400, 599)} OR ${result_expr} IN ('error', 'danger'))`;
-			}
-			params.push(value);
-			return `${result_expr} = $${params.length}`;
-		});
-		clauses.push(`(${branches.join(' OR ')})`);
+		const values = [...new Set(filter.request_results.map(normalize_debug_request_result))].filter(Boolean);
+		if (values.length) {
+			const marks = values.map((value) => {
+				params.push(value);
+				return `$${params.length}`;
+			});
+			const list = marks.join(', ');
+			const result_expr = `lower(${debug_payload_expr('request_context.response.result')})`;
+			clauses.push(`(${debug_log_request_class_sql()} IN (${list}) OR ${result_expr} IN (${list}))`);
+		}
 	}
 	return clauses.length ? ` WHERE ${clauses.join(' AND ')}` : '';
 }
@@ -7087,6 +7141,23 @@ export class ImperiumStore {
 		};
 	}
 
+	/** Datalist de Usuario / Archivo origen en Logs y Estadísticas. */
+	async debug_log_filter_values(
+		field: DebugLogFilterValueField,
+		q: string,
+	): Promise<Array<{ value: string; count: number }>> {
+		if (!this.has('debug-log')) return [];
+		const params: unknown[] = [];
+		const rows = await this.sql.unsafe(
+			debug_log_filter_values_sql(this.qt('debug-log'), field, q, params),
+			params,
+		);
+		return rows.map((row) => ({
+			value: String((row as { v: unknown }).v),
+			count: Number((row as { n: unknown }).n ?? 0),
+		}));
+	}
+
 	/** Agregados de debug-log. Una pasada SQL, 0 docs hidratados. */
 	async debug_log_stats(filter: DebugLogFilter): Promise<{
 		total: number;
@@ -8288,10 +8359,10 @@ export function push_where_clauses(
 }
 
 function payload_distinct_expr(field: string): string {
-	if (!field.includes('.')) return `payload ->> ${literal(field)}`;
+	if (!field.includes('.')) return `(payload ->> ${literal(field)})`;
 	const parts = field.split('.').filter((part) => /^[a-z_][a-z0-9_]*$/i.test(part));
 	if (!parts.length) throw new Error(`bad ident ${field}`);
-	return `payload #>> '{${parts.join(',')}}'`;
+	return `(payload #>> '{${parts.join(',')}}')`;
 }
 
 /**

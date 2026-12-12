@@ -57,7 +57,7 @@ import {
 import { normalize_all_counters } from './increment-normalize.ts';
 import { postgres_table_tracker_field_values } from './postgres-table-tracker-field-values.ts';
 import { TRACKER_RESOURCE } from './postgres-table-tracker.ts';
-import { debug_read_logs, debug_read_related, debug_statistics } from './debug-log-flow.ts';
+import { debug_filter_values, debug_read_logs, debug_read_related, debug_statistics } from './debug-log-flow.ts';
 import { AguaMssqlService } from './agua-mssql.ts';
 import { after_lectura_create, calcular_importe } from './agua-importe.ts';
 import { looks_like_canonical, serialize_cfdi_to_xml, type CfdiCanonical } from './cfdi-xml.ts';
@@ -383,6 +383,8 @@ import {
 import { apply_physical_count as apply_physical_count_doc } from './inventory-physical-count-flow.ts';
 import { mark_lista_asistencia } from './lista-asistencia-flow.ts';
 import { lookup_cobranza } from './cobranza-lookup-flow.ts';
+import { catalogo_pagos_publicos, buscar_adeudos, servicios_visibles } from './adeudo-port.ts';
+import { cobrar_desde_pos } from './adeudo-receptor.ts';
 import {
 	apply_cobranza_payment,
 	apply_online_cobranza_payment,
@@ -739,6 +741,8 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return debug_read_logs(ctx.store, ctx.url);
 		case 'debug-log:get_statistics':
 			return debug_statistics(ctx.store, ctx.url);
+		case 'debug-log:read_filter_values':
+			return debug_filter_values(ctx.store, ctx.url, String(ctx.params.field ?? ''));
 		case 'debug-log:read_related_request_log':
 			return debug_read_related(ctx.store, ctx.url);
 		case 'debug-log:read_log_by_id':
@@ -1106,6 +1110,40 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return pos_card_terminal_cancel(ctx);
 		case 'pos-session:mercadopago_orders_webhook':
 			return pos_card_terminal_webhook(ctx);
+		case 'pos-session:list_adeudo_services':
+			return ok(
+				await servicios_visibles(ctx.store, ctx.actor, ctx.url.searchParams.get('sesion') ?? ''),
+				'Servicios',
+			);
+		case 'pos-session:search_adeudo':
+			return ok(
+				await buscar_adeudos(ctx.store, ctx.actor, {
+					texto: String(ctx.body.texto ?? ''),
+					numero: String(ctx.body.numero ?? ''),
+					ciudadano: String(ctx.body.ciudadano ?? ''),
+				}, {
+					sesion_id: String(ctx.body.sesion_id ?? ''),
+					proveedor: String(ctx.body.proveedor ?? ''),
+				}),
+				'Adeudos',
+			);
+		case 'pos-session:settle_adeudo':
+			return ok(
+				[
+					await cobrar_desde_pos(ctx.store, ctx.actor, {
+						proveedor: String(ctx.body.proveedor ?? ''),
+						origen_id: String(ctx.body.origen_id ?? ''),
+						monto: Number(ctx.body.monto),
+						forma_pago: String(ctx.body.forma_pago ?? ''),
+						sesion_id: String(ctx.body.sesion_id ?? ''),
+						numero: String(ctx.body.numero ?? ''),
+						ciudadano: String(ctx.body.ciudadano ?? ''),
+						efectivo: Number(ctx.body.efectivo ?? 0),
+						otro: Number(ctx.body.otro ?? 0),
+					}),
+				],
+				'Cobro registrado.',
+			);
 		case 'purchase-order:approve':
 			return po_approve(ctx);
 		case 'purchase-order:register_receipt':
@@ -1247,6 +1285,8 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return medical_pending(ctx);
 		case 'medical-file:read_for_doctor':
 			return medical_for_doctor(ctx);
+		case 'medical-file:claim_next':
+			return medical_claim_next(ctx);
 		case 'ticketing-system-turn:take_next_turn':
 			return take_next_turn(ctx);
 		case 'ticketing-system-turn:take_turn':
@@ -6827,6 +6867,37 @@ async function medical_pending(ctx: Ctx) {
 	return medical_list(ctx, { estado: 'pendiente' }, 'Pendientes');
 }
 
+/** La consulta pendiente más antigua pasa a en_consulta. 409 si la cola está vacía. */
+async function medical_claim_next(ctx: Ctx) {
+	const medico = String(ctx.actor?._id ?? ctx.actor?.id ?? '').trim();
+	for (let attempt = 0; attempt < 5; attempt++) {
+		const found = await ctx.store.find_many('medical-file', {
+			where: { status: 'pendiente' },
+			sort: 'created_at:asc',
+			take: 1,
+			populate: false,
+			skip_total: true,
+		});
+		const row = found.rows[0];
+		if (!row) break;
+		const id = String(row._id ?? row.id ?? '').trim();
+		if (!id) break;
+		const patch: ImperiumDoc = { status: 'en_consulta' };
+		if (medico) patch.medico_tratante_id = medico;
+		const saved = await ctx.store.update('medical-file', id, patch, {
+			only_if_status: 'pendiente',
+		});
+		if (saved) return ok([saved], 'Paciente llamado a consulta');
+	}
+	return Response.json(
+		{
+			...ok([], 'No hay pacientes pendientes en la cola'),
+			message: 'No hay pacientes pendientes en la cola',
+		},
+		{ status: 409 },
+	);
+}
+
 async function need(
 	ctx: Ctx,
 	resource: string,
@@ -6908,24 +6979,7 @@ function payable_services() {
 			lookup_label: null as string | null,
 			billable: true,
 		},
-		{
-			slug: 'agua',
-			title: 'Agua potable',
-			description: 'Consulta el contrato y paga el saldo pendiente.',
-			kind: 'one_time',
-			required_model_id: 'Agua',
-			lookup_label: 'Número de contrato',
-			billable: true,
-		},
-		{
-			slug: 'infracciones',
-			title: 'Infracciones',
-			description: 'Paga un cargo de infracción con su folio o placas.',
-			kind: 'one_time',
-			required_model_id: 'Cobranza',
-			lookup_label: 'Folio o placas',
-			billable: true,
-		},
+		...catalogo_pagos_publicos(),
 	];
 }
 

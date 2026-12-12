@@ -87,6 +87,7 @@ describe('configuration seed insert (store.insert → assert_required_fields)', 
 			'configuration-search-engine-enabled',
 			'configuration-search-engine-key',
 			'configuration-search-engine-url',
+			'configuration-view-list-kanban',
 		]);
 		expect(snapshot.find((row) => row._ref === 'configuration-comercial-cola-activa')).toMatchObject({
 			name: 'Comercial · Cola activa',

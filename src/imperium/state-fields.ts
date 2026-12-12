@@ -15,6 +15,7 @@ import { as_array, as_object } from './envelope.ts';
 import { option_lists_for_model } from './general-option-lists.ts';
 import { state_icon_or_default } from './state-icons.ts';
 import { RESOURCE_ALIASES, type ImperiumStore } from './store.ts';
+import { load_board_metadata } from './view-list-board.ts';
 
 type SchemaConstraints = {
 	required: Record<string, string[]>;
@@ -732,14 +733,24 @@ export async function load_state_fields_metadata(
 	return merge_persisted(base, await find_persisted_config(store, canonical));
 }
 
+/** Nombres con que el parámetro del kanban puede nombrar la colección. */
+export function board_keys_for(resource: string) {
+	const canonical = canonical_state_resource(resource);
+	const aliases = Object.entries(RESOURCE_ALIASES)
+		.filter(([, target]) => target === canonical)
+		.map(([alias]) => alias);
+	return [...new Set([resource, canonical, model_id_for_resource(resource), ...aliases])];
+}
+
 export async function schema_validation_for(store: ImperiumStore, resource: string) {
 	const canonical = canonical_state_resource(resource);
 	const model_id = model_id_for_resource(resource);
-	const [state_fields, tracker, custom_fields, option_lists] = await Promise.all([
+	const [state_fields, tracker, custom_fields, option_lists, board] = await Promise.all([
 		load_state_fields_metadata(store, resource),
 		load_tracker_doc(store, canonical),
 		load_custom_field_definitions(store, model_id),
 		option_lists_for_model(store, model_id),
+		load_board_metadata(store, board_keys_for(resource)),
 	]);
 	const properties = build_schema_properties(store, canonical, tracker);
 	for (const [name, spec] of Object.entries(
@@ -775,6 +786,7 @@ export async function schema_validation_for(store: ImperiumStore, resource: stri
 					: {}),
 				attachment_fields: attachment_fields_for(store, canonical, tracker),
 				batch_import: build_batch_import(store, canonical, tracker, properties),
+				...(board ? { board } : {}),
 			},
 		},
 		custom_fields,

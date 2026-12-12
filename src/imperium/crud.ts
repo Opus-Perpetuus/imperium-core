@@ -30,6 +30,7 @@ import {
 	type UserPinWriteNotice,
 } from './user-pin.ts';
 import { after_lectura_create, prepare_lectura_write } from './agua-importe.ts';
+import { prepare_violation_create, prepare_violation_update } from './violation-write.ts';
 import {
 	apply_uploads,
 	bind_deferred_image_optimize,
@@ -1105,6 +1106,10 @@ async function handle_crud_resource(
 		}
 		if (resource === 'lectura') {
 			incoming = await prepare_lectura_write(store, incoming);
+			if (!incoming.fecha_lectura) incoming.fecha_lectura = new Date().toISOString();
+		}
+		if (resource === 'violation') {
+			incoming = await prepare_violation_create(store, incoming);
 		}
 		let doc: ImperiumDoc;
 		try {
@@ -1325,7 +1330,7 @@ async function handle_crud_resource(
 		}
 		if (is_personal_task_resource(resource)) {
 			assert_personal_task_owner(previous, actor);
-			b = prepare_personal_task_write(b, actor);
+			b = prepare_personal_task_write({ ...previous, ...b }, actor);
 		}
 		if (is_citizen_report_resource(resource)) {
 			b = await prepare_citizen_report_write(store, b, false);
@@ -1369,6 +1374,9 @@ async function handle_crud_resource(
 		}
 		if (resource === 'lectura') {
 			b = await prepare_lectura_write(store, b);
+		}
+		if (resource === 'violation') {
+			b = await prepare_violation_update(store, b);
 		}
 		const updated = await store.update(resource, id, b);
 		if (updated && resource === 'attachment-management') {

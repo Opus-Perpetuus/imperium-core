@@ -499,6 +499,17 @@
         "order": 6,
         "step_id": "administracion-servidor-paso-6",
         "title": "Revisa esta parte de la pantalla",
+        "body": "Las tarjetas van una tras otra y cada una mide lo que trae; después de «Discos» sigue «Apps» sin un espacio vacío en medio, en celular, tableta y escritorio.",
+        "route": "/internal/configuration/server-admin",
+        "route_kind": "confirmada",
+        "anchor_attr": "srv-admin-scroll",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "administracion-servidor-paso-7",
+        "title": "Revisa esta parte de la pantalla",
         "body": "Todo el texto del panel se lee contra su fondo en el tema actual.",
         "route": "/internal/configuration/server-admin",
         "route_kind": "confirmada",
@@ -507,8 +518,8 @@
         "placement": "auto"
       },
       {
-        "order": 7,
-        "step_id": "administracion-servidor-paso-7",
+        "order": 8,
+        "step_id": "administracion-servidor-paso-8",
         "title": "Haz clic en «Indexar la base»",
         "body": "«Indexar la base» abre el mismo indexado del Rastreador de tablas, con avance por modelo; el flujo no lo lanza.",
         "route": "/internal/configuration/server-admin",
@@ -518,8 +529,8 @@
         "placement": "auto"
       },
       {
-        "order": 8,
-        "step_id": "administracion-servidor-paso-8",
+        "order": 9,
+        "step_id": "administracion-servidor-paso-9",
         "title": "Presiona Escape",
         "body": "Escape cierra el modal sin reindexar.",
         "route": "/internal/configuration/server-admin",
@@ -529,8 +540,8 @@
         "placement": "auto"
       },
       {
-        "order": 9,
-        "step_id": "administracion-servidor-paso-9",
+        "order": 10,
+        "step_id": "administracion-servidor-paso-10",
         "title": "Haz clic en «Abrir terminal de logs»",
         "body": "«Abrir terminal de logs» lleva a la consola de logs del sistema.",
         "route": "/internal/configuration/server-admin",
@@ -540,8 +551,8 @@
         "placement": "auto"
       },
       {
-        "order": 10,
-        "step_id": "administracion-servidor-paso-10",
+        "order": 11,
+        "step_id": "administracion-servidor-paso-11",
         "title": "Revisa esta parte de la pantalla",
         "body": "La terminal es oscura en todos los temas y cada color de los logs se ajusta a 4.5:1, así que se lee todo el texto.",
         "route": "/debug-log/console",
@@ -750,6 +761,253 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-configuracion-logs-estadisticas-filtros",
+    "name": "Filtros de Estadísticas de logs con datalist de Usuario y Archivo origen",
+    "description": "En Estadísticas de logs los filtros van en la misma rejilla pareja que la consola; Usuario y el nuevo Archivo origen son datalist con los valores reales de los logs.",
+    "icon": "fa-sliders",
+    "module_model_id": "Configuration",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "logs-estadisticas-filtros-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Los filtros de Estadísticas quedan repartidos parejo, como en la consola.",
+        "route": "/internal/debug-log/statistics",
+        "route_kind": "inicio",
+        "anchor_attr": "logs-estadisticas-filtros",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "logs-estadisticas-filtros-paso-2",
+        "title": "Haz clic en «Usuario»",
+        "body": "Usuario lista los usuarios que aparecen en los logs.",
+        "route": "/internal/debug-log/statistics",
+        "route_kind": "confirmada",
+        "anchor_attr": "logs-estadisticas-usuario",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "logs-estadisticas-filtros-paso-3",
+        "title": "Presiona Escape",
+        "body": "Presiona Escape.",
+        "route": "/internal/debug-log/statistics",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "logs-estadisticas-filtros-paso-4",
+        "title": "Haz clic en «Archivo origen»",
+        "body": "Archivo origen (nuevo en Estadísticas) filtra las gráficas por archivo de origen.",
+        "route": "/internal/debug-log/statistics",
+        "route_kind": "heredada",
+        "anchor_attr": "logs-estadisticas-archivo",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "logs-estadisticas-filtros-paso-5",
+        "title": "Presiona Escape",
+        "body": "Presiona Escape.",
+        "route": "/internal/debug-log/statistics",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-configuracion-logs-filtro-respuesta",
+    "name": "Consola de logs filtrada por respuesta del request",
+    "description": "El superadministrador abre la consola de logs, filtra «Respuesta request» por ERROR y luego por SUCCESS; la lista carga sin el error 400 de Postgres.",
+    "icon": "fa-sliders",
+    "module_model_id": "Configuration",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "logs-filtro-respuesta-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "La consola abre con los logs más recientes.",
+        "route": "/internal/debug-log/console",
+        "route_kind": "inicio",
+        "anchor_attr": "logs-terminal",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "logs-filtro-respuesta-paso-2",
+        "title": "Haz clic en «Filtros»",
+        "body": "El botón del embudo abre la barra de filtros.",
+        "route": "/internal/debug-log/console",
+        "route_kind": "confirmada",
+        "anchor_attr": "logs-filtros",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "logs-filtro-respuesta-paso-3",
+        "title": "Haz clic en «Respuesta request»",
+        "body": "Haz clic en «Respuesta request».",
+        "route": "/internal/debug-log/console",
+        "route_kind": "heredada",
+        "anchor_attr": "logs-filtro-respuesta",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "logs-filtro-respuesta-paso-4",
+        "title": "Haz clic en «ERROR»",
+        "body": "Haz clic en «ERROR».",
+        "route": "/internal/debug-log/console",
+        "route_kind": "heredada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "logs-filtro-respuesta-paso-5",
+        "title": "Haz clic en el control señalado",
+        "body": "Con ERROR la consola pide request_result=error&level=request y lista los requests 4xx/5xx (o los guardados como error); ya no responde 400 «invalid input syntax for type integer».",
+        "route": "/internal/debug-log/console",
+        "route_kind": "heredada",
+        "anchor_attr": "logs-filtro-buscar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "logs-filtro-respuesta-paso-6",
+        "title": "Haz clic en «Respuesta request»",
+        "body": "Haz clic en «Respuesta request».",
+        "route": "/internal/debug-log/console",
+        "route_kind": "heredada",
+        "anchor_attr": "logs-filtro-respuesta",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "logs-filtro-respuesta-paso-7",
+        "title": "Haz clic en «SUCCESS»",
+        "body": "Haz clic en «SUCCESS».",
+        "route": "/internal/debug-log/console",
+        "route_kind": "heredada",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "logs-filtro-respuesta-paso-8",
+        "title": "Haz clic en el control señalado",
+        "body": "SUCCESS (2xx) también carga; INFO y WARNING usan la misma consulta.",
+        "route": "/internal/debug-log/console",
+        "route_kind": "heredada",
+        "anchor_attr": "logs-filtro-buscar",
+        "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-configuracion-logs-filtros-datalist",
+    "name": "Filtros de la consola de logs repartidos y con datalist de Usuario y Archivo origen",
+    "description": "En la consola de logs los filtros quedan en una rejilla pareja (todas las celdas del mismo ancho; en celular una o dos columnas) y Usuario y Archivo origen son datalist con los valores reales de los logs y su conteo.",
+    "icon": "fa-sliders",
+    "module_model_id": "Configuration",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "logs-filtros-datalist-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "La consola abre con los logs más recientes.",
+        "route": "/internal/debug-log/console",
+        "route_kind": "inicio",
+        "anchor_attr": "logs-terminal-lineas",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "logs-filtros-datalist-paso-2",
+        "title": "Haz clic en «Filtros»",
+        "body": "El embudo abre la barra de filtros: una rejilla donde cada filtro mide lo mismo y la fila se llena según el ancho.",
+        "route": "/internal/debug-log/console",
+        "route_kind": "confirmada",
+        "anchor_attr": "logs-filtros",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "logs-filtros-datalist-paso-3",
+        "title": "Haz clic en «Usuario»",
+        "body": "Usuario es un datalist: al enfocarlo lista los usuarios que aparecen en los logs, con su número de eventos.",
+        "route": "/internal/debug-log/console",
+        "route_kind": "heredada",
+        "anchor_attr": "logs-filtro-usuario",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "logs-filtros-datalist-paso-4",
+        "title": "Presiona Escape",
+        "body": "Presiona Escape.",
+        "route": "/internal/debug-log/console",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "logs-filtros-datalist-paso-5",
+        "title": "Haz clic en «Archivo origen»",
+        "body": "Archivo origen también es datalist con los archivos reales de los logs.",
+        "route": "/internal/debug-log/console",
+        "route_kind": "heredada",
+        "anchor_attr": "logs-filtro-archivo",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "logs-filtros-datalist-paso-6",
+        "title": "Presiona Escape",
+        "body": "Presiona Escape.",
+        "route": "/internal/debug-log/console",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "logs-filtros-datalist-paso-7",
+        "title": "Haz clic en el control señalado",
+        "body": "Buscar aplica los filtros; elegir un valor filtra por ese usuario o archivo.",
+        "route": "/internal/debug-log/console",
+        "route_kind": "heredada",
+        "anchor_attr": "logs-filtro-buscar",
+        "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-configuracion-meilisearch-parametros",
     "name": "Meilisearch configurable desde Parámetros del sistema",
     "description": "El superadministrador busca «Meilisearch» en Parámetros, abre la URL del motor y pulsa «Probar conexión»; el aviso dice si hay motor, sin mostrar la llave.",
@@ -822,6 +1080,109 @@
         "route_kind": "heredada",
         "anchor_attr": "parametros-probar-conexion",
         "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-configuracion-opciones-estado-breadcrumb",
+    "name": "Breadcrumb de subregistros en la lista (Opciones de estado)",
+    "description": "En Opciones de estado, la lista de módulos abre las opciones de uno de ellos en la misma lista. El breadcrumb muestra Controles de opciones de estado > <módulo> > Opciones de estado y el primer tramo regresa a todos los módulos (#473).",
+    "icon": "fa-sliders",
+    "module_model_id": "Configuration",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "opciones-estado-breadcrumb-paso-1",
+        "title": "Espera a que cargue la pantalla",
+        "body": "La lista trae un renglón por módulo (colección) con sus campos de estado; entre ellos el módulo de prueba.",
+        "route": "/internal/status-option-control",
+        "route_kind": "inicio",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "opciones-estado-breadcrumb-paso-2",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "En la lista raíz el breadcrumb tiene un solo tramo, el de la lista.",
+        "route": "/internal/status-option-control",
+        "route_kind": "confirmada",
+        "anchor_attr": "breadcrumb-actual",
+        "filter_text": "Controles de opciones de estado",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "opciones-estado-breadcrumb-paso-3",
+        "title": "Haz clic en el control señalado",
+        "body": "Clic en el módulo. La misma lista pasa a mostrar sus opciones de estado (subregistros) y la URL lleva ?module=<id>.",
+        "route": "/internal/status-option-control",
+        "route_kind": "confirmada",
+        "anchor_attr": "view-list-row",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "opciones-estado-breadcrumb-paso-4",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El breadcrumb termina en «Opciones de estado».",
+        "route": "/internal/status-option-control",
+        "route_kind": "heredada",
+        "anchor_attr": "breadcrumb-actual",
+        "filter_text": "Opciones de estado",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "opciones-estado-breadcrumb-paso-5",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Antes de «Opciones de estado» va el nombre del módulo elegido, como enlace.",
+        "route": "/internal/status-option-control",
+        "route_kind": "heredada",
+        "anchor_attr": "breadcrumb-nivel",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "opciones-estado-breadcrumb-paso-6",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El primer tramo es un enlace a la lista de todos los módulos.",
+        "route": "/internal/status-option-control",
+        "route_kind": "heredada",
+        "anchor_attr": "breadcrumb-nivel",
+        "filter_text": "Controles de opciones de estado",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "opciones-estado-breadcrumb-paso-7",
+        "title": "Haz clic en el control señalado",
+        "body": "Clic en el primer tramo regresa a la lista de todos los módulos.",
+        "route": "/internal/status-option-control",
+        "route_kind": "heredada",
+        "anchor_attr": "breadcrumb-nivel",
+        "filter_text": "Controles de opciones de estado",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "opciones-estado-breadcrumb-paso-8",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El breadcrumb vuelve a un solo tramo.",
+        "route": "/internal/status-option-control",
+        "route_kind": "heredada",
+        "anchor_attr": "breadcrumb-actual",
+        "filter_text": "Controles de opciones de estado",
+        "action_hint": "observe",
         "placement": "auto"
       }
     ]
@@ -1078,6 +1439,17 @@
       {
         "order": 3,
         "step_id": "restaurar-abrir-paso-3",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "La explicación, la tarjeta de datos y las pestañas van una tras otra, sin un espacio vacío en medio.",
+        "route": "/internal/database-manager/restore",
+        "route_kind": "confirmada",
+        "anchor_attr": "dbm-restore-scroll",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "restaurar-abrir-paso-4",
         "title": "Haz clic en «Subir archivo»",
         "body": "La pestaña «Subir archivo» muestra el formulario y el botón Restaurar (visible en web y móvil; se habilita al elegir un archivo).",
         "route": "/internal/database-manager/restore",
@@ -1087,8 +1459,8 @@
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "restaurar-abrir-paso-4",
+        "order": 5,
+        "step_id": "restaurar-abrir-paso-5",
         "title": "Haz clic en «Traer de un destino»",
         "body": "La pestaña «Traer de un destino» muestra el formulario para elegir destino y respaldo remoto.",
         "route": "/internal/database-manager/restore",
@@ -1098,8 +1470,8 @@
         "placement": "auto"
       },
       {
-        "order": 5,
-        "step_id": "restaurar-abrir-paso-5",
+        "order": 6,
+        "step_id": "restaurar-abrir-paso-6",
         "title": "Haz clic en el control señalado",
         "body": "«Respaldos» regresa a la lista de respaldos con el prefijo interno.",
         "route": "/internal/database-manager/restore",
@@ -1109,8 +1481,8 @@
         "placement": "auto"
       },
       {
-        "order": 6,
-        "step_id": "restaurar-abrir-paso-6",
+        "order": 7,
+        "step_id": "restaurar-abrir-paso-7",
         "title": "Haz clic en «Subir respaldo»",
         "body": "Subir, traer de Drive y Restauraciones viven en el menú Acciones de Respaldos.",
         "route": "/internal/database-manager/backups",
@@ -1120,8 +1492,8 @@
         "placement": "auto"
       },
       {
-        "order": 7,
-        "step_id": "restaurar-abrir-paso-7",
+        "order": 8,
+        "step_id": "restaurar-abrir-paso-8",
         "title": "Haz clic en «Subir respaldo»",
         "body": "«Subir respaldo» abre la pantalla de restaurar en la pestaña «Subir archivo».",
         "route": "/internal/database-manager/backups",
@@ -1268,6 +1640,17 @@
       {
         "order": 2,
         "step_id": "salud-bd-paso-2",
+        "title": "Revisa «Tablas más grandes»",
+        "body": "Las tarjetas del monitor van una tras otra y cada una mide lo que trae, sin espacio vacío entre ellas.",
+        "route": "/internal/database-manager/health",
+        "route_kind": "confirmada",
+        "anchor_attr": "dbm-health-scroll",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "salud-bd-paso-3",
         "title": "Haz clic en el control señalado",
         "body": "Solicita una actualización inmediata de métricas y estado de nodos.",
         "route": "/internal/database-manager/health",
@@ -2765,6 +3148,261 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-planeacion-input-markdown",
+    "name": "Input markdown: menú /, títulos, burbuja de formato y código legible",
+    "description": "El editor visual que guarda markdown (p. ej. «Especificación markdown» de Mis tareas): el menú / busca y aplica títulos, el código en línea se lee en cualquier tema, la burbuja de la selección aplica negritas y Ctrl+Z las deshace.",
+    "icon": "fa-diagram-project",
+    "module_model_id": "Proyectos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "input-markdown-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El formulario de la tarea muestra el campo «Especificación markdown» en modo visual.",
+        "route": "/internal/planeacion/mis-tareas/new",
+        "route_kind": "inicio",
+        "anchor_attr": "markdown-visual",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "input-markdown-paso-2",
+        "title": "Escribe en el campo señalado",
+        "body": "Al teclear «/titulo» abre el menú de comandos con «Título 1» primero (busca sin acentos; H1/H2/H3 con su etiqueta).",
+        "route": "/internal/planeacion/mis-tareas/new",
+        "route_kind": "confirmada",
+        "anchor_attr": "markdown-visual",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "/titulo"
+      },
+      {
+        "order": 3,
+        "step_id": "input-markdown-paso-3",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El menú cabe en la pantalla (en el celular ocupa el ancho útil y no queda debajo del teclado).",
+        "route": "/internal/planeacion/mis-tareas/new",
+        "route_kind": "confirmada",
+        "anchor_attr": "markdown-slash",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "input-markdown-paso-4",
+        "title": "Escribe en «Plan de trabajo»",
+        "body": "Enter en el menú aplica Título 1 al renglón; el texto entre comillas invertidas se vuelve código en línea al cerrarlas.",
+        "route": "/internal/planeacion/mis-tareas/new",
+        "route_kind": "confirmada",
+        "anchor_attr": "markdown-visual",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "/titulo\nPlan de trabajo\nusa `npm run build` y revisa el resultado"
+      },
+      {
+        "order": 5,
+        "step_id": "input-markdown-paso-5",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Todo el texto del editor, incluido el título y el código, tiene contraste AA (4.5:1) contra su fondo real en el tema activo.",
+        "route": "/internal/planeacion/mis-tareas/new",
+        "route_kind": "confirmada",
+        "anchor_attr": "markdown-visual",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "input-markdown-paso-6",
+        "title": "Presiona Shift+Home",
+        "body": "Seleccionar el renglón abre la burbuja de formato (en táctil va debajo de la selección para no taparse con la barra de copiar/pegar del sistema).",
+        "route": "/internal/planeacion/mis-tareas/new",
+        "route_kind": "confirmada",
+        "anchor_attr": "markdown-visual",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "input-markdown-paso-7",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Los botones de la burbuja se leen en el tema activo.",
+        "route": "/internal/planeacion/mis-tareas/new",
+        "route_kind": "heredada",
+        "anchor_attr": "markdown-burbuja",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "input-markdown-paso-8",
+        "title": "Haz clic en «Negritas»",
+        "body": "Negritas se aplica a la selección y el botón queda marcado (aria-pressed).",
+        "route": "/internal/planeacion/mis-tareas/new",
+        "route_kind": "heredada",
+        "anchor_attr": "markdown-burbuja-bold",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "input-markdown-paso-9",
+        "title": "Presiona «revisa el resultado»",
+        "body": "Ctrl+Z deshace las negritas (historial propio del editor; también desde el menú contextual o el teclado del celular).",
+        "route": "/internal/planeacion/mis-tareas/new",
+        "route_kind": "heredada",
+        "anchor_attr": "markdown-visual",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 10,
+        "step_id": "input-markdown-paso-10",
+        "title": "Haz clic en «Ampliar editor»",
+        "body": "«Ampliar» abre el mismo editor en pantalla completa con todas sus funciones.",
+        "route": "/internal/planeacion/mis-tareas/new",
+        "route_kind": "heredada",
+        "anchor_attr": "markdown-ampliar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 11,
+        "step_id": "input-markdown-paso-11",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "En pantalla completa el texto, el código y la barra se leen igual que en el formulario.",
+        "route": "/internal/planeacion/mis-tareas/new",
+        "route_kind": "heredada",
+        "anchor_attr": "markdown-ampliado",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 12,
+        "step_id": "input-markdown-paso-12",
+        "title": "Presiona Escape",
+        "body": "Escape cierra la pantalla completa y regresa al formulario con el texto intacto.",
+        "route": "/internal/planeacion/mis-tareas/new",
+        "route_kind": "heredada",
+        "anchor_attr": "markdown-ampliar",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-planeacion-kanban-view-list",
+    "name": "Vista kanban en las listas con estatus (Proyectos)",
+    "description": "En Soporte y planeación → Proyectos la lista abre en kanban (columnas = estatus). El botón de la barra cambia entre lista y kanban y la elección se recuerda; «Mover a…» cambia el estatus sin arrastrar (Android). Qué colecciones lo tienen sale del parámetro «Listas · Vista kanban por colección».",
+    "icon": "fa-book-open",
+    "module_model_id": "Proyectos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "kanban-view-list-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Proyectos abre en kanban porque el parámetro lo trae con default_view board; una columna por estatus (Pendiente, En progreso, En revisión, Bloqueado, Completado, Cancelado).",
+        "route": "/planeacion/proyectos",
+        "route_kind": "inicio",
+        "anchor_attr": "view-list-tablero",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "kanban-view-list-paso-2",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El proyecto de prueba sale como tarjeta en la columna Pendiente.",
+        "route": "/planeacion/proyectos",
+        "route_kind": "confirmada",
+        "anchor_attr": "view-list-tablero-tarjeta-pendiente",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "kanban-view-list-paso-3",
+        "title": "Haz clic en «Vista de lista»",
+        "body": "El botón de lista de la barra cambia a la tabla de siempre, con los mismos filtros y búsqueda.",
+        "route": "/planeacion/proyectos",
+        "route_kind": "confirmada",
+        "anchor_attr": "view-list-vista-lista",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "kanban-view-list-paso-4",
+        "title": "Recarga la página (F5)",
+        "body": "Al recargar sigue en lista; cada usuario conserva la vista que eligió.",
+        "route": "/planeacion/proyectos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "kanban-view-list-paso-5",
+        "title": "Haz clic en «Vista de tablero (kanban)»",
+        "body": "El botón de kanban regresa al tablero.",
+        "route": "/planeacion/proyectos",
+        "route_kind": "heredada",
+        "anchor_attr": "view-list-vista-tablero",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "kanban-view-list-paso-6",
+        "title": "Escribe en el campo señalado",
+        "body": "«Mover a…» de la tarjeta cambia el estatus sin arrastrar (en Android, mantener presionado arrastra; deslizar recorre las columnas). Solo lista los estatus a los que el usuario puede pasar.",
+        "route": "/planeacion/proyectos",
+        "route_kind": "heredada",
+        "anchor_attr": "view-list-tablero-tarjeta-en_progreso",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "En progreso"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-planeacion-tareas-ver-proyecto",
+    "name": "«Ver proyecto» junto a Acciones en Tareas del proyecto",
+    "description": "En Soporte y planeación → Proyectos → Tareas del proyecto, el botón «Ver proyecto» de la barra (junto a Acciones) abre el detalle del proyecto padre. Es genérico: cualquier view-list filtrada por un registro padre lo muestra con [parent_record_action].",
+    "icon": "fa-diagram-project",
+    "module_model_id": "Proyectos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "tareas-ver-proyecto-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "En la lista de tareas de un proyecto aparece «Ver proyecto» en la barra, junto a Volver y Acciones; tooltip y aria-label «Abrir el detalle de: Proyecto».",
+        "route": "/planeacion/proyectos",
+        "route_kind": "inicio",
+        "anchor_attr": "view-list-ver-padre",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "tareas-ver-proyecto-paso-2",
+        "title": "Haz clic en «Abrir el detalle de: Proyecto»",
+        "body": "El botón abre el detalle del proyecto padre.",
+        "route": "/planeacion/proyectos",
+        "route_kind": "confirmada",
+        "anchor_attr": "view-list-ver-padre",
+        "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-pos-pos-captura-tallas",
     "name": "Captura por tallas y cobro en un toque",
     "description": "El cajero abre «Por tallas», toca el grupo tela+color, agrega varias tallas seguidas sin que el panel se cierre y cobra con «Exacto» (#303).",
@@ -3413,6 +4051,145 @@
         "route": "/internal/pos",
         "route_kind": "heredada",
         "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-pos-pos-escaner-camara-beep",
+    "name": "Escanear con lector o cámara agrega al ticket, con beep apagable",
+    "description": "El POS tiene la cámara siempre activa (vista pequeña en una esquina en escritorio/web; sin vista en la APK) y escucha el lector láser/BT/USB tipo teclado. Escanear un código agrega el artículo al ticket y escanearlo otra vez suma uno más; suena un beep (grave si no lo encuentra) que se apaga en Ajustes de escaneo y se recuerda en el equipo. La vista de cámara no capta foco ni clics: el lector y la escritura siguen en el campo activo.",
+    "icon": "fa-cash-register",
+    "module_model_id": "PosSession",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "pos-escaner-camara-beep-paso-1",
+        "title": "Haz clic en el control señalado",
+        "body": "Haz clic en el control señalado.",
+        "route": "/internal/pos",
+        "route_kind": "inicio",
+        "anchor_attr": "pos-sesion-opcion",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "pos-escaner-camara-beep-paso-2",
+        "title": "Haz clic en «Usar sesión seleccionada»",
+        "body": "Haz clic en «Usar sesión seleccionada».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-sesion-usar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pos-escaner-camara-beep-paso-3",
+        "title": "Escribe en «PIN»",
+        "body": "Escribe en «PIN».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-input",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "pos-escaner-camara-beep-paso-4",
+        "title": "Haz clic en «Validar PIN»",
+        "body": "Haz clic en «Validar PIN».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pin-prompt-submit",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "pos-escaner-camara-beep-paso-5",
+        "title": "Revisa «Sesión asignada correctamente»",
+        "body": "Revisa «Sesión asignada correctamente».",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "pos-escaner-camara-beep-paso-6",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Vista pequeña de la cámara en la esquina inferior izquierda; no se encima con «Cobrar». Sin cámara (o sin permiso) queda solo un botón chico para reintentar.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-camara-vista",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "pos-escaner-camara-beep-paso-7",
+        "title": "Escanea el código",
+        "body": "Lector láser tipo teclado: teclea el código rápido (15 ms por tecla) y Enter, sin enfocar ningún campo. Con la cámara pasa lo mismo al mostrar el código a la lente.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "pos-escaner-camara-beep-paso-8",
+        "title": "Espera a que cargue la pantalla",
+        "body": "El artículo entra al ticket con cantidad 1 y suena el beep.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "pos-escaner-camara-beep-paso-9",
+        "title": "Escanea el código",
+        "body": "Escanear el mismo código otra vez suma uno más (cantidad 2) en la misma línea.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 10,
+        "step_id": "pos-escaner-camara-beep-paso-10",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Revisa esta parte de la pantalla.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-linea-cantidad",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 11,
+        "step_id": "pos-escaner-camara-beep-paso-11",
+        "title": "Haz clic en «Ajustes de escaneo e impresora»",
+        "body": "El engrane de la vista de cámara (o «Escáner e impresora» en el menú de acciones del celular, o F1) abre los ajustes sin quitar el foco del campo.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-camara-ajustes",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 12,
+        "step_id": "pos-escaner-camara-beep-paso-12",
+        "title": "Haz clic en «Beep al escanear»",
+        "body": "Apaga el beep; queda guardado en este equipo (localStorage imperium.pos.scan-beep=0) y aplica a cámara y lector.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-escaneo-beep",
+        "action_hint": "click",
         "placement": "auto"
       }
     ]
@@ -4559,7 +5336,7 @@
         "title": "Haz clic en el control señalado",
         "body": "Elige el servicio.",
         "route": "/internal/ticketing-system-turn/turn-wizard",
-        "route_kind": "confirmada",
+        "route_kind": "heredada",
         "anchor_attr": "turn-wizard-service",
         "action_hint": "click",
         "placement": "auto"
@@ -4570,7 +5347,7 @@
         "title": "Haz clic en «Siguiente»",
         "body": "Siguiente lleva a la confirmación.",
         "route": "/internal/ticketing-system-turn/turn-wizard",
-        "route_kind": "confirmada",
+        "route_kind": "heredada",
         "anchor_attr": "turn-wizard-next",
         "action_hint": "click",
         "placement": "auto"
@@ -4581,7 +5358,7 @@
         "title": "Haz clic en «creado correctamente»",
         "body": "Al confirmar, el turno se guarda y el ticket se manda directo. El aviso dice «Turno X creado correctamente.» (sin el diálogo de Browser Print).",
         "route": "/internal/ticketing-system-turn/turn-wizard",
-        "route_kind": "confirmada",
+        "route_kind": "heredada",
         "anchor_attr": "turn-wizard-confirm",
         "action_hint": "click",
         "placement": "auto"
@@ -4592,7 +5369,7 @@
         "title": "Espera a que cargue la pantalla",
         "body": "La impresora (aquí la virtual RAW 9100) recibió el ticket con el folio y el servicio.",
         "route": "/internal/ticketing-system-turn/turn-wizard",
-        "route_kind": "confirmada",
+        "route_kind": "heredada",
         "action_hint": "observe",
         "placement": "auto"
       }
@@ -5111,6 +5888,60 @@
         "route": "/crear",
         "route_kind": "confirmada",
         "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-ventas-contacto-imprimir-qr-cancelar",
+    "name": "Imprimir el QR de un contacto y cancelar sin quedar atrapado (imprimir-cancelar)",
+    "description": "En Contactos se abre la acción de un cliente, se pulsa «Imprimir QR» y se cierra el diálogo de impresión sin imprimir (Cancelar o Atrás). La app sigue en la lista con el mismo contacto; no se queda en la «vista de impresión» (QR arriba a la izquierda y el resto en blanco).",
+    "icon": "fa-cart-shopping",
+    "module_model_id": "Pedidos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "contacto-imprimir-qr-cancelar-paso-1",
+        "title": "Espera a que cargue la pantalla",
+        "body": "La lista de contactos filtrada por el cliente de prueba.",
+        "route": "/internal/contacto",
+        "route_kind": "inicio",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "contacto-imprimir-qr-cancelar-paso-2",
+        "title": "Haz clic en el control señalado",
+        "body": "Abre las acciones de la fila; ahí está la etiqueta con el QR y el botón «Imprimir QR».",
+        "route": "/internal/contacto",
+        "route_kind": "confirmada",
+        "anchor_attr": "view-list-row-acciones",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "contacto-imprimir-qr-cancelar-paso-3",
+        "title": "Haz clic en «Imprimir QR»",
+        "body": "Abre el diálogo de impresión del sistema y se cierra sin imprimir. La etiqueta se imprime aparte (iframe oculto; en la APK, contenedor oculto en pantalla), nunca con window.open encima de la app.",
+        "route": "/internal/contacto",
+        "route_kind": "heredada",
+        "anchor_attr": "contacto-imprimir-qr",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "contacto-imprimir-qr-cancelar-paso-4",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Tras cancelar se sigue en Contactos con la fila del cliente y su botón «Imprimir QR» a la mano; se puede volver a imprimir.",
+        "route": "/internal/contacto",
+        "route_kind": "heredada",
+        "anchor_attr": "contacto-imprimir-qr",
+        "action_hint": "observe",
         "placement": "auto"
       }
     ]

@@ -266,6 +266,12 @@
   {
     "resource": "debug-log",
     "method": "get",
+    "path": "/filter-values/:field",
+    "action": "read_filter_values"
+  },
+  {
+    "resource": "debug-log",
+    "method": "get",
     "path": "/:id",
     "action": "read_log_by_id"
   },
@@ -1464,6 +1470,24 @@
     "action": "mercadopago_orders_webhook"
   },
   {
+    "resource": "pos-session",
+    "method": "get",
+    "path": "/adeudo/servicios",
+    "action": "list_adeudo_services"
+  },
+  {
+    "resource": "pos-session",
+    "method": "post",
+    "path": "/adeudo/buscar",
+    "action": "search_adeudo"
+  },
+  {
+    "resource": "pos-session",
+    "method": "post",
+    "path": "/adeudo/liquidar",
+    "action": "settle_adeudo"
+  },
+  {
     "resource": "purchase-order",
     "method": "post",
     "path": "/:id/approve",
@@ -1822,6 +1846,12 @@
     "method": "get",
     "path": "/doctor",
     "action": "read_for_doctor"
+  },
+  {
+    "resource": "medical-file",
+    "method": "post",
+    "path": "/claim-next",
+    "action": "claim_next"
   },
   {
     "resource": "ticketing-system-turn",

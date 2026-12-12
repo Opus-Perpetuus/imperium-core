@@ -902,5 +902,14 @@
 		"module_id": "NA",
 		"type": "password",
 		"value": ""
+	},
+	{
+		"_ref": "configuration-view-list-kanban",
+		"name": "Listas · Vista kanban por colección",
+		"description": "JSON por colección con estatus que muestra la vista kanban, p. ej. {\"planeacion-proyectos\": {\"field\": \"state\", \"default_view\": \"board\", \"columns\": [{\"value\": \"pendiente\", \"label\": \"Por hacer\", \"color\": \"#ffc107\"}], \"card_fields\": [\"priority\"], \"title_field\": \"name\"}}. field: campo de estatus (por omisión el primero). columns: orden, nombre y color (las demás van al final). default_view: list o board la primera vez; luego cada usuario conserva su elección. {\"coleccion\": false} la apaga.",
+		"is_system": true,
+		"module_id": "NA",
+		"type": "textarea",
+		"value": "{\"planeacion-proyectos\": {\"default_view\": \"board\"}, \"planeacion-proyectos-task\": {\"default_view\": \"board\"}, \"planeacion-mis-tareas\": {\"default_view\": \"board\"}}"
 	}
 ]

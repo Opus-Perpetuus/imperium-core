@@ -719,10 +719,10 @@ describe('scale contracts', () => {
 			payment.indexOf('export async function recompute_cobranza_charge'),
 			payment.indexOf('export async function apply_cobranza_payment'),
 		);
-		const lookup = readFileSync(new URL('./cobranza-lookup-flow.ts', import.meta.url), 'utf8');
+		const lookup = readFileSync(new URL('./adeudo-port.ts', import.meta.url), 'utf8');
 		const payments_of = lookup.slice(
-			lookup.indexOf('async function payments_of'),
-			lookup.indexOf('async function agua_outstanding_amount'),
+			lookup.indexOf('export async function abonos_del_cargo'),
+			lookup.indexOf('export async function suma_abonos'),
 		);
 		expect(recompute).toContain('store.scan(');
 		expect(recompute).not.toContain('take: 20000');

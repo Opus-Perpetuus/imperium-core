@@ -1,7 +1,36 @@
-import { describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { is_public_extra_action } from './auth.ts';
+import { assert_http_access, HttpAuthRequiredError, is_public_extra_action } from './auth.ts';
 import extra_routes from './extra-routes.json';
+import { create_imperium_layer } from './router.ts';
+import type { ImperiumStore } from './store.ts';
+
+const sql = new Bun.SQL(
+	process.env.DATABASE_URL ??
+		'postgres://imperium:imperium@127.0.0.1:5434/imperium_core',
+);
+const layer = create_imperium_layer(sql);
+
+/** Sin Postgres (verificador-ci) el layer no arranca; la guarda de auth se prueba igual. */
+async function postgres_responde(): Promise<boolean> {
+	const probe = new Bun.SQL(
+		process.env.DATABASE_URL ?? 'postgres://imperium:imperium@127.0.0.1:5434/imperium_core',
+		{ max: 1, idleTimeout: 0, connectionTimeout: 2 },
+	);
+	try {
+		await probe.unsafe('SELECT 1');
+		return true;
+	} catch {
+		return false;
+	} finally {
+		await probe.close({ timeout: 1 }).catch(() => {});
+	}
+}
+const has_db = await postgres_responde();
+
+afterAll(async () => {
+	await sql.close();
+});
 
 type ExtraRoute = { resource: string; method: string; path: string; action: string };
 const EXTRAS = extra_routes as ExtraRoute[];
@@ -115,5 +144,33 @@ describe('extras públicos', () => {
 				principal: true,
 			});
 		}
+	});
+
+	test('liquidar un adeudo sin sesión responde 401', async () => {
+		for (const action of ['list_adeudo_services', 'search_adeudo', 'settle_adeudo']) {
+			expect(is_public_extra_action('pos-session', action)).toBe(false);
+			const route = EXTRAS.find((r) => r.resource === 'pos-session' && r.action === action);
+			expect(route).toBeDefined();
+			// Sin actor la guarda corta antes de tocar el store: 401, no 403 ni 200.
+			const err = await assert_http_access({} as ImperiumStore, null, 'pos-session', route!.method.toUpperCase(), {
+				extra: true,
+				action,
+				rest: route!.path,
+			}).catch((e: unknown) => e);
+			expect(err).toBeInstanceOf(HttpAuthRequiredError);
+			expect((err as HttpAuthRequiredError).status).toBe(401);
+		}
+	});
+
+	test.skipIf(!has_db)('POST /api/pos-session/adeudo/liquidar sin sesión responde 401 por el router', async () => {
+		const res = await layer.handle(
+			new Request('http://imperium.test/api/pos-session/adeudo/liquidar', {
+				method: 'POST',
+				headers: { accept: 'application/json', 'content-type': 'application/json' },
+				body: '{}',
+			}),
+		);
+		expect(res).not.toBeNull();
+		expect(res!.status).toBe(401);
 	});
 });

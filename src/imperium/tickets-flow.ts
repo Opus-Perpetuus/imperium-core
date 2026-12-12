@@ -551,18 +551,71 @@ export async function tickets_admin_one(ctx: TicketCtx) {
 	};
 }
 
+/** Etiquetas del origen del ticket (columna «Tipo De Origen» de la lista). */
+export const TICKET_SOURCE_TYPE_LABELS: Record<string, string> = {
+	public: 'Público',
+	internal: 'Interno',
+	interinstance: 'Interinstancia',
+	error: 'Error',
+	log: 'Log',
+};
+
+/**
+ * #475: ruta del dato en el ticket guardado para cada columna filtrable de la
+ * lista (`ADMIN_INSTANCE_TYPE`). Toda columna que la view-list deja filtrar
+ * tiene catálogo; antes solo `status` y `sourceType` daba 400.
+ */
+const TICKET_FIELD_VALUE_PATHS: Record<string, string> = {
+	title: 'title',
+	description: 'description',
+	reporter_name: 'reporter.name',
+	createdAt: 'created_at',
+};
+
+export function ticket_filterable_fields(): string[] {
+	return Object.keys(ADMIN_INSTANCE_TYPE);
+}
+
 export async function tickets_field_values(ctx: TicketCtx) {
 	const field_name = text(ctx.params.field_name);
-	if (field_name !== 'status') {
+	const termino = text(ctx.url.searchParams.get('termino')).toLowerCase();
+	const matches = (option: { value: unknown; label: string }) =>
+		!termino ||
+		String(option.value).toLowerCase().includes(termino) ||
+		option.label.toLowerCase().includes(termino);
+	if (field_name === 'status') {
+		const values = (await ticket_status_options(ctx.store)).map((option) => ({
+			value: option.value,
+			label: option.label,
+			color: option.color,
+			icon: option.icon,
+			count: 0,
+		}));
+		return ok(values.filter(matches), 'Valores de campo cargados correctamente.');
+	}
+	if (field_name === 'sourceType') {
+		const values = Object.entries(TICKET_SOURCE_TYPE_LABELS).map(([value, label]) => ({
+			value,
+			label,
+			count: 0,
+		}));
+		return ok(values.filter(matches), 'Valores de campo cargados correctamente.');
+	}
+	if (field_name === 'isLockedByAssignment') {
+		const values = [
+			{ value: true, label: 'Sí', count: 0 },
+			{ value: false, label: 'No', count: 0 },
+		];
+		return ok(values.filter(matches), 'Valores de campo cargados correctamente.');
+	}
+	const path = TICKET_FIELD_VALUE_PATHS[field_name];
+	if (!path) {
 		throw new Error('El campo solicitado no soporta catálogos dinámicos.');
 	}
-	const values = (await ticket_status_options(ctx.store)).map((option) => ({
-		value: option.value,
-		label: option.label,
-		color: option.color,
-		icon: option.icon,
-		count: 0,
-	}));
+	const distinct = await ctx.store.distinct('tickets', path, termino);
+	const values = distinct
+		.filter((value) => value !== null && value !== undefined && String(value).trim() !== '')
+		.map((value) => ({ value, label: String(value), count: 0 }));
 	return ok(values, 'Valores de campo cargados correctamente.');
 }
 

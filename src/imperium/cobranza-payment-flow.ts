@@ -3,7 +3,7 @@
  * Status/provider son los enums originales (APLICADO, EFECTIVO).
  */
 import { ok, type ImperiumDoc } from './envelope.ts';
-import { sync_cobranza_sources } from './cobranza-lookup-flow.ts';
+import { pronto_pago_hint, sync_cobranza_sources } from './cobranza-lookup-flow.ts';
 import { is_pos_session_open } from './pos-session-flow.ts';
 import type { ImperiumStore } from './store.ts';
 
@@ -117,10 +117,12 @@ export async function recompute_cobranza_charge(
 				applied_sum += Number(row.amount ?? 0);
 			}
 		}
-		paid_amount = applied_count ? applied_sum : 0;
+		const en_caja = Number(charge.liquidado_en_caja ?? 0) || 0;
+		paid_amount = (applied_count ? applied_sum : 0) + en_caja;
 	}
 	const total = Number(charge.total_amount ?? 0);
-	const balance = Math.max(total - paid_amount, 0);
+	const balance = Math.max(Math.round((total - paid_amount) * 100) / 100, 0);
+	paid_amount = Math.round(paid_amount * 100) / 100;
 	const status = balance <= 0 ? 'PAGADO' : paid_amount > 0 ? 'PARCIAL' : 'PENDIENTE';
 	const updated = await store.update('cobranza', charge_id, {
 		paid_amount,
@@ -130,6 +132,37 @@ export async function recompute_cobranza_charge(
 	});
 	await sync_cobranza_sources(store, updated ?? { ...charge, paid_amount, balance, status });
 	return updated;
+}
+
+/**
+ * Pronto pago de infracciones: si lo pagado más este abono alcanza el monto
+ * con descuento vigente, el cargo baja a ese total y queda liquidado (#485).
+ */
+async function pronto_pago_discount(
+	store: ImperiumStore,
+	charge: ImperiumDoc,
+	amount: number,
+): Promise<ImperiumDoc | null> {
+	if (text(charge.source_module) !== 'violation' || charge.pronto_pago_applied) return null;
+	if (!store.has('violation')) return null;
+	const violation = await store.find_id('violation', ref_id(charge.source_id));
+	if (!violation) return null;
+	const original = Number(charge.total_amount ?? 0);
+	const hint = pronto_pago_hint(
+		(violation.createdAt ?? violation.created_at) as string | undefined,
+		original,
+	);
+	if (!hint) return null;
+	const paid = Number(charge.paid_amount ?? 0);
+	if (paid + amount + 0.009 < hint.amount || paid + amount > original + 0.009) return null;
+	if (paid + amount > hint.amount + 0.009) return null;
+	return {
+		total_amount: hint.amount,
+		original_amount: original,
+		discount_amount: Math.round((original - hint.amount) * 100) / 100,
+		pronto_pago_applied: true,
+		pronto_pago_label: hint.label,
+	};
 }
 
 export async function apply_cobranza_payment(ctx: CobranzaPaymentCtx) {
@@ -152,6 +185,7 @@ export async function apply_cobranza_payment(ctx: CobranzaPaymentCtx) {
 	}
 	const balance = Number(charge.balance ?? 0);
 	if (balance <= 0) throw new Error('El cargo ya está pagado.');
+	const discount = await pronto_pago_discount(ctx.store, charge, amount);
 	if (amount > balance + 0.009) {
 		throw new Error(`El monto excede el saldo pendiente (${balance.toFixed(2)}).`);
 	}
@@ -188,6 +222,9 @@ export async function apply_cobranza_payment(ctx: CobranzaPaymentCtx) {
 		provider: COBRANZA_PAYMENT_CASH,
 		sync: true,
 	});
+	if (discount) {
+		await ctx.store.update('cobranza', String(charge._id), discount);
+	}
 	const updated_charge = await recompute_cobranza_charge(ctx.store, String(charge._id));
 	const hydrated = await hydrate_method(ctx.store, created);
 	return {

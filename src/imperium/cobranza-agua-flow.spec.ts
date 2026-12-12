@@ -146,21 +146,24 @@ describe('cobro de agua', () => {
 			is_active: true,
 		});
 
+		// #485: el periodo nuevo es un cargo nuevo PENDIENTE; el pagado no se reabre.
 		const again = await lookup(store);
+		expect(String(again._id)).not.toBe(String(first._id));
 		expect(again).toMatchObject({
-			total_amount: 800,
-			paid_amount: 500,
+			total_amount: 300,
+			paid_amount: 0,
 			balance: 300,
-			status: 'PARCIAL',
+			status: 'PENDIENTE',
 		});
 		const second = await pay(store, again._id, 300);
 		expect(second.message).toBe('Pago aplicado correctamente.');
 		expect(second.charge).toMatchObject({
-			total_amount: 800,
-			paid_amount: 800,
+			total_amount: 300,
+			paid_amount: 300,
 			balance: 0,
 			status: 'PAGADO',
 		});
+		expect(await store.find_id('cobranza', String(first._id))).toMatchObject({ status: 'PAGADO', total_amount: 500 });
 	});
 
 	test('sin pagos, adeudo en cero toma el importe de la última lectura', async () => {
@@ -190,3 +193,55 @@ describe('cobro de agua', () => {
 		expect((err as Error).message).toBe('El cargo ya está pagado.');
 	});
 });
+
+const VIOLATION_ID = '507f1f77bcf86cd799439031';
+
+function violation_store(created_at: string, uma_total?: number) {
+	return memory_store({
+		violation: [
+			{
+				_id: VIOLATION_ID,
+				plates: 'QA485A',
+				has_plates: true,
+				status: 'EMITIDA',
+				createdAt: created_at,
+				broken_laws: [{ article: '485', fraction: 'I', uma_qty: 5, uma_price: 113.14, uma_total }],
+				is_active: true,
+			},
+		],
+		cobranza: [],
+		'cobranza-payment': [],
+	});
+}
+
+describe('cobro de infracción (#485)', () => {
+	test('sin filas de module-management el lookup funciona con la app instalada', async () => {
+		const store = violation_store('2020-01-01', 565.7);
+		const res = await lookup_cobranza(store, ADMIN, 'QA485A');
+		expect((res.data[0] as { charge: ImperiumDoc }).charge).toMatchObject({ total_amount: 565.7, status: 'PENDIENTE' });
+	});
+
+	test('corregir la infracción recalcula el cargo abierto', async () => {
+		const store = violation_store('2020-01-01', 0);
+		const first = (await lookup_cobranza(store, ADMIN, 'QA485A')).data[0] as { charge: ImperiumDoc };
+		expect(first.charge.total_amount).toBe(565.7);
+		await store.update('violation', VIOLATION_ID, {
+			broken_laws: [{ article: '485', fraction: 'I', uma_qty: 6, uma_price: 113.14, uma_total: 678.84 }],
+		});
+		const again = (await lookup_cobranza(store, ADMIN, 'QA485A')).data[0] as { charge: ImperiumDoc };
+		expect(again.charge).toMatchObject({ total_amount: 678.84, balance: 678.84, status: 'PENDIENTE' });
+	});
+
+	test('pagar el monto de pronto pago liquida la infracción', async () => {
+		const store = violation_store(new Date().toISOString(), 565.7);
+		const found = (await lookup_cobranza(store, ADMIN, 'QA485A')).data[0] as {
+			charge: ImperiumDoc;
+			pronto_pago: { amount: number };
+		};
+		expect(found.pronto_pago.amount).toBe(282.85);
+		const paid = await pay(store, found.charge._id, 282.85);
+		expect(paid.charge).toMatchObject({ total_amount: 282.85, balance: 0, status: 'PAGADO', pronto_pago_applied: true });
+		expect(await store.find_id('violation', VIOLATION_ID)).toMatchObject({ status: 'PAGADA' });
+	});
+});
+

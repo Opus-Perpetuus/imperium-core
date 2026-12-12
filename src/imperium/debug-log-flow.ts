@@ -3,7 +3,7 @@
  * No hidrata el universo. Contrato Angular: data + total_elementos + page/size.
  */
 import { ok, type ImperiumDoc } from './envelope.ts';
-import type { DebugLogFilter, ImperiumStore } from './store.ts';
+import type { DebugLogFilter, DebugLogFilterValueField, ImperiumStore } from './store.ts';
 
 const DEBUG_SORTS = new Set([
 	'createdAt',
@@ -63,6 +63,22 @@ export async function debug_read_logs(store: ImperiumStore, url: URL) {
 		size,
 		total_pages: Math.ceil(total / size) || 0,
 	};
+}
+
+const DEBUG_FILTER_VALUE_FIELDS = new Set<DebugLogFilterValueField>(['user', 'origin_file']);
+
+/** GET /debug-log/filter-values/:field — datalist de Usuario y Archivo origen. */
+export async function debug_filter_values(store: ImperiumStore, url: URL, field: string) {
+	if (!DEBUG_FILTER_VALUE_FIELDS.has(field as DebugLogFilterValueField)) {
+		throw new Error('Campo de filtro de logs no soportado.');
+	}
+	const termino = String(url.searchParams.get('termino') ?? '').trim();
+	const values = await store.debug_log_filter_values(field as DebugLogFilterValueField, termino);
+	return ok(
+		values.map((row) => ({ value: row.value, label: row.value, count: row.count })),
+		'Valores de filtro de logs',
+		values.length,
+	);
 }
 
 export async function debug_statistics(store: ImperiumStore, url: URL) {
