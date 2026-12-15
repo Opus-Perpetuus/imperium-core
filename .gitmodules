@@ -1,0 +1,4 @@
+[submodule "vendor/kit"]
+	path = vendor/kit
+	url = https://github.com/Opus-Perpetuus/imperium-core-kit.git
+	branch = dev-yael

@@ -20,6 +20,8 @@ jobs:
           # Sin la historia completa no hay tags y no se puede saber si esta
           # version ya se publico.
           fetch-depth: 0
+          # vendor/kit es submódulo público de imperium-core-kit
+          submodules: recursive
       - name: Version del producto
         id: version
         run: |
