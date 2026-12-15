@@ -21,6 +21,9 @@ import { serve_attachment_bytes } from './media.ts';
 import { query_list, read_imperium_body } from './body.ts';
 import { is_record_id } from './record-id.ts';
 import { product_kardex } from './inventory-kardex.ts';
+import { channel_sales_report } from './inventory-channel-report.ts';
+import { consumir, liberar, reservar as reservar_inventario } from './inventory-reservation.ts';
+import { leer_productos_tocados } from './inventory-touched.ts';
 import { pos_sales_by_product } from './pos-sales-report.ts';
 import { client_statement, clients_aging } from './pos-credit.ts';
 import { cancel_layaway, layaway_lookup } from './pos-layaway.ts';
@@ -33,6 +36,7 @@ import { products_to_replenish } from './inventory-replenishment.ts';
 import { supplier_aging } from './supplier-aging.ts';
 import { expiring_stock } from './inventory-expiry.ts';
 import { stock_valuation } from './inventory-valuation.ts';
+import { stock_matrix } from './inventory-stock-matrix.ts';
 import { get_task, is_running, list_tasks, start_task, type Task } from './db-admin-tasks.ts';
 import { is_undefined_table, is_unique_violation, type ImperiumStore } from './store.ts';
 import { SearchEngine, search_field_for_reindex, search_index_text } from './search-engine.ts';
@@ -840,9 +844,85 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 					await product_kardex(ctx.store, String(ctx.params.producto_id ?? ''), {
 						desde: ctx.url.searchParams.get('desde') ?? undefined,
 						hasta: ctx.url.searchParams.get('hasta') ?? undefined,
+						almacen: ctx.url.searchParams.get('almacen') ?? undefined,
+						canal: ctx.url.searchParams.get('canal') ?? undefined,
+						cuenta_canal:
+							ctx.url.searchParams.get('cuenta_canal') ??
+							ctx.url.searchParams.get('cuenta') ??
+							undefined,
 					}),
 				],
 				'Kárdex del producto',
+			);
+		case 'inventory-movement:read_channel_sales':
+			return ok(
+				[
+					await channel_sales_report(ctx.store, {
+						desde: ctx.url.searchParams.get('desde') ?? undefined,
+						hasta: ctx.url.searchParams.get('hasta') ?? undefined,
+						canal: ctx.url.searchParams.get('canal') ?? undefined,
+						cuenta_canal: ctx.url.searchParams.get('cuenta_canal') ?? undefined,
+					}),
+				],
+				'Ventas y existencias por canal',
+			);
+		case 'inventory-movement:reserve_inventory':
+			return ok(
+				[
+					await reservar_inventario(ctx.store, {
+						dedupe_key: String(ctx.body.dedupe_key ?? ''),
+						producto_id: String(ctx.body.producto_id ?? ctx.body.producto ?? ''),
+						cantidad: Number(ctx.body.cantidad ?? 0),
+						almacen_id: ctx.body.almacen_id ? String(ctx.body.almacen_id) : undefined,
+						ubicacion_id: ctx.body.ubicacion_id ? String(ctx.body.ubicacion_id) : undefined,
+						lote: ctx.body.lote ? String(ctx.body.lote) : undefined,
+						lote_codigo: ctx.body.lote_codigo ? String(ctx.body.lote_codigo) : undefined,
+						documento_tipo: ctx.body.documento_tipo ? String(ctx.body.documento_tipo) : undefined,
+						documento_id: ctx.body.documento_id ? String(ctx.body.documento_id) : undefined,
+						documento_referencia: ctx.body.documento_referencia
+							? String(ctx.body.documento_referencia)
+							: undefined,
+						descripcion: ctx.body.descripcion ? String(ctx.body.descripcion) : undefined,
+					}),
+				],
+				'Reserva creada',
+			);
+		case 'inventory-movement:release_inventory_reservation':
+			return ok(
+				[
+					await liberar(ctx.store, String(ctx.body.dedupe_key ?? ''), {
+						producto_id: ctx.body.producto_id ? String(ctx.body.producto_id) : undefined,
+						cantidad: ctx.body.cantidad != null ? Number(ctx.body.cantidad) : undefined,
+						almacen_id: ctx.body.almacen_id ? String(ctx.body.almacen_id) : undefined,
+						ubicacion_id: ctx.body.ubicacion_id ? String(ctx.body.ubicacion_id) : undefined,
+						documento_tipo: ctx.body.documento_tipo ? String(ctx.body.documento_tipo) : undefined,
+						documento_id: ctx.body.documento_id ? String(ctx.body.documento_id) : undefined,
+						descripcion: ctx.body.descripcion ? String(ctx.body.descripcion) : undefined,
+					}),
+				],
+				'Reserva liberada',
+			);
+		case 'inventory-movement:consume_inventory_reservation':
+			return ok(
+				[
+					await consumir(ctx.store, String(ctx.body.dedupe_key ?? ''), {
+						producto_id: ctx.body.producto_id ? String(ctx.body.producto_id) : undefined,
+						cantidad: ctx.body.cantidad != null ? Number(ctx.body.cantidad) : undefined,
+						documento_tipo: ctx.body.documento_tipo ? String(ctx.body.documento_tipo) : undefined,
+						documento_id: ctx.body.documento_id ? String(ctx.body.documento_id) : undefined,
+						descripcion: ctx.body.descripcion ? String(ctx.body.descripcion) : undefined,
+					}),
+				],
+				'Reserva consumida',
+			);
+		case 'inventory-movement:read_touched_products':
+			return ok(
+				[
+					await leer_productos_tocados(ctx.store, ctx.url.searchParams.get('cursor') ?? '', {
+						limite: Number(ctx.url.searchParams.get('limite') ?? 0) || undefined,
+					}),
+				],
+				'Productos tocados',
 			);
 		case 'inventory-physical-count:import_apertura':
 			return import_apertura(ctx);
@@ -874,6 +954,17 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return ok([await expiring_stock(ctx.store, ctx.url.searchParams.get('dias'))], 'Caducidades próximas');
 		case 'inventory-stock-quant:read_valuation':
 			return ok([await stock_valuation(ctx.store, ctx.url.searchParams.get('ubicacion') ?? '')], 'Existencias valorizadas');
+		case 'inventory-stock-quant:read_stock_matrix':
+			return ok(
+				[
+					await stock_matrix(ctx.store, {
+						producto: ctx.url.searchParams.get('producto') ?? undefined,
+						familia: ctx.url.searchParams.get('familia') ?? undefined,
+						almacen: ctx.url.searchParams.get('almacen') ?? undefined,
+					}),
+				],
+				'Existencias por almacén',
+			);
 		case 'inventory-stock-quant:validar_consistencia':
 			return stock_consistency(ctx);
 		case 'comercial-envio:enqueue':
@@ -1556,7 +1647,7 @@ async function catalog_lookup(ctx: Ctx) {
 
 function cfdi_samples_dir() {
 	const from_catalog = process.env.CATALOG_PATH
-		? join(dirname(process.env.CATALOG_PATH), '../backend/src/components/cfdi/cfdi-catalog/data/samples')
+		? join(dirname(process.env.CATALOG_PATH), 'seed-src/components/cfdi/cfdi-catalog/data/samples')
 		: '';
 	const candidates = [process.env.CFDI_SAMPLES_DIR, from_catalog].filter(Boolean) as string[];
 	return candidates.find((p) => existsSync(p)) ?? '';

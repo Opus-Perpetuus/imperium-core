@@ -215,7 +215,7 @@ describe('fuentes de imágenes', () => {
 		const seed = readFileSync(
 			join(
 				dirname(fileURLToPath(import.meta.url)),
-				'../../../../backend/src/components/configuration/module.data.ts',
+				'../../../seed-src/components/configuration/module.data.ts',
 			),
 			'utf8',
 		);

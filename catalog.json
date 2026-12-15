@@ -309,6 +309,54 @@
               "crud": "string",
               "component": "input-text",
               "label": "categoría"
+            },
+            {
+              "name": "familia",
+              "mongo": "familia",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "familia"
+            },
+            {
+              "name": "atributos_json",
+              "mongo": "atributos_json",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "atributos"
+            },
+            {
+              "name": "gtin",
+              "mongo": "gtin",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "gtin"
+            },
+            {
+              "name": "marca",
+              "mongo": "marca",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "marca"
+            },
+            {
+              "name": "peso_g",
+              "mongo": "peso_g",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "peso (g)"
+            },
+            {
+              "name": "dimensiones_cm",
+              "mongo": "dimensiones_cm",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "dimensiones (cm)"
             }
           ]
         },
@@ -1771,6 +1819,22 @@
               "crud": "string",
               "component": "input-text",
               "label": "fecha caducidad"
+            },
+            {
+              "name": "canal",
+              "mongo": "canal",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "canal"
+            },
+            {
+              "name": "cuenta_canal",
+              "mongo": "cuenta_canal",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta canal"
             }
           ]
         },
@@ -15542,6 +15606,30 @@
               "crud": "string",
               "component": "input-text",
               "label": "almacen"
+            },
+            {
+              "name": "origen",
+              "mongo": "origen",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "origen"
+            },
+            {
+              "name": "canal",
+              "mongo": "canal",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "canal"
+            },
+            {
+              "name": "cuenta_canal",
+              "mongo": "cuenta_canal",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta canal"
             }
           ]
         },

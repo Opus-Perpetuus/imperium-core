@@ -152,15 +152,16 @@ const MANUAL_PLACEMENTS = {
 	LEFT: 'left',
 };
 
+/** `IMPERIUM_BACKEND_SRC` sigue siendo el override de la raíz de semillas. */
 function backend_src(): string {
 	const from_env = process.env.IMPERIUM_BACKEND_SRC;
 	if (from_env && existsSync(from_env)) return from_env;
 	const catalog = process.env.CATALOG_PATH;
 	if (catalog) {
-		const candidate = join(dirname(catalog), '../backend/src');
+		const candidate = join(dirname(catalog), 'seed-src');
 		if (existsSync(candidate)) return candidate;
 	}
-	return join(import.meta.dir, '../../../../backend/src');
+	return join(import.meta.dir, '../../../seed-src');
 }
 
 function kebab_name(value: string) {
@@ -525,7 +526,7 @@ async function apply_pending_refs(store: ImperiumStore, pending: PendingRef[]) {
 	}
 }
 
-/** Core images do not ship backend/src. Keep these canonical reports deployable. */
+/** La imagen del núcleo no lleva modular/seed-src. Estos reportes siguen siendo instalables. */
 export function module_seed_records(module_record: ImperiumDoc): SeedRecord[] {
 	const file = resolve_module_data_file(module_record);
 	const records = file ? parse_module_data_file(file) : [];

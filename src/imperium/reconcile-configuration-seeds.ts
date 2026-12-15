@@ -1,4 +1,4 @@
-/** Copia de backend/.../reconcile-configuration-seeds.ts. El Dockerfile de core no incluye backend/. */
+/** La imagen del núcleo no incluye modular/seed-src: sin ese árbol se usa el JSON. */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -398,7 +398,7 @@ function list_module_data_files(root: string): string[] {
 }
 
 /**
- * Every Configuration seed across `backend/src` module.data files.
+ * Every Configuration seed across modular/seed-src module.data files.
  */
 export function load_configuration_parameter_seeds(
     backend_src_root: string,

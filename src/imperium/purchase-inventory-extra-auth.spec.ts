@@ -430,7 +430,7 @@ describe('permiso de modelo en extras de compra e inventario', () => {
 
 	test('la semilla deja a Almacén y Surtidores el permiso que estas acciones piden', () => {
 		const seed = readFileSync(
-			join(import.meta.dir, '../../../../backend/src/components/user-group/module.data.ts'),
+			join(import.meta.dir, '../../../seed-src/components/user-group/module.data.ts'),
 			'utf8',
 		);
 		for (const ref of [

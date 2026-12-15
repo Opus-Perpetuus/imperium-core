@@ -46,6 +46,8 @@ export * from './kirlet/subject-client.js';
 export * from './kirlet/define-module.js';
 export * from './kirlet/define-crud.js';
 export * from './kirlet/define-kirlet.js';
+export * from './kirlet/secret-field.js';
+export * from './kirlet/webhook-inbox.js';
 export * from './kirlet/serve.js';
 export {
   define_kirlet as define_subject,

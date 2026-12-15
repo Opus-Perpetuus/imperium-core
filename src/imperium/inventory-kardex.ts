@@ -4,11 +4,25 @@
  */
 import type { ImperiumDoc } from './envelope.ts';
 import type { ImperiumStore } from './store.ts';
+import { warehouse_scope } from './warehouse-scope.ts';
 
 const ENTRY_TYPES = new Set(['recepcion_compra', 'recepcion_devolucion', 'entrada_manual']);
 const EXIT_TYPES = new Set(['salida_entrega', 'salida_manual']);
 
-export type KardexRange = { desde?: string; hasta?: string };
+export type KardexRange = {
+	desde?: string;
+	hasta?: string;
+	/** Ids del almacén filtrado y sus sububicaciones; sin esto el kárdex es global. */
+	almacen_ids?: ReadonlySet<string> | readonly string[];
+	canal?: string;
+	cuenta_canal?: string;
+};
+
+export type KardexFilters = KardexRange & {
+	/** Id del almacén dueño; `product_kardex` lo resuelve a su alcance. */
+	almacen?: string;
+	cuenta?: string;
+};
 
 export type KardexRow = {
 	_id: string;
@@ -17,6 +31,8 @@ export type KardexRow = {
 	documento_tipo: string;
 	documento: string;
 	ubicacion: string;
+	canal: string;
+	cuenta_canal: string;
 	entrada: number;
 	salida: number;
 	existencia: number;
@@ -27,6 +43,9 @@ export type Kardex = {
 	producto: { _id: string; name: string; codigo: string; unidad: string };
 	desde: string | null;
 	hasta: string | null;
+	almacen_id: string | null;
+	canal: string | null;
+	cuenta_canal: string | null;
 	saldo_inicial: number;
 	total_entradas: number;
 	total_salidas: number;
@@ -97,6 +116,72 @@ export function movement_delta(row: ImperiumDoc): number {
 	return 0;
 }
 
+function movement_locations(row: ImperiumDoc): { origen: string; destino: string } {
+	let origen = ref_id(row.ubicacion_origen_id ?? row.ubicacion_origen);
+	let destino = ref_id(row.ubicacion_destino_id ?? row.ubicacion_destino);
+	if (!origen && !destino) {
+		const single = ref_id(row.ubicacion_id ?? row.ubicacion);
+		if (single) {
+			if (movement_delta(row) < 0) origen = single;
+			else destino = single;
+		}
+	}
+	return { origen, destino };
+}
+
+function side_delta(row: ImperiumDoc, side: 'origen' | 'destino'): number | null {
+	const before = finite(row[`stock_ubicacion_${side}_previo`]);
+	const after = finite(row[`stock_ubicacion_${side}_resultante`]);
+	return before != null && after != null ? qty(after - before) : null;
+}
+
+/**
+ * Cambio de existencia dentro de un almacén (su alcance: el almacén y sus
+ * sububicaciones). Manda el antes/después por ubicación cuando el movimiento
+ * lo trae (traslados); si no, el signo global se atribuye al destino en las
+ * entradas y al origen en las salidas. Sin ubicación en el alcance el
+ * movimiento no toca el almacén. Apartados y traslados internos no cambian
+ * su saldo, pero sí aparecen como movimientos del almacén.
+ */
+export function movement_warehouse_delta(
+	row: ImperiumDoc,
+	scope_ids: ReadonlySet<string>,
+): { delta: number; touched: boolean } {
+	const { origen, destino } = movement_locations(row);
+	const in_origen = Boolean(origen) && scope_ids.has(origen);
+	const in_destino = Boolean(destino) && scope_ids.has(destino);
+	const delta_origen = in_origen ? side_delta(row, 'origen') : null;
+	const delta_destino = in_destino ? side_delta(row, 'destino') : null;
+	if (delta_origen != null || delta_destino != null) {
+		return { delta: qty((delta_origen ?? 0) + (delta_destino ?? 0)), touched: true };
+	}
+	const cantidad = qty(Math.abs(Number(row.cantidad) || 0));
+	if (text(row.tipo_movimiento) === 'transferencia_interna') {
+		const delta = (in_destino ? cantidad : 0) - (in_origen ? cantidad : 0);
+		return { delta: qty(delta), touched: in_origen || in_destino };
+	}
+	const delta = movement_delta(row);
+	if (delta > 0) return in_destino ? { delta, touched: true } : { delta: 0, touched: false };
+	if (delta < 0) return in_origen ? { delta, touched: true } : { delta: 0, touched: false };
+	return { delta: 0, touched: in_origen || in_destino };
+}
+
+function row_canal(row: ImperiumDoc): string {
+	return text(row.canal);
+}
+
+function row_cuenta(row: ImperiumDoc): string {
+	return text(row.cuenta_canal ?? row.cuenta);
+}
+
+function matches_channel_filters(row: ImperiumDoc, range: KardexRange): boolean {
+	const canal = text(range.canal).toLowerCase();
+	const cuenta = text(range.cuenta_canal).toLowerCase();
+	if (canal && row_canal(row).toLowerCase() !== canal) return false;
+	if (cuenta && row_cuenta(row).toLowerCase() !== cuenta) return false;
+	return true;
+}
+
 /** Un traslado dice de dónde a dónde y cuánto había antes y después en cada lado (#216). */
 function kardex_location(row: ImperiumDoc): string {
 	const origen = text(row.ubicacion_origen_nombre);
@@ -115,9 +200,10 @@ function kardex_location(row: ImperiumDoc): string {
 export function build_kardex(
 	product: ImperiumDoc,
 	movements: ImperiumDoc[],
-	range: KardexRange = {},
+	range: KardexFilters = {},
 ): Kardex {
 	const { from, to } = kardex_bounds(range);
+	const scope_ids = range.almacen_ids ? new Set(range.almacen_ids) : null;
 	const sorted = [...movements].sort((a, b) => movement_time(a) - movement_time(b));
 	let saldo = 0;
 	let saldo_inicial = 0;
@@ -125,18 +211,31 @@ export function build_kardex(
 	let salidas = 0;
 	const rows: KardexRow[] = [];
 	for (const row of sorted) {
+		if (!matches_channel_filters(row, range)) continue;
 		const t = movement_time(row);
-		const delta = movement_delta(row);
-		const after = finite(row.stock_total_resultante);
-		saldo = after != null ? qty(after) : qty(saldo + delta);
+		const delta_global = movement_delta(row);
+		let delta = delta_global;
+		if (scope_ids) {
+			const warehouse = movement_warehouse_delta(row, scope_ids);
+			if (!warehouse.touched) continue;
+			delta = warehouse.delta;
+			saldo = qty(saldo + delta);
+		} else {
+			const after = finite(row.stock_total_resultante);
+			saldo = after != null ? qty(after) : qty(saldo + delta);
+		}
 		if (t < from) {
 			saldo_inicial = saldo;
 			continue;
 		}
 		if (t > to) break;
 		if (!rows.length) {
-			const before = finite(row.stock_total_previo);
-			saldo_inicial = before != null ? qty(before) : qty(saldo - delta);
+			if (scope_ids) {
+				saldo_inicial = qty(saldo - delta);
+			} else {
+				const before = finite(row.stock_total_previo);
+				saldo_inicial = before != null ? qty(before) : qty(saldo - delta);
+			}
 		}
 		const entrada = delta > 0 ? delta : 0;
 		const salida = delta < 0 ? -delta : 0;
@@ -150,6 +249,8 @@ export function build_kardex(
 			documento_tipo: text(row.documento_tipo),
 			documento: text(row.documento_referencia) || text(row.documento_nombre),
 			ubicacion: kardex_location(row),
+			canal: row_canal(row),
+			cuenta_canal: row_cuenta(row),
 			entrada: qty(entrada),
 			salida: qty(salida),
 			existencia: saldo,
@@ -167,6 +268,9 @@ export function build_kardex(
 		},
 		desde: text(range.desde) || null,
 		hasta: text(range.hasta) || null,
+		almacen_id: text(range.almacen) || null,
+		canal: text(range.canal) || null,
+		cuenta_canal: text(range.cuenta_canal) || null,
 		saldo_inicial,
 		total_entradas: qty(entradas),
 		total_salidas: qty(salidas),
@@ -180,7 +284,7 @@ export function build_kardex(
 export async function product_kardex(
 	store: ImperiumStore,
 	product_id: string,
-	range: KardexRange = {},
+	range: KardexFilters = {},
 ): Promise<Kardex> {
 	if (!store.has('products')) throw new Error('La app Almacén no está instalada');
 	const product = await store.find_id('products', product_id);
@@ -196,5 +300,16 @@ export async function product_kardex(
 			}
 		}
 	}
-	return build_kardex(product, [...seen.values()], range);
+	const resolved: KardexFilters = {
+		...range,
+		cuenta_canal: text(range.cuenta_canal ?? range.cuenta) || undefined,
+		canal: text(range.canal) || undefined,
+	};
+	const almacen_id = text(range.almacen);
+	if (almacen_id) {
+		const scope = await warehouse_scope(store, almacen_id);
+		if (!scope) throw new Error('El almacén indicado no existe');
+		resolved.almacen_ids = scope.ids;
+	}
+	return build_kardex(product, [...seen.values()], resolved);
 }

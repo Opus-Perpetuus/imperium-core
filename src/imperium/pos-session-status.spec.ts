@@ -3,6 +3,7 @@ import { assert_required_fields } from './required-fields.ts';
 import { assert_objectid_refs } from './store.ts';
 import {
 	actor_can_restore_pos_session,
+	pos_session_detail_requires_pin,
 	prepare_pos_session_create,
 	prepare_pos_session_update,
 	resolve_pos_session_status_prompt,
@@ -11,6 +12,7 @@ import {
 	actor_may_present_pin,
 	assert_pos_pin,
 	issue_unlock_token,
+	maybe_create_pos_session_pin,
 	PinChallengeError,
 	verify_unlock_token,
 	verify_user_pin,
@@ -175,11 +177,15 @@ describe('POS session close prompt', () => {
 });
 
 describe('POS session restore', () => {
-	test('el dueño de una sesión abierta la restaura sin PIN', () => {
+	test('el dueño de una sesión abierta también exige PIN al restaurarla', () => {
 		expect(actor_can_restore_pos_session(previous, actor)).toBe(true);
+		expect(pos_session_detail_requires_pin(previous, actor)).toBe(true);
 		expect(
 			actor_can_restore_pos_session(previous, { _id: 'dddddddddddddddddddddddd' }),
 		).toBe(false);
+		expect(pos_session_detail_requires_pin(previous, { _id: 'dddddddddddddddddddddddd' })).toBe(
+			true,
+		);
 		expect(
 			actor_can_restore_pos_session({ ...previous, status: 'cerrada' }, actor),
 		).toBe(false);
@@ -217,8 +223,31 @@ describe('POS session create', () => {
 			actor,
 		);
 		expect(created.status).toBe('abierta');
+		expect(created.on_use).toBe(false);
+		expect(created.usage_history).toEqual([]);
 		expect(created.opening_date).toBe(opening);
 		expect(created.closing_date).toBeUndefined();
 		expect(created.fecha_cierre).toBeUndefined();
+	});
+
+	test('crear la caja no entrega un desbloqueo: hay que teclear el PIN para tomarla', async () => {
+		const pins: Record<string, unknown>[] = [];
+		const pin_store = {
+			has: (name: string) => name === 'user-pin' || name === 'configuration',
+			find_where: async () => null,
+			insert: async (_resource: string, doc: Record<string, unknown>) => {
+				const row = { ...doc, _id: 'pin-nuevo' };
+				pins.push(row);
+				return row;
+			},
+		} as never;
+		const notice = await maybe_create_pos_session_pin(
+			pin_store,
+			{ _id: 'ses-nueva', name: 'SES-7', created_by: actor._id },
+			actor,
+		);
+		expect(notice?.generated_pin).toMatch(/^\d{4}$/);
+		expect(notice?.unlock_token).toBe('');
+		expect(pins[0]?.pin_hash).not.toBe(notice?.generated_pin);
 	});
 });

@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { interpolate_report_template } from './reports-flow.ts';
 
-// Las plantillas viven en el seed del backend (override=true). El espejo
-// imperium-core no trae backend/: ahí la prueba se omite.
-const SEED = `${import.meta.dir}/../../../../backend/src/components/reports/pedido-report-templates.ts`;
+// Las plantillas viven en modular/seed-src (override=true). La imagen del
+// núcleo no las trae: ahí la prueba se omite.
+const SEED = `${import.meta.dir}/../../../seed-src/components/reports/pedido-report-templates.ts`;
 const hay_seed = existsSync(SEED);
 const { PEDIDO_REPORT_HTML = '', PEDIDO_SURTIDO_REPORT_HTML = '' } = hay_seed ? await import(SEED) : {};
 

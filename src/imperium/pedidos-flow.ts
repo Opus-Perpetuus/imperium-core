@@ -10,7 +10,7 @@ import {
 	assert_state_transition_allowed,
 } from './group-access.ts';
 import { product_has_quants } from './delivery-return-flow.ts';
-import { consume_exit_quants } from './inventory-exit.ts';
+import { campos_salida_canal, consume_exit_quants, type CanalSalida } from './inventory-exit.ts';
 import {
 	apartado_logistica_por_almacen,
 	sync_pedido_status_reservation,
@@ -251,6 +251,7 @@ async function location_by_ref(store: ImperiumStore, ref: string) {
 export async function register_order_fulfillment_exit(
 	store: ImperiumStore,
 	pedido: ImperiumDoc,
+	canal?: CanalSalida,
 ): Promise<void> {
 	const pedido_id = String(pedido._id ?? '');
 	if (!pedido_id || !store.has('products')) return;
@@ -285,6 +286,11 @@ export async function register_order_fulfillment_exit(
 	const customer = await location_by_ref(store, CUSTOMER_REF);
 	const folio_referencia = String(pedido.folio_interno ?? pedido.folio ?? '');
 	const documento_nombre = pedido.folio ? `PEDIDO-${pedido.folio}` : '';
+	const marca_canal = campos_salida_canal({
+		origen: canal?.origen ?? pedido.origen,
+		canal: canal?.canal ?? pedido.canal,
+		cuenta_canal: canal?.cuenta_canal ?? pedido.cuenta_canal,
+	});
 	for (const [product_id, quantity] of grouped) {
 		const product = await store.find_id('products', product_id);
 		if (!product) continue;
@@ -308,6 +314,7 @@ export async function register_order_fulfillment_exit(
 			ubicacion_destino_id: customer?._id,
 			ubicacion_destino_nombre: customer?.name,
 			documento_tipo: 'pedido',
+			...marca_canal,
 			documento_id: pedido_id,
 			documento_modelo: 'Pedidos',
 			documento_nombre,

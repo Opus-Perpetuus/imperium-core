@@ -210,7 +210,6 @@ export async function maybe_create_pos_session_pin(
 		feature_toggle_key: USER_PIN_POS_FEATURE_TOGGLE_KEY,
 		ref: `user-pin-auto-PosSession-${document_id}`,
 	});
-	const issued = issue_unlock_token(created, uid);
 	return {
 		pin_id: String(created._id),
 		document_id,
@@ -223,8 +222,8 @@ export async function maybe_create_pos_session_pin(
 		pin_version: 1,
 		message:
 			'Guarda este PIN en un lugar seguro. El sistema no lo volvera a mostrar en texto plano.',
-		unlock_token: issued.token,
-		unlock_expires_at: issued.expires_at,
+		unlock_token: '',
+		unlock_expires_at: '',
 	};
 }
 

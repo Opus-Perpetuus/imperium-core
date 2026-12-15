@@ -320,6 +320,7 @@ async function write_pos_sale_movement(
 		documento_referencia: String(ticket.ticket_sequence ?? ''),
 		description: 'Salida por venta en punto de venta',
 		...parte.lot_trace,
+		...campos_cuenta_canal(ticket),
 		cantidad: round_quantity(parte.cantidad),
 		stock_total_previo: round_quantity(parte.stock_total_previo),
 		stock_total_resultante: round_quantity(parte.stock_total_resultante),
@@ -327,4 +328,38 @@ async function write_pos_sale_movement(
 		stock_apartado_resultante: apartado,
 		fecha_movimiento: new Date().toISOString(),
 	});
+}
+
+export type CanalSalida = {
+	origen?: unknown;
+	canal?: unknown;
+	cuenta_canal?: unknown;
+};
+
+function canal_texto(value: unknown): string {
+	return String(value ?? '').trim();
+}
+
+/** Pedido de Ventas `origen=canal`, o una salida que ya trae canal o cuenta. */
+export function es_salida_de_canal(origen: CanalSalida | null | undefined): boolean {
+	if (!origen) return false;
+	if (canal_texto(origen.origen).toLowerCase() === 'canal') return true;
+	return Boolean(canal_texto(origen.canal) || canal_texto(origen.cuenta_canal));
+}
+
+/** Canal y cuenta, sin cambiar `documento_tipo` (apartados y ventas que no son pedido). */
+export function campos_cuenta_canal(origen: CanalSalida | null | undefined): ImperiumDoc {
+	if (!es_salida_de_canal(origen)) return {};
+	const canal = canal_texto(origen?.canal);
+	const cuenta = canal_texto(origen?.cuenta_canal);
+	const out: ImperiumDoc = {};
+	if (canal) out.canal = canal;
+	if (cuenta) out.cuenta_canal = cuenta;
+	return out;
+}
+
+/** La salida de un pedido externo queda `documento_tipo = pedido-canal`. */
+export function campos_salida_canal(origen: CanalSalida | null | undefined): ImperiumDoc {
+	if (!es_salida_de_canal(origen)) return {};
+	return { ...campos_cuenta_canal(origen), documento_tipo: 'pedido-canal' };
 }

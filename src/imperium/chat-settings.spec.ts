@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { load_configuration_parameter_seeds } from '../../../../backend/src/components/configuration/reconcile-configuration-seeds.ts';
+import { load_configuration_parameter_seeds } from './reconcile-configuration-seeds.ts';
 import { handle_action } from './actions.ts';
 import { chat_settings } from './chat-settings.ts';
 import type { ImperiumDoc } from './envelope.ts';
@@ -92,7 +92,7 @@ const settings_of = (values: Record<string, unknown>, now = 0) =>
 	chat_settings(config_store(values) as unknown as ImperiumStore, now);
 
 describe('semillas de los parámetros del chat', () => {
-	const BACKEND_SRC = join(import.meta.dir, '../../../../backend/src');
+	const BACKEND_SRC = join(import.meta.dir, '../../../seed-src');
 
 	test('module.data y la copia JSON llevan los 18 del contrato con nombre, tipo y valor exactos', () => {
 		const snapshot = JSON.parse(

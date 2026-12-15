@@ -121,7 +121,9 @@ export function resolve_upload_folders(): string[] {
 export function writable_upload_folder(): string {
 	const env = process.env.MULTER_UPLOAD_FOLDER?.trim();
 	if (env) return env;
-	return join(import.meta.dir, '../../../../backend/uploads');
+	const legacy = join(import.meta.dir, '../../../../backend/uploads');
+	if (existsSync(legacy)) return legacy;
+	return join(import.meta.dir, '../../../../var/uploads');
 }
 
 /** `name_stored` sale de la base: solo vale como archivo directo de la carpeta, nunca como ruta. */

@@ -24,16 +24,17 @@ import { ensure_devoluciones_access } from './devoluciones-acceso-seed.ts';
 import { ensure_system_locations } from './system-locations.ts';
 import { ensure_almacen_traslado_access } from './inventario-traslado-acceso-seed.ts';
 import { ensure_installed_subject_menus } from './subject-menu-seed.ts';
+import { ensure_turnos_lectura_access } from './turnos-lectura-acceso-seed.ts';
 
 function backend_src_root(): string {
 	const from_env = process.env.IMPERIUM_BACKEND_SRC;
 	if (from_env && existsSync(from_env)) return from_env;
 	const catalog = process.env.CATALOG_PATH;
 	if (catalog) {
-		const candidate = join(dirname(catalog), '../backend/src');
+		const candidate = join(dirname(catalog), 'seed-src');
 		if (existsSync(candidate)) return candidate;
 	}
-	return join(import.meta.dir, '../../../../backend/src');
+	return join(import.meta.dir, '../../../seed-src');
 }
 
 function configuration_snapshot(): ConfigurationSeedDoc[] {
@@ -222,6 +223,13 @@ export async function apply_missing_configuration_seeds(
 		installed_subjects_from_markers(store, modules),
 		sql,
 	);
+	try {
+		await ensure_turnos_lectura_access(store);
+	} catch (err) {
+		console.warn(
+			`No se pudieron sembrar las lecturas de Turnos: ${err instanceof Error ? err.message : String(err)}`,
+		);
+	}
 	const created = plan.inserts.map((row) => row._ref);
 	const patched = plan.module_id_patches.map((row) => row._ref);
 	const message =

@@ -218,6 +218,15 @@ export function actor_can_restore_pos_session(
 	return ref_id(active?.used_by_user) === uid;
 }
 
+/** Leer el registro para restaurar la caja reta el PIN también al dueño. */
+export function pos_session_detail_requires_pin(
+	session: ImperiumDoc | null,
+	actor: ImperiumDoc | null,
+): boolean {
+	if (actor_can_restore_pos_session(session, actor)) return true;
+	return true;
+}
+
 const POS_WORK_MODES = new Set(['ONLINE', 'OFFLINE']);
 
 function normalize_runtime_product_snapshot(snapshot: unknown): ImperiumDoc | undefined {
@@ -364,17 +373,7 @@ export async function prepare_pos_session_create(
 	const cashier = out.cashier ? ref_id(out.cashier) || out.cashier : undefined;
 	const cashier_name = text(out.cashier_name) || (await resolve_cashier_name(store, text(cashier)));
 	const uid = actor_id(actor);
-	const on_use = out.on_use !== false;
-	const history = on_use
-		? [
-				usage_entry({
-					started_at: new Date().toISOString(),
-					used_by_user: uid || text(out.created_by),
-					cashier,
-					cashier_name,
-				}),
-			]
-		: [];
+	delete out.on_use;
 	return {
 		...out,
 		consecutivo,
@@ -382,13 +381,13 @@ export async function prepare_pos_session_create(
 		status: 'abierta',
 		estado: 'abierta',
 		state: 'abierta',
-		on_use,
+		on_use: false,
 		opening_date: opening,
 		created_by: out.created_by ?? uid,
 		cashier,
 		cashier_name,
 		cash_register_opening_money: opening_money,
-		usage_history: history,
+		usage_history: [],
 		branch_office: branch_id || out.branch_office,
 	};
 }

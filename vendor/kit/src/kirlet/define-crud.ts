@@ -6,6 +6,7 @@ import { field_name_access, type FieldValuesAccess } from "./field-values-rule.j
 import { ANONYMOUS_USER_ID, type KirletIdentity } from "./identity.types.js";
 import { define_routes, type KirletRouteTable, type KirletCtx } from "./define-module.js";
 import type { DomainRow, FindManyOptions } from "./data-client.js";
+import { SECRET_FIELD_UNCHANGED, mask_secret_row } from "./secret-field.js";
 
 export type CrudFieldSpec = {
   type?: "string" | "number" | "boolean" | "json";
@@ -22,6 +23,12 @@ export type CrudFieldSpec = {
   validate?: (value: unknown) => string | null;
   /** Credencial o dato sensible: `field-values` no lo lista. */
   secret?: boolean;
+  /**
+   * Campo cifrado con `secret_field()` del kit: `define_crud` lo enmascara
+   * («configurado») en toda respuesta y en la historia; el valor real
+   * nunca sale. Reenviar la máscara en un PATCH conserva el valor guardado.
+   */
+  secret_field?: boolean;
   /**
    * Permite `GET /<recurso>/field-values/<campo>` en un campo que por defecto
    * se niega (json, secret, o nombre de credencial). Solo si sus valores
@@ -173,6 +180,8 @@ function apply_field(
   }
   let v = value;
   if (spec.normalize) v = spec.normalize(v);
+  // Centinela de `secret_field`: la máscara «configurado» no pisa el secreto.
+  if (v === SECRET_FIELD_UNCHANGED) return v;
   if (spec.validate) {
     const err = spec.validate(v);
     if (err) {
@@ -232,7 +241,10 @@ function pick_body(
       });
     }
     if (mapped === "payload") continue;
-    if (mapped in fields) out[mapped] = apply_field(fields, mapped, value, mode);
+    if (mapped in fields) {
+      const applied = apply_field(fields, mapped, value, mode);
+      if (applied !== SECRET_FIELD_UNCHANGED) out[mapped] = applied;
+    }
   }
   if (unknown_to_payload && Object.keys(extra).length) {
     const prev = (body.payload && typeof body.payload === "object" && !Array.isArray(body.payload))
@@ -292,6 +304,12 @@ export function define_crud(opts: DefineCrudOptions): KirletRouteTable {
   /** Columnas sin field-values: el filtro de la lista pasa a texto libre. */
   const fv_denied_for = (identity: KirletIdentity | null) =>
     Object.keys(fields).filter((name) => field_values_denied(name, fields[name], identity, resource));
+  /** Campos `secret_field`: cifrados en la base, enmascarados en toda respuesta. */
+  const secret_field_names = Object.entries(fields)
+    .filter(([, spec]) => spec.secret_field === true)
+    .map(([name]) => name);
+  const public_row = (row: DomainRow): DomainRow =>
+    secret_field_names.length ? mask_secret_row(row, secret_field_names) : row;
 
   const history_resource = (ctx: KirletCtx) => {
     // full resource id filled by serve layer via slug; here use relative name
@@ -316,13 +334,23 @@ export function define_crud(opts: DefineCrudOptions): KirletRouteTable {
           ]),
         )
       : payload;
+    const masked = secret_field_names.length
+      ? Object.fromEntries(
+          Object.entries(redacted).map(([key, value]) => [
+            key,
+            value && typeof value === "object" && !Array.isArray(value)
+              ? public_row(value as DomainRow)
+              : value,
+          ]),
+        )
+      : redacted;
     await ctx.nox.history.append({
       resource: history_resource(ctx),
       action,
       entity_id,
       actor_id: ctx.identity?.user_id ?? null,
       actor_label: ctx.actor,
-      payload: redacted,
+      payload: masked,
     });
   }
 
@@ -400,21 +428,25 @@ export function define_crud(opts: DefineCrudOptions): KirletRouteTable {
       if (as_options && opts.options_map) {
         const { value, label } = opts.options_map;
         return {
-          data: rows.map((r) => ({
-            value: r[value],
-            label: r[label],
-          })),
+          data: rows.map((r) => {
+            const pub = public_row(r);
+            return {
+              value: pub[value],
+              label: pub[label],
+            };
+          }),
         };
       }
       const total = await ctx.data.count(table, find_opts.where, find_opts.search);
       const omit = Object.entries(fields).filter(([, spec]) => spec.list === false).map(([name]) => name);
-      const data = omit.length
+      const data = (omit.length
         ? rows.map((row) => {
             const copy = { ...row };
             for (const name of omit) delete copy[name];
             return copy;
           })
-        : rows;
+        : rows
+      ).map(public_row);
       return { data, total_elementos: total, message: "Ruta encontrada", fv_denied: fv_denied_for(ctx.identity) };
     },
 
@@ -478,7 +510,7 @@ export function define_crud(opts: DefineCrudOptions): KirletRouteTable {
                   limit: ids.length,
                 })
               : [];
-            return { data: rows, total_elementos: rows.length, message: "Consulta masiva" };
+            return { data: rows.map(public_row), total_elementos: rows.length, message: "Consulta masiva" };
           },
           [`PUT /${resource}`]: async (ctx: KirletCtx) => {
             const body = (await ctx.body<Record<string, unknown>>()) ?? {};
@@ -498,13 +530,13 @@ export function define_crud(opts: DefineCrudOptions): KirletRouteTable {
               const id = String(row._id ?? row.id ?? "");
               if (!id) continue;
               const existing = await ctx.data.findOne(table, { id });
-              if (existing) data.push(await update_row(ctx, id, existing, row));
+              if (existing) data.push(public_row(await update_row(ctx, id, existing, row)));
             }
             return { data, total_elementos: data.length, message: "Lote aplicado" };
           },
           [`DELETE /${resource}/id/:id`]: async (ctx: KirletCtx) => {
             const { existing, updated } = await delete_row(ctx, ctx.params.id);
-            return { data: updated ?? existing, total_elementos: 1, message: "Eliminado correctamente" };
+            return { data: public_row(updated ?? existing), total_elementos: 1, message: "Eliminado correctamente" };
           },
         }
       : {}),
@@ -518,7 +550,7 @@ export function define_crud(opts: DefineCrudOptions): KirletRouteTable {
       if (soft && row[soft_field] === inactive_val) {
         throw new KirletHttpError(404, "not_found", "not found");
       }
-      return { data: row };
+      return { data: public_row(row) };
     },
 
     [`POST /${resource}`]: async (ctx) => {
@@ -544,7 +576,7 @@ export function define_crud(opts: DefineCrudOptions): KirletRouteTable {
           before: null,
           after: created,
         });
-        return ctx.created(created);
+        return ctx.created(public_row(created));
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         if (/unique|duplicate/i.test(msg)) {
@@ -558,12 +590,12 @@ export function define_crud(opts: DefineCrudOptions): KirletRouteTable {
       const existing = await ctx.data.findOne(table, { id: ctx.params.id });
       if (!existing) throw new KirletHttpError(404, "not_found", "not found");
       const body = (await ctx.body<Record<string, unknown>>()) ?? {};
-      return { data: await update_row(ctx, ctx.params.id, existing, body) };
+      return { data: public_row(await update_row(ctx, ctx.params.id, existing, body)) };
     },
 
     [`DELETE /${resource}/:id`]: async (ctx) => {
       const { updated } = await delete_row(ctx, ctx.params.id);
-      return soft ? { data: updated } : null;
+      return soft ? { data: updated ? public_row(updated) : updated } : null;
     },
   });
 }

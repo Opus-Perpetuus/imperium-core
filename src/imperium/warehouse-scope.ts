@@ -141,14 +141,14 @@ async function product_quants(store: ImperiumStore, producto: string): Promise<I
 	return out;
 }
 
-function quant_libre(row: ImperiumDoc): number {
+export function quant_libre(row: ImperiumDoc): number {
 	if (row.cantidad_disponible != null && row.cantidad_disponible !== '') {
 		return Number(row.cantidad_disponible);
 	}
 	return Number(row.cantidad ?? 0) - Number(row.cantidad_apartada ?? 0);
 }
 
-function quant_apartada(row: ImperiumDoc): number {
+export function quant_apartada(row: ImperiumDoc): number {
 	const n = Number(row.cantidad_apartada ?? 0);
 	return Number.isFinite(n) ? Math.max(n, 0) : 0;
 }

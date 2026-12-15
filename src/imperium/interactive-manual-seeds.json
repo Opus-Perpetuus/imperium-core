@@ -2053,6 +2053,60 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-inventario-existencias-por-almacen",
+    "name": "Existencias por almacén (matriz)",
+    "description": "Almacén consulta la matriz producto × almacén con disponible, apartado y en tránsito, la exporta a CSV y abre el kárdex desde una tarjeta.",
+    "icon": "fa-boxes-stacked",
+    "module_model_id": "InventoryMovement",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "existencias-por-almacen-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Revisa esta parte de la pantalla.",
+        "route": "/internal/inventory-stock-quant/matriz",
+        "route_kind": "inicio",
+        "anchor_attr": "matriz-existencias",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "existencias-por-almacen-paso-2",
+        "title": "Haz clic en «Consultar»",
+        "body": "Haz clic en «Consultar».",
+        "route": "/internal/inventory-stock-quant/matriz",
+        "route_kind": "confirmada",
+        "anchor_attr": "matriz-consultar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "existencias-por-almacen-paso-3",
+        "title": "Revisa «CSV»",
+        "body": "Con filas en la matriz aparece la descarga en CSV",
+        "route": "/internal/inventory-stock-quant/matriz",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "existencias-por-almacen-paso-4",
+        "title": "Haz clic en «Ver kárdex del producto»",
+        "body": "La tarjeta del producto abre su kárdex",
+        "route": "/internal/inventory-stock-quant/matriz",
+        "route_kind": "heredada",
+        "anchor_attr": "kardex-pantalla",
+        "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-inventario-flotante-lista-scroll",
     "name": "El selector de productos scrollea solo la lista",
     "description": "En una lista de precios nueva, el selector de productos (datalist con paginador compacto) deja fijos el ≡ y el pie al hacer scroll; solo se mueve la lista interior.",
@@ -2258,6 +2312,56 @@
         "route_kind": "heredada",
         "anchor_attr": "flotante-cuerpo",
         "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-inventario-kardex-producto",
+    "name": "Kárdex del producto en pantalla",
+    "description": "Almacén abre el kárdex de un producto (desde su ficha o desde la matriz), lo filtra por almacén y fechas y ve el saldo final.",
+    "icon": "fa-boxes-stacked",
+    "module_model_id": "InventoryMovement",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "kardex-producto-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "La pantalla consulta sola el producto de la ruta",
+        "route_kind": "dinamica",
+        "anchor_attr": "kardex-pantalla",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "kardex-producto-paso-2",
+        "title": "Revisa «Saldo final»",
+        "body": "Revisa «Saldo final».",
+        "route_kind": "dinamica",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "kardex-producto-paso-3",
+        "title": "Haz clic en «Almacén»",
+        "body": "Haz clic en «Almacén».",
+        "route_kind": "dinamica",
+        "anchor_attr": "kardex-almacen",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "kardex-producto-paso-4",
+        "title": "Haz clic en «Consultar»",
+        "body": "Haz clic en «Consultar».",
+        "route_kind": "dinamica",
+        "anchor_attr": "kardex-consultar",
+        "action_hint": "click",
         "placement": "auto"
       }
     ]
@@ -2619,6 +2723,39 @@
         "route": "/internal/reportes-comerciales",
         "route_kind": "heredada",
         "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-inventario-ventas-canal",
+    "name": "Ventas y existencias por canal",
+    "description": "Gerencia consulta lo vendido por canal y cuenta; el resultado muestra la cuenta y, en el teléfono, tarjetas en lugar de la tabla.",
+    "icon": "fa-boxes-stacked",
+    "module_model_id": "InventoryMovement",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "ventas-canal-paso-1",
+        "title": "Haz clic en «Ventas por canal»",
+        "body": "Haz clic en «Ventas por canal».",
+        "route": "/internal/reportes-comerciales",
+        "route_kind": "inicio",
+        "anchor_attr": "rc-tab-ventas_canal",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "ventas-canal-paso-2",
+        "title": "Haz clic en «Consultar»",
+        "body": "Haz clic en «Consultar».",
+        "route": "/internal/reportes-comerciales",
+        "route_kind": "heredada",
+        "anchor_attr": "rc-consultar",
+        "action_hint": "click",
         "placement": "auto"
       }
     ]
@@ -3773,7 +3910,7 @@
         "order": 2,
         "step_id": "pos-cierre-caja-paso-2",
         "title": "Haz clic en «Usar sesión seleccionada»",
-        "body": "Toma la caja abierta y libre",
+        "body": "Tómala tú. La guía no abre ni toma la caja; el sistema pide el PIN",
         "route": "/internal/pos",
         "route_kind": "heredada",
         "anchor_attr": "pos-sesion-usar",
@@ -5462,7 +5599,7 @@
   {
     "_ref": "interactive-manual-flow-turnos-turnos-tablero",
     "name": "Tablero de turnos",
-    "description": "El tablero de la sala de espera muestra el reloj, los turnos en atención y los próximos, con voz y pantalla completa.",
+    "description": "El tablero de la sala de espera muestra el reloj, los turnos en atención y los próximos, con voz y pantalla completa, para el usuario de Turnos que no es administrador.",
     "icon": "fa-ticket",
     "module_model_id": "TicketingSystemTurn",
     "is_default_for_module": true,
@@ -5472,7 +5609,7 @@
         "order": 1,
         "step_id": "turnos-tablero-paso-1",
         "title": "Revisa esta parte de la pantalla",
-        "body": "Esta pantalla se pone en el monitor de la sala de espera para que la gente vea su turno.",
+        "body": "El video del tablero no muestra error de permiso para el usuario de Turnos (#498).",
         "route": "/internal/turn-dashboard",
         "route_kind": "inicio",
         "anchor_attr": "turn-board",
@@ -5483,6 +5620,37 @@
         "order": 2,
         "step_id": "turnos-tablero-paso-2",
         "title": "Revisa esta parte de la pantalla",
+        "body": "El banner del tablero no muestra error de permiso para el usuario de Turnos (#498).",
+        "route": "/internal/turn-dashboard",
+        "route_kind": "confirmada",
+        "anchor_attr": "turn-board",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "turnos-tablero-paso-3",
+        "title": "Recarga la página (F5)",
+        "body": "Recargar el tablero lee los videos con el grupo Turnos, sin ser administrador.",
+        "route": "/internal/turn-dashboard",
+        "route_kind": "confirmada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "turnos-tablero-paso-4",
+        "title": "Recarga la página (F5)",
+        "body": "Recargar el tablero lee el banner con el grupo Turnos, sin ser administrador.",
+        "route": "/internal/turn-dashboard",
+        "route_kind": "confirmada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "turnos-tablero-paso-5",
+        "title": "Revisa esta parte de la pantalla",
         "body": "El reloj del tablero corre en tiempo real.",
         "route": "/internal/turn-dashboard",
         "route_kind": "confirmada",
@@ -5491,8 +5659,8 @@
         "placement": "auto"
       },
       {
-        "order": 3,
-        "step_id": "turnos-tablero-paso-3",
+        "order": 6,
+        "step_id": "turnos-tablero-paso-6",
         "title": "Revisa esta parte de la pantalla",
         "body": "Pantalla completa deja el tablero sin menús, listo para la sala.",
         "route": "/internal/turn-dashboard",
@@ -5502,8 +5670,8 @@
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "turnos-tablero-paso-4",
+        "order": 7,
+        "step_id": "turnos-tablero-paso-7",
         "title": "Revisa esta parte de la pantalla",
         "body": "Sin marco no hay encabezado: el menú de cuenta del tablero trae cerrar sesión y tema, y llena el clic derecho (#405)",
         "route": "/internal/turn-dashboard",
@@ -5513,8 +5681,8 @@
         "placement": "auto"
       },
       {
-        "order": 5,
-        "step_id": "turnos-tablero-paso-5",
+        "order": 8,
+        "step_id": "turnos-tablero-paso-8",
         "title": "Presiona Control+k",
         "body": "Ctrl+K abre el menú general también en el tablero (#405)",
         "route": "/internal/turn-dashboard",
@@ -5524,8 +5692,8 @@
         "placement": "auto"
       },
       {
-        "order": 6,
-        "step_id": "turnos-tablero-paso-6",
+        "order": 9,
+        "step_id": "turnos-tablero-paso-9",
         "title": "Presiona Escape",
         "body": "Presiona Escape.",
         "route": "/internal/turn-dashboard",
@@ -5534,8 +5702,8 @@
         "placement": "auto"
       },
       {
-        "order": 7,
-        "step_id": "turnos-tablero-paso-7",
+        "order": 10,
+        "step_id": "turnos-tablero-paso-10",
         "title": "Haz clic en «Salir»",
         "body": "Salir deja la pantalla completa y vuelve al inicio (#405)",
         "route": "/internal/turn-dashboard",
@@ -5847,7 +6015,7 @@
         "step_id": "clientes-por-vendedor-paso-5",
         "title": "Escribe en «Buscar cliente»",
         "body": "El cliente de otro vendedor no sale aunque se escriba su nombre",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "anchor_attr": "offline-cliente",
         "action_hint": "input",
@@ -5859,7 +6027,7 @@
         "step_id": "clientes-por-vendedor-paso-6",
         "title": "Escribe en «Buscar cliente»",
         "body": "Se busca por palabras del nombre, en otro orden y sin acento («Crédito»)",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "anchor_attr": "offline-cliente",
         "action_hint": "input",
@@ -5871,7 +6039,7 @@
         "step_id": "clientes-por-vendedor-paso-7",
         "title": "Haz clic en el control señalado",
         "body": "Sale su cliente asignado y se elige",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "action_hint": "click",
         "placement": "auto"
@@ -6076,8 +6244,7 @@
         "step_id": "contacto-vendedores-asignados-paso-14",
         "title": "Haz clic en «Quitar IA Ventas»",
         "body": "La × del chip lo quita.",
-        "route": "/internal/contacto/edit/",
-        "route_kind": "confirmada",
+        "route_kind": "dinamica",
         "action_hint": "click",
         "placement": "auto"
       },
@@ -6086,8 +6253,7 @@
         "step_id": "contacto-vendedores-asignados-paso-15",
         "title": "Presiona Escape",
         "body": "Se cierra la lista que queda abierta para elegir otro.",
-        "route": "/internal/contacto/edit/",
-        "route_kind": "heredada",
+        "route_kind": "dinamica",
         "action_hint": "observe",
         "placement": "auto"
       },
@@ -6096,8 +6262,7 @@
         "step_id": "contacto-vendedores-asignados-paso-16",
         "title": "Haz clic en «Acciones»",
         "body": "Haz clic en «Acciones».",
-        "route": "/internal/contacto/edit/",
-        "route_kind": "heredada",
+        "route_kind": "dinamica",
         "anchor_attr": "header-actions-menu",
         "action_hint": "click",
         "placement": "auto"
@@ -6107,8 +6272,7 @@
         "step_id": "contacto-vendedores-asignados-paso-17",
         "title": "Haz clic en «Guardar cambios»",
         "body": "Se guarda de nuevo y el cliente queda solo con IA Vendedor, como lo deja el seed.",
-        "route": "/internal/contacto/edit/",
-        "route_kind": "heredada",
+        "route_kind": "dinamica",
         "action_hint": "click",
         "placement": "auto"
       }
@@ -7715,7 +7879,7 @@
         "step_id": "ventas-ruta-enviar-pendientes-paso-5",
         "title": "Simula modo sin conexión «Sin conexión»",
         "body": "El pedido se captura sin red con lo guardado en el teléfono",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "action_hint": "observe",
         "placement": "auto"
@@ -7725,7 +7889,7 @@
         "step_id": "ventas-ruta-enviar-pendientes-paso-6",
         "title": "Escribe en «Buscar cliente»",
         "body": "Escribe en «Buscar cliente».",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "anchor_attr": "offline-cliente",
         "action_hint": "input",
@@ -7736,7 +7900,7 @@
         "step_id": "ventas-ruta-enviar-pendientes-paso-7",
         "title": "Haz clic en el control señalado",
         "body": "Haz clic en el control señalado.",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "action_hint": "click",
         "placement": "auto"
@@ -7746,7 +7910,7 @@
         "step_id": "ventas-ruta-enviar-pendientes-paso-8",
         "title": "Escribe en «Buscar artículos»",
         "body": "Escribe en «Buscar artículos».",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "anchor_attr": "offline-catalogo-buscar",
         "action_hint": "input",
@@ -7757,7 +7921,7 @@
         "step_id": "ventas-ruta-enviar-pendientes-paso-9",
         "title": "Haz clic en el control señalado",
         "body": "Tiene existencia en el almacén del vendedor, así que entra al pedido aunque su precio sea $0",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "click",
         "placement": "auto"
@@ -7767,7 +7931,7 @@
         "step_id": "ventas-ruta-enviar-pendientes-paso-10",
         "title": "Haz clic en «Guardar»",
         "body": "Haz clic en «Guardar».",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "anchor_attr": "offline-pedido-guardar",
         "action_hint": "click",
@@ -7778,7 +7942,7 @@
         "step_id": "ventas-ruta-enviar-pendientes-paso-11",
         "title": "Haz clic en «No ahora»",
         "body": "Haz clic en «No ahora».",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "click",
         "placement": "auto"
@@ -7788,7 +7952,7 @@
         "step_id": "ventas-ruta-enviar-pendientes-paso-12",
         "title": "Restablece la conexión",
         "body": "Vuelve la señal y el pendiente sube solo, sin tocar «Enviar» (#392). El núcleo lo crea en el estado del parámetro (Confirmado por omisión) y, como no tiene precio, lo confirma con aviso en vez de bajarlo a borrador",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "observe",
         "placement": "auto"
@@ -7798,7 +7962,7 @@
         "step_id": "ventas-ruta-enviar-pendientes-paso-13",
         "title": "Espera a que cargue la pantalla",
         "body": "Ya no queda nada por enviar; «Enviar pendientes» sigue a mano para cuando el envío automático falle",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "observe",
         "placement": "auto"
@@ -7808,7 +7972,7 @@
         "step_id": "ventas-ruta-enviar-pendientes-paso-14",
         "title": "Espera a que cargue la pantalla",
         "body": "En Ventas → Pedidos el pedido aparece Confirmado",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "observe",
         "placement": "auto"
@@ -7873,7 +8037,7 @@
         "step_id": "ventas-ruta-observaciones-partida-paso-5",
         "title": "Escribe en «Buscar cliente»",
         "body": "Escribe en «Buscar cliente».",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "anchor_attr": "offline-cliente",
         "action_hint": "input",
@@ -7884,7 +8048,7 @@
         "step_id": "ventas-ruta-observaciones-partida-paso-6",
         "title": "Haz clic en el control señalado",
         "body": "Haz clic en el control señalado.",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "action_hint": "click",
         "placement": "auto"
@@ -7894,7 +8058,7 @@
         "step_id": "ventas-ruta-observaciones-partida-paso-7",
         "title": "Escribe en «Buscar artículos»",
         "body": "Escribe en «Buscar artículos».",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "anchor_attr": "offline-catalogo-buscar",
         "action_hint": "input",
@@ -7905,7 +8069,7 @@
         "step_id": "ventas-ruta-observaciones-partida-paso-8",
         "title": "Haz clic en el control señalado",
         "body": "Haz clic en el control señalado.",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "click",
         "placement": "auto"
@@ -7915,7 +8079,7 @@
         "step_id": "ventas-ruta-observaciones-partida-paso-9",
         "title": "Haz clic en «Notas por línea»",
         "body": "Abre el campo de observación de cada partida",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "click",
         "placement": "auto"
@@ -7925,7 +8089,7 @@
         "step_id": "ventas-ruta-observaciones-partida-paso-10",
         "title": "Escribe en «Observaciones de la línea»",
         "body": "Teclea «Ejemplo» letra por letra; no debe quedar «olpmejE»",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "input",
         "placement": "auto",
@@ -7991,7 +8155,7 @@
         "step_id": "ventas-ruta-sin-conexion-paso-5",
         "title": "Simula modo sin conexión «Sin conexión»",
         "body": "Ya en ruta se va la señal; el pedido se sigue capturando con lo guardado",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "action_hint": "observe",
         "placement": "auto"
@@ -8001,7 +8165,7 @@
         "step_id": "ventas-ruta-sin-conexion-paso-6",
         "title": "Escribe en «Buscar cliente»",
         "body": "Los clientes salen de la caché del teléfono",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "anchor_attr": "offline-cliente",
         "action_hint": "input",
@@ -8012,7 +8176,7 @@
         "step_id": "ventas-ruta-sin-conexion-paso-7",
         "title": "Haz clic en el control señalado",
         "body": "Elige el cliente de la lista (con teclado, flechas y Enter)",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "action_hint": "click",
         "placement": "auto"
@@ -8022,7 +8186,7 @@
         "step_id": "ventas-ruta-sin-conexion-paso-8",
         "title": "Escribe en «Buscar artículos»",
         "body": "Escribe en «Buscar artículos».",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "anchor_attr": "offline-catalogo-buscar",
         "action_hint": "input",
@@ -8033,7 +8197,7 @@
         "step_id": "ventas-ruta-sin-conexion-paso-9",
         "title": "Haz clic en el control señalado",
         "body": "Bloqueo; sin existencia en el almacén del vendedor el artículo no entra al pedido",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "click",
         "placement": "auto"
@@ -8043,7 +8207,7 @@
         "step_id": "ventas-ruta-sin-conexion-paso-10",
         "title": "Haz clic en «Borrar texto»",
         "body": "Al escribir aparece la X del buscador; tocarla borra lo escrito y reinicia la búsqueda del catálogo (#258)",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "anchor_attr": "input-clear",
         "action_hint": "click",
@@ -8054,7 +8218,7 @@
         "step_id": "ventas-ruta-sin-conexion-paso-11",
         "title": "Escribe en «Buscar artículos»",
         "body": "Escribe en «Buscar artículos».",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "anchor_attr": "offline-catalogo-buscar",
         "action_hint": "input",
@@ -8065,7 +8229,7 @@
         "step_id": "ventas-ruta-sin-conexion-paso-12",
         "title": "Haz clic en el control señalado",
         "body": "Haz clic en el control señalado.",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "click",
         "placement": "auto"
@@ -8075,7 +8239,7 @@
         "step_id": "ventas-ruta-sin-conexion-paso-13",
         "title": "Haz clic en «Guardar»",
         "body": "Se guarda en el teléfono como pendiente de enviar",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "anchor_attr": "offline-pedido-guardar",
         "action_hint": "click",
@@ -8086,7 +8250,7 @@
         "step_id": "ventas-ruta-sin-conexion-paso-14",
         "title": "Haz clic en «No ahora»",
         "body": "Sin impresora Zebra no se imprime; vuelve a la lista con 1 pedido por enviar",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "click",
         "placement": "auto"
@@ -8096,7 +8260,7 @@
         "step_id": "ventas-ruta-sin-conexion-paso-15",
         "title": "Espera a que cargue la pantalla",
         "body": "Bloqueo; con pedidos pendientes y sin red, «Enviar» no se puede usar",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "observe",
         "placement": "auto"
@@ -8106,7 +8270,7 @@
         "step_id": "ventas-ruta-sin-conexion-paso-16",
         "title": "Restablece la conexión",
         "body": "Restablece la conexión.",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "observe",
         "placement": "auto"
@@ -8170,7 +8334,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-5",
         "title": "Simula modo sin conexión «Sin conexión»",
         "body": "Se va la señal con el pedido abierto; arriba (horizontal) o encima de la barra inferior (vertical) sale el aviso «Sin conexión»",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "action_hint": "observe",
         "placement": "auto"
@@ -8180,7 +8344,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-6",
         "title": "Revisa esta parte de la pantalla",
         "body": "El aviso no tapa el buscador de cliente (en tableta vertical antes quedaba encima de «Buscar cliente», #425).",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "anchor_attr": "aviso-sin-conexion",
         "action_hint": "observe",
@@ -8191,7 +8355,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-7",
         "title": "Revisa esta parte de la pantalla",
         "body": "Icono y texto del aviso van en un solo renglón (antes el icono quedaba solo arriba y el texto partido en dos, #425).",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "anchor_attr": "aviso-sin-conexion",
         "action_hint": "observe",
@@ -8202,7 +8366,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-8",
         "title": "Revisa esta parte de la pantalla",
         "body": "En diseño móvil el aviso queda encima de la barra inferior (Atrás, Artículos, Guardar, Notas), sin taparla.",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "anchor_attr": "aviso-sin-conexion",
         "action_hint": "observe",
@@ -8213,7 +8377,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-9",
         "title": "Escribe en «Buscar cliente»",
         "body": "En diseño móvil el buscador de cliente se abre solo en una hoja al crear el pedido; los clientes salen de la caché de la tableta.",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "action_hint": "input",
         "placement": "auto"
@@ -8223,7 +8387,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-10",
         "title": "Escribe en «Buscar cliente»",
         "body": "Los clientes salen de la caché de la tableta",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "anchor_attr": "offline-cliente",
         "action_hint": "input",
@@ -8234,7 +8398,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-11",
         "title": "Haz clic en el control señalado",
         "body": "Haz clic en el control señalado.",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "confirmada",
         "action_hint": "click",
         "placement": "auto"
@@ -8244,7 +8408,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-12",
         "title": "Haz clic en «Agregar artículos»",
         "body": "En diseño móvil el catálogo se abre con «Artículos» de la barra inferior.",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "click",
         "placement": "auto"
@@ -8254,7 +8418,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-13",
         "title": "Escribe en «Buscar artículos»",
         "body": "Escribe en «Buscar artículos».",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "anchor_attr": "offline-catalogo-buscar",
         "action_hint": "input",
@@ -8265,7 +8429,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-14",
         "title": "Haz clic en el control señalado",
         "body": "Haz clic en el control señalado.",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "click",
         "placement": "auto"
@@ -8275,7 +8439,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-15",
         "title": "Presiona Escape",
         "body": "En diseño móvil el catálogo es una hoja sobre la barra inferior: se cierra para llegar a «Guardar».",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "observe",
         "placement": "auto"
@@ -8285,7 +8449,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-16",
         "title": "Haz clic en «Guardar»",
         "body": "Se guarda en la tableta como pendiente de enviar",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "anchor_attr": "offline-pedido-guardar",
         "action_hint": "click",
@@ -8296,7 +8460,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-17",
         "title": "Haz clic en «No ahora»",
         "body": "Sin impresora Zebra no se imprime; vuelve a la lista con el pedido por enviar y el aviso sigue a la vista",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "click",
         "placement": "auto"
@@ -8306,7 +8470,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-18",
         "title": "Revisa «Sincronización»",
         "body": "Las columnas (horizontal) y las tarjetas (vertical) dicen «Cliente», «Artículos» y «Sincronización», no «Name», «Articulos Count» ni «Sincronizacion Estado» (#425).",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "observe",
         "placement": "auto"
@@ -8316,7 +8480,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-19",
         "title": "Espera a que cargue la pantalla",
         "body": "Bloqueo; sin red, «Enviar pendientes» no se puede usar",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "observe",
         "placement": "auto"
@@ -8326,7 +8490,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-20",
         "title": "Revisa esta parte de la pantalla",
         "body": "En la lista el aviso tampoco tapa la barra inferior (Pedidos, Nuevo, Enviar, Cuenta).",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "anchor_attr": "aviso-sin-conexion",
         "action_hint": "observe",
@@ -8337,7 +8501,7 @@
         "step_id": "ventas-ruta-sin-conexion-tableta-paso-21",
         "title": "Restablece la conexión",
         "body": "Vuelve la señal: el aviso «Sin conexión» se quita y el pedido guardado sigue en la lista, listo para «Enviar pendientes» (sincronización, #425).",
-        "route": "/crear",
+        "route": "/offline/pedidos/mis-pedidos/crear",
         "route_kind": "heredada",
         "action_hint": "observe",
         "placement": "auto"

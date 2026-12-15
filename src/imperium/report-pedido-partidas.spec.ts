@@ -5,7 +5,7 @@ import { interpolate_report_template } from "./reports-flow.ts";
 
 // #273: las observaciones del pedido salen una vez, aparte; cada partida
 // muestra solo la suya (sin heredar la del pedido) y va numerada desde 1.
-const SEED = `${import.meta.dir}/../../../../backend/src/components/reports/pedido-report-templates.ts`;
+const SEED = `${import.meta.dir}/../../../seed-src/components/reports/pedido-report-templates.ts`;
 const hay_seed = existsSync(SEED);
 const { PEDIDO_REPORT_HTML = "", PEDIDO_SURTIDO_REPORT_HTML = "" } = hay_seed
   ? await import(SEED)

@@ -641,6 +641,8 @@ const LIST_PROJECTIONS: Record<string, ListProjection> = {
 			'ubicacion_origen_nombre',
 			'ubicacion_destino_nombre',
 			'documento_tipo',
+			'canal',
+			'cuenta_canal',
 			'documento_nombre',
 			'documento_referencia',
 			'producto_id',

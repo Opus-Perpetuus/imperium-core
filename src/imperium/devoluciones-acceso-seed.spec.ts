@@ -8,7 +8,7 @@ import {
 	permisos_adjunto_firma,
 	permisos_devolucion,
 	regla_plantilla_ticket_offline,
-} from '../../../../backend/src/components/user-group/flujo-grupos-acceso.ts';
+} from '../../../seed-src/components/user-group/flujo-grupos-acceso.ts';
 import { assert_http_access, HttpAccessDeniedError } from './auth.ts';
 import type { ImperiumDoc } from './envelope.ts';
 import type { ImperiumStore } from './store.ts';
@@ -248,7 +248,7 @@ describe('siembra de accesos de Devoluciones', () => {
 		);
 		expect(nucleo.map(pick)).toEqual(backend.map(pick));
 		const parsed = parse_module_data_file(
-			join(import.meta.dir, '../../../../backend/src/components/user-group/module.data.ts'),
+			join(import.meta.dir, '../../../seed-src/components/user-group/module.data.ts'),
 		);
 		const ubicacion = parsed.find(
 			(row) => row.doc._ref === 'almacen-access-rights-inventory-internal-location',
@@ -260,7 +260,7 @@ describe('siembra de accesos de Devoluciones', () => {
 		expect(pick(fila ?? {})).toEqual(pick(ubicacion?.doc ?? {}));
 		expect(fila?.is_active).toBe(true);
 		const bultos = parse_module_data_file(
-			join(import.meta.dir, '../../../../backend/src/components/delivery-package/module.data.ts'),
+			join(import.meta.dir, '../../../seed-src/components/delivery-package/module.data.ts'),
 		);
 		const carga_almacen = DEVOLUCIONES_ACCESS_RIGHTS.filter(
 			(row) =>
@@ -422,7 +422,7 @@ test('#286: Almacén busca productos (GET /api/products) sin poder escribirlos',
 		);
 	}
 	const backend = parse_module_data_file(
-		join(import.meta.dir, '../../../../backend/src/components/user-group/module.data.ts'),
+		join(import.meta.dir, '../../../seed-src/components/user-group/module.data.ts'),
 	).find((row) => row.doc._ref === 'almacen-access-rights-products');
 	const fila = DEVOLUCIONES_ACCESS_RIGHTS.find((row) => row._ref === 'almacen-access-rights-products');
 	expect(pick(fila ?? {})).toEqual(pick(backend?.doc ?? {}));

@@ -7,7 +7,7 @@
 import { allow_negative_stock, mensaje_negativos } from './negative-stock.ts';
 import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
 import { product_has_quants } from './delivery-return-flow.ts';
-import { consume_exit_quants } from './inventory-exit.ts';
+import { campos_cuenta_canal, campos_salida_canal, consume_exit_quants } from './inventory-exit.ts';
 import {
 	disponible_propio,
 	is_general_warehouse,
@@ -309,6 +309,7 @@ export async function sync_order_logistics_reservation(
 			ubicacion_destino_id: logistics?._id,
 			ubicacion_destino_nombre: logistics?.name,
 			documento_tipo: 'pedido',
+			...campos_cuenta_canal(pedido),
 			documento_id: String(pedido._id ?? normalized_order_id),
 			documento_modelo: 'Pedidos',
 			documento_nombre: text(pedido.name),
@@ -427,6 +428,7 @@ export async function sync_pedido_status_reservation(
 			ubicacion_destino_id: logistics?._id,
 			ubicacion_destino_nombre: logistics?.name,
 			documento_tipo: 'pedido',
+			...campos_cuenta_canal(pedido),
 			documento_id: pedido_id,
 			documento_modelo: 'Pedidos',
 			documento_nombre: text(pedido.name),
@@ -479,11 +481,15 @@ export async function register_package_delivery_exit(
 
 	const pedido_id = ref_id(package_record.pedido) || text(package_record.pedido);
 	let almacen_pedido: unknown;
+	let pedido_doc: ImperiumDoc | null = null;
 	if (pedido_id && is_id(pedido_id) && store.has('pedidos')) {
 		const pedido = await store.find_id('pedidos', pedido_id);
 		const estado = text(pedido?.estado);
 		if (estado === 'surtido' || estado === 'enviado') return;
-		if (pedido) almacen_pedido = await pedido_warehouse_id(store, pedido);
+		if (pedido) {
+			pedido_doc = pedido;
+			almacen_pedido = await pedido_warehouse_id(store, pedido);
+		}
 	}
 	if (!store.has('products')) return;
 	const scope = await warehouse_scope(store, almacen_pedido);
@@ -539,6 +545,7 @@ export async function register_package_delivery_exit(
 			ubicacion_destino_id: customer?._id,
 			ubicacion_destino_nombre: customer?.name,
 			documento_tipo: 'delivery-package',
+			...campos_salida_canal(pedido_doc),
 			documento_id: package_id,
 			documento_modelo: 'DeliveryPackage',
 			documento_nombre: text(package_record.name),

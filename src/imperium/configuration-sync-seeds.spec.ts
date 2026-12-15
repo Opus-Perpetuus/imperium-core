@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { load_configuration_parameter_seeds } from '../../../../backend/src/components/configuration/reconcile-configuration-seeds.ts';
+import { load_configuration_parameter_seeds } from './reconcile-configuration-seeds.ts';
 import {
 	assert_required_fields,
 	FieldValidationError,
 } from './required-fields.ts';
 
-const BACKEND_SRC = join(import.meta.dir, '../../../../backend/src');
+const BACKEND_SRC = join(import.meta.dir, '../../../seed-src');
 
 describe('configuration seed insert (store.insert → assert_required_fields)', () => {
 	test('semilla real con value "" no truena Debes definir un valor', () => {

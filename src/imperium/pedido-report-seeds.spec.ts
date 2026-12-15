@@ -36,7 +36,7 @@ describe('bundled canonical pedido reports', () => {
     }
   });
 
-  const source = `${import.meta.dir}/../../../../backend/src/components/reports/pedido-report-templates.ts`;
+  const source = `${import.meta.dir}/../../../seed-src/components/reports/pedido-report-templates.ts`;
   test.skipIf(!existsSync(source))('bundle matches backend canonical HTML', async () => {
     const templates = await import(source);
     expect(seeds[0]!.doc.html_content).toBe(templates.PEDIDO_REPORT_HTML);

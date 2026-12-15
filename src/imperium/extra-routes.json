@@ -474,6 +474,36 @@
     "action": "read_kardex"
   },
   {
+    "resource": "inventory-movement",
+    "method": "get",
+    "path": "/ventas-por-canal",
+    "action": "read_channel_sales"
+  },
+  {
+    "resource": "inventory-movement",
+    "method": "post",
+    "path": "/reserva",
+    "action": "reserve_inventory"
+  },
+  {
+    "resource": "inventory-movement",
+    "method": "post",
+    "path": "/reserva-liberar",
+    "action": "release_inventory_reservation"
+  },
+  {
+    "resource": "inventory-movement",
+    "method": "post",
+    "path": "/reserva-consumir",
+    "action": "consume_inventory_reservation"
+  },
+  {
+    "resource": "inventory-movement",
+    "method": "get",
+    "path": "/tocados",
+    "action": "read_touched_products"
+  },
+  {
     "resource": "inventory-physical-count",
     "method": "post",
     "path": "/import-apertura",
@@ -550,6 +580,12 @@
     "method": "get",
     "path": "/valuacion",
     "action": "read_valuation"
+  },
+  {
+    "resource": "inventory-stock-quant",
+    "method": "get",
+    "path": "/matriz-almacenes",
+    "action": "read_stock_matrix"
   },
   {
     "resource": "invoice-request",

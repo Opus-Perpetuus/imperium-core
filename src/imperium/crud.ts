@@ -97,7 +97,7 @@ import {
 	type TurnCreateClaim,
 } from './ticketing-turn-create-guard.ts';
 import {
-	actor_can_restore_pos_session,
+	pos_session_detail_requires_pin,
 	prepare_pos_session_create,
 	prepare_pos_session_update,
 	prepare_pos_ticket_create,
@@ -754,7 +754,7 @@ async function handle_crud_resource(
 		if (!doc) {
 			return json(resource, ok([], 'No se encontro el registro solicitado.', 0));
 		}
-		if (resource === 'pos-session' && !actor_can_restore_pos_session(doc, actor)) {
+		if (resource === 'pos-session' && pos_session_detail_requires_pin(doc, actor)) {
 			await assert_pos_pin(
 				store,
 				req,
@@ -887,7 +887,7 @@ async function handle_crud_resource(
 		const doc = is_postgres_table_tracker_resource(resource)
 			? await lookup_tracker(store, segs[0]!)
 			: await store.find_id(resource, segs[0]!);
-		if (resource === 'pos-session' && !actor_can_restore_pos_session(doc, actor)) {
+		if (resource === 'pos-session' && pos_session_detail_requires_pin(doc, actor)) {
 			await assert_pos_pin(
 				store,
 				req,

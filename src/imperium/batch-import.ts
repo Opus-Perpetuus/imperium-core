@@ -25,6 +25,11 @@ export async function run_batch_import(params: {
 	persist_update: (id: string, doc: ImperiumDoc) => Promise<ImperiumDoc | null>;
 	/** Simulación (#458): misma preparación y coincidencia, sin persistir. */
 	dry_run?: boolean;
+	/**
+	 * En `products`, llenar `familia` y `atributos_json.talla` desde el nombre
+	 * «<Grupo> talla <T>» cuando la fila no los trae. Por defecto sí en products.
+	 */
+	derive_variant_from_name?: boolean;
 	lista_id?: string | null;
 	row_numbers?: unknown[];
 }): Promise<Record<string, unknown>> {
@@ -48,7 +53,9 @@ export async function run_batch_import(params: {
 		const row_errors: string[] = [];
 		const row_warnings: string[] = [];
 		try {
-			const processed = await prepare_batch_row(params.store, params.resource, raw, row_errors, row_warnings);
+			const processed = await prepare_batch_row(params.store, params.resource, raw, row_errors, row_warnings, {
+				derive_variant_from_name: params.derive_variant_from_name ?? params.resource === 'products',
+			});
 			if (row_errors.length) {
 				errors.push({ row: row_number, data: raw, errors: row_errors });
 				continue;
@@ -164,9 +171,11 @@ async function prepare_batch_row(
 	raw: Record<string, unknown>,
 	row_errors: string[],
 	row_warnings: string[],
+	opts: { derive_variant_from_name?: boolean } = {},
 ): Promise<ImperiumDoc> {
 	const processed: ImperiumDoc = { ...raw };
 	normalize_code_fields(processed);
+	if (opts.derive_variant_from_name) apply_variant_from_name(store, resource, processed);
 	if (processed.is_active !== undefined) {
 		const parsed = parse_excel_boolean(processed.is_active);
 		if (parsed === null) {
@@ -382,6 +391,54 @@ function normalize_code_fields(doc: ImperiumDoc) {
 	for (const key of Object.keys(doc)) {
 		if (is_code_field(key)) doc[key] = normalize_code_value(doc[key]);
 	}
+}
+
+const VARIANT_NAME_TAIL = /^(.+?)[\s,.\-]+(?:talla|t\.)[\s,.\-]+([^\s,.;]+)$/i;
+
+/**
+ * «<Grupo> talla <T>» al final del nombre: la familia es el grupo y la talla
+ * el último token. Sin ese patrón no hay variante que derivar (el nombre
+ * queda como respaldo, como en la captura rápida del POS).
+ */
+export function variant_from_product_name(name: unknown): { familia: string; talla: string } | null {
+	const match = VARIANT_NAME_TAIL.exec(text(name));
+	if (!match) return null;
+	const familia = match[1].replace(/[\s,.\-]+$/, '').trim();
+	const talla = match[2].trim().toUpperCase();
+	return familia && talla ? { familia, talla } : null;
+}
+
+function apply_variant_from_name(store: ImperiumStore, resource: string, doc: ImperiumDoc) {
+	if (resource !== 'products') return;
+	const columns = store.column_names(resource);
+	if (!columns.has('familia') && !columns.has('atributos_json')) return;
+	const variant = variant_from_product_name(doc.name);
+	if (!variant) return;
+	if (columns.has('familia') && is_empty_value(doc.familia)) doc.familia = variant.familia;
+	if (!columns.has('atributos_json')) return;
+	const current = doc.atributos_json;
+	if (is_empty_value(current)) {
+		doc.atributos_json = { talla: variant.talla };
+		return;
+	}
+	const attributes = typeof current === 'string' ? parse_json_object(current) : current;
+	if (!attributes || typeof attributes !== 'object' || Array.isArray(attributes)) return;
+	if (is_empty_value((attributes as Record<string, unknown>).talla)) {
+		doc.atributos_json = { ...attributes, talla: variant.talla };
+	}
+}
+
+function parse_json_object(raw: string): Record<string, unknown> | null {
+	try {
+		const parsed = JSON.parse(raw) as unknown;
+		return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
+	} catch {
+		return null;
+	}
+}
+
+function is_empty_value(value: unknown) {
+	return value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
 }
 
 function parse_excel_boolean(value: unknown): boolean | null | undefined {
