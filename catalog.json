@@ -4,7 +4,7 @@
   "kit": "@opus-perpetuus/imperium-core-kit",
   "core": "ghcr.io/opus-perpetuus/imperium-core:13.67.0",
   "forked_from": "@opus-perpetuus/kirel-nox-kit@0.5.18",
-  "count": 26,
+  "count": 27,
   "subjects": [
     {
       "slug": "almacen",
@@ -20130,6 +20130,14 @@
               "label": "estado"
             },
             {
+              "name": "retencion_direccion_dias",
+              "mongo": "retencion_direccion_dias",
+              "pg": "integer",
+              "crud": "number",
+              "component": "input-number",
+              "label": "días de la dirección"
+            },
+            {
               "name": "almacenes_origen",
               "mongo": "almacenes_origen",
               "pg": "json",
@@ -20288,6 +20296,22 @@
               "crud": "string",
               "component": "input-text",
               "label": "pedido de ventas"
+            },
+            {
+              "name": "facturacion",
+              "mongo": "facturacion",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "facturación"
+            },
+            {
+              "name": "cerrado_en",
+              "mongo": "cerrado_en",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cierre"
             }
           ],
           "menu_ref": "canales-pedidos"
@@ -20833,6 +20857,236 @@
         { "id": "tokens", "every_ms": 600000 },
         { "id": "conciliacion", "every_ms": 3600000 },
         { "id": "limpieza", "every_ms": 86400000 }
+      ]
+    },
+    {
+      "slug": "canal-amazon",
+      "name": "Amazon MX",
+      "path": "/canal-amazon",
+      "kind": "module",
+      "menu_ref": "canal-amazon-menu-root",
+      "catalog_id": "SUBJECT-canal-amazon",
+      "technical_id": "subject-canal-amazon",
+      "depends_on": [
+        "subject-canales"
+      ],
+      "image": "ghcr.io/opus-perpetuus/subject-canal-amazon:0.1.0",
+      "repo": "Opus-Perpetuus/imperium-subject-canal-amazon",
+      "dir": "workspace/imperium-subject-canal-amazon",
+      "jobs": [
+        { "id": "fba", "every_ms": 1800000 },
+        { "id": "finanzas", "every_ms": 86400000 }
+      ],
+      "modules": [
+        {
+          "resource": "cuenta-amazon",
+          "table": "cuenta_amazon",
+          "name": "Cuentas Amazon",
+          "path": "/canal-amazon",
+          "collection": "cuenta-amazon",
+          "model_file": "subjects/canal-amazon/cuenta-amazon",
+          "icon": "fa-shop",
+          "columns": [
+            {
+              "name": "selling_partner_id",
+              "mongo": "selling_partner_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "vendedor"
+            },
+            {
+              "name": "alias",
+              "mongo": "alias",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "alias"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "sitio",
+              "mongo": "sitio",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "sitio"
+            },
+            {
+              "name": "marketplace_id",
+              "mongo": "marketplace_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "marketplace"
+            },
+            {
+              "name": "expira_en",
+              "mongo": "expira_en",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "expira"
+            },
+            {
+              "name": "retencion_direccion_dias",
+              "mongo": "retencion_direccion_dias",
+              "pg": "integer",
+              "crud": "number",
+              "component": "input-number",
+              "label": "días de la dirección"
+            }
+          ],
+          "menu_ref": "canal-amazon-cuentas"
+        },
+        {
+          "resource": "liquidacion",
+          "table": "liquidacion",
+          "name": "Liquidaciones",
+          "path": "/canal-amazon/liquidaciones",
+          "collection": "liquidacion",
+          "model_file": "subjects/canal-amazon/liquidacion",
+          "icon": "fa-receipt",
+          "columns": [
+            {
+              "name": "transaction_id",
+              "mongo": "transaction_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "transacción"
+            },
+            {
+              "name": "settlement_id",
+              "mongo": "settlement_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "liquidación"
+            },
+            {
+              "name": "order_id",
+              "mongo": "order_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "pedido"
+            },
+            {
+              "name": "tipo",
+              "mongo": "tipo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "tipo"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "moneda",
+              "mongo": "moneda",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "moneda"
+            },
+            {
+              "name": "total",
+              "mongo": "total",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "total"
+            },
+            {
+              "name": "comisiones",
+              "mongo": "comisiones",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "comisiones"
+            },
+            {
+              "name": "posted_en",
+              "mongo": "posted_en",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "fecha"
+            }
+          ],
+          "menu_ref": "canal-amazon-liquidaciones"
+        }
+      ],
+      "menus": [
+        {
+          "name": "Cuentas Amazon",
+          "menu_ref": "canal-amazon-cuentas",
+          "path": "/canal-amazon",
+          "icon": "fa-shop",
+          "parent_ref": "canal-amazon-menu-root",
+          "resources": [
+            "cuenta-amazon"
+          ]
+        },
+        {
+          "name": "Liquidaciones",
+          "menu_ref": "canal-amazon-liquidaciones",
+          "path": "/canal-amazon/liquidaciones",
+          "icon": "fa-receipt",
+          "parent_ref": "canal-amazon-menu-root",
+          "resources": [
+            "liquidacion"
+          ]
+        }
+      ],
+      "permissions": [
+        {
+          "id": "subject.canal-amazon.cuenta-amazon.read",
+          "label": "Cuentas Amazon: leer"
+        },
+        {
+          "id": "subject.canal-amazon.cuenta-amazon.write",
+          "label": "Cuentas Amazon: escribir"
+        },
+        {
+          "id": "subject.canal-amazon.liquidacion.read",
+          "label": "Liquidaciones: leer"
+        },
+        {
+          "id": "subject.canal-amazon.liquidacion.write",
+          "label": "Liquidaciones: escribir"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "cuentas-amazon",
+          "title": "Cuentas Amazon",
+          "subtitle": "Seller Central MX",
+          "icon": "store",
+          "size": "md",
+          "capability": "embedded",
+          "placement": "both",
+          "pageId": "cuentas-amazon",
+          "permission": "subject.canal-amazon.cuenta-amazon.read",
+          "bind": {
+            "resource": "cuenta-amazon",
+            "metric": "count"
+          }
+        }
       ]
     },
     {

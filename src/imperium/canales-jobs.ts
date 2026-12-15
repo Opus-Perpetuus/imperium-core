@@ -12,6 +12,8 @@ import { correr_stock_delta } from './canales-stock.ts';
 import { cursor_de_movimiento } from './inventory-touched.ts';
 import { ingerir_pedido_externo, type LineaExterna } from './canales-pedidos.ts';
 import { conciliar_publicaciones, purgar_bitacora } from './canales-conciliacion.ts';
+import { asegurar_almacen_fba, sincronizar_existencia_fba } from './amazon-fba-sync.ts';
+import { purgar_datos_comprador, registrar_pedido_amazon } from './amazon-pedidos.ts';
 
 export const JOBS_CANALES = [
 	{ id: 'inbox', every_ms: 5_000 },
@@ -20,6 +22,11 @@ export const JOBS_CANALES = [
 	{ id: 'tokens', every_ms: 10 * 60_000 },
 	{ id: 'conciliacion', every_ms: 60 * 60_000 },
 	{ id: 'limpieza', every_ms: 24 * 60 * 60_000 },
+] as const;
+
+export const JOBS_AMAZON = [
+	{ id: 'fba', every_ms: 30 * 60_000 },
+	{ id: 'finanzas', every_ms: 24 * 60 * 60_000 },
 ] as const;
 
 export const TOKEN_HOLGURA_MS = 30 * 60_000;
@@ -37,9 +44,9 @@ const CONFIG = 'configuration';
 const PRODUCTO = 'products';
 const MOVIMIENTO = 'inventory-movement';
 const WORKER = 'canales-scheduler';
+const TOPICS_PEDIDO = new Set(['orders', 'orders_v2', 'ORDER_CHANGE']);
 const PRESUPUESTO_SI_NO_DECLARA = 20;
 const CANDADO_MS = 60_000;
-const CIERRES = new Set(['cancelado', 'entregado', 'cerrado']);
 
 const candados_token = new Set<string>();
 const timers: ReturnType<typeof setInterval>[] = [];
@@ -69,7 +76,16 @@ export type PedidoConector = {
 	moneda?: string;
 	total?: number;
 	logistica?: string;
+	comisiones?: number;
+	facturacion?: 'individual' | 'global';
 	lineas: LineaConector[];
+};
+
+export type AvisoCanal = {
+	dedupe_key: string;
+	cuenta_ext: string;
+	topic: string;
+	resource: string;
 };
 
 export type ConectorJob = {
@@ -86,6 +102,11 @@ export type ConectorJob = {
 		idempotency_key?: string;
 	}): Promise<{ ok: boolean }>;
 	renovar_token?(cuenta_id: string): Promise<{ expira_en: string }>;
+	tomar_avisos?(): Promise<AvisoCanal[]>;
+	cerrar_aviso?(dedupe_key: string): Promise<void>;
+	inventario_fba?(cuenta_id: string): Promise<Array<{ sku: string; fulfillable: number }>>;
+	liquidaciones?(cuenta_id: string, posted_after: string): Promise<unknown>;
+	retencion_direccion_dias?(cuenta_id: string): Promise<number>;
 };
 
 export type RegistroConectores = {
@@ -106,6 +127,15 @@ export function jobs_del_catalogo(catalog: {
 	subjects?: Array<{ slug?: string; jobs?: Array<{ id?: string; every_ms?: number }> }>;
 }): Array<{ id: string; every_ms: number }> {
 	const sujeto = catalog.subjects?.find((item) => item.slug === 'canales');
+	return (sujeto?.jobs ?? [])
+		.map((job) => ({ id: String(job.id ?? ''), every_ms: Number(job.every_ms) }))
+		.filter((job) => job.id.length > 0 && Number.isFinite(job.every_ms) && job.every_ms > 0);
+}
+
+export function jobs_amazon_del_catalogo(catalog: {
+	subjects?: Array<{ slug?: string; jobs?: Array<{ id?: string; every_ms?: number }> }>;
+}): Array<{ id: string; every_ms: number }> {
+	const sujeto = catalog.subjects?.find((item) => item.slug === 'canal-amazon');
 	return (sujeto?.jobs ?? [])
 		.map((job) => ({ id: String(job.id ?? ''), every_ms: Number(job.every_ms) }))
 		.filter((job) => job.id.length > 0 && Number.isFinite(job.every_ms) && job.every_ms > 0);
@@ -138,9 +168,13 @@ async function aviso(store: ImperiumStore, cuenta_id: string, endpoint: string, 
 	});
 }
 
-async function hay_cuenta_activa(store: ImperiumStore): Promise<boolean> {
+async function hay_cuenta_activa(store: ImperiumStore, canal?: string): Promise<boolean> {
 	if (!store.has(CUENTA)) return false;
-	const { rows } = await store.find_many(CUENTA, { take: 1, skip_total: true });
+	const { rows } = await store.find_many(CUENTA, {
+		...(canal ? { where: { canal } } : {}),
+		take: 1,
+		skip_total: true,
+	});
 	return rows.length > 0;
 }
 
@@ -163,11 +197,49 @@ function producto_de(productos: ImperiumDoc[], linea: LineaConector): string {
 	return text(hallado?._id);
 }
 
+async function traer_avisos(store: ImperiumStore, conectores: RegistroConectores): Promise<void> {
+	const cuentas = await filas(store, CUENTA);
+	const vistos = new Set<ConectorJob>();
+	for (const cuenta of cuentas) {
+		const conector = conectores.para(text(cuenta.canal));
+		if (!conector?.tomar_avisos || vistos.has(conector)) continue;
+		vistos.add(conector);
+		let avisos: AvisoCanal[] = [];
+		try {
+			avisos = await conector.tomar_avisos();
+		} catch (err) {
+			print_console_log('error', `canales inbox: ${err instanceof Error ? err.message : String(err)}`);
+			continue;
+		}
+		const ya = new Set((await filas(store, EVENTO)).map((row) => text(row.dedupe_key)));
+		for (const aviso of avisos) {
+			if (!aviso.dedupe_key || ya.has(aviso.dedupe_key)) continue;
+			await store.insert(EVENTO, {
+				conector: text(cuenta.canal),
+				cuenta_ext: aviso.cuenta_ext,
+				topic: aviso.topic,
+				resource: aviso.resource,
+				dedupe_key: aviso.dedupe_key,
+				estado: 'nuevo',
+				intentos: 0,
+				is_active: true,
+			});
+			ya.add(aviso.dedupe_key);
+		}
+	}
+}
+
+async function cerrar(conector: ConectorJob, dedupe_key: string): Promise<void> {
+	if (!dedupe_key || !conector.cerrar_aviso) return;
+	await conector.cerrar_aviso(dedupe_key);
+}
+
 export async function correr_inbox(
 	store: ImperiumStore,
 	conectores: RegistroConectores,
 	ahora: Date = new Date(),
 ): Promise<{ aplicados: number }> {
+	await traer_avisos(store, conectores);
 	if (!store.has(EVENTO)) return { aplicados: 0 };
 	const { rows: nuevos } = await store.find_many(EVENTO, {
 		where: { estado: 'nuevo' },
@@ -183,19 +255,28 @@ export async function correr_inbox(
 		if (!id) continue;
 		if (text(row.conector) === 'tienda-propia') continue;
 		const topic = text(row.topic);
-		if (topic !== 'orders' && topic !== 'orders_v2') {
+		const cuenta = cuentas.find((item) => text(item.external_account_id) === text(row.cuenta_ext));
+		const conector = cuenta ? conectores.para(text(cuenta.canal)) : null;
+		const conector_aviso = conectores.para(text(row.conector)) ?? conector;
+		if (!TOPICS_PEDIDO.has(topic)) {
 			await store.update(EVENTO, id, { estado: 'aplicado' });
+			if (conector_aviso) await cerrar(conector_aviso, text(row.dedupe_key));
 			aplicados += 1;
 			continue;
 		}
-		const cuenta = cuentas.find((item) => text(item.external_account_id) === text(row.cuenta_ext));
-		const conector = cuenta ? conectores.para(text(cuenta.canal)) : null;
 		if (!cuenta || !conector) continue;
+		const external_order_id = text(row.resource).split('/').filter(Boolean).at(-1) ?? '';
+		if (!external_order_id) {
+			await store.update(EVENTO, id, { estado: 'aplicado' });
+			await cerrar(conector, text(row.dedupe_key));
+			aplicados += 1;
+			continue;
+		}
 		await store.update(EVENTO, id, { estado: 'procesando', intentos: numero(row.intentos) + 1 });
 		try {
 			const pedido = await conector.fetch_order({
 				cuenta: text(cuenta._id),
-				external_order_id: text(row.resource).split('/').filter(Boolean).at(-1) ?? '',
+				external_order_id,
 			});
 			const productos = await productos_de_lineas(store, pedido.lineas);
 			const lineas: LineaExterna[] = [];
@@ -207,23 +288,47 @@ export async function correr_inbox(
 					producto_id,
 					cantidad: numero(linea.cantidad),
 					precio: numero(linea.precio),
+					publicacion_id: text(linea.sku) || undefined,
 				});
 			}
-			await ingerir_pedido_externo(store, {
-				cuenta_id: text(cuenta._id),
-				external_order_id: text(pedido.external_order_id),
-				estado: pedido.estado,
-				estado_canal: pedido.estado_canal,
-				comprador_min: pedido.comprador_min,
-				moneda: pedido.moneda,
-				total: pedido.total,
-				logistica: pedido.logistica,
-				lineas,
-			});
+			if (text(cuenta.canal) === 'amazon') {
+				const origen = cuenta.almacenes_origen;
+				const almacen_mfn = Array.isArray(origen) ? text(origen[0]) : text(origen);
+				const fba = await asegurar_almacen_fba(store, text(cuenta._id), text(cuenta.alias));
+				await registrar_pedido_amazon(store, {
+					cuenta_id: text(cuenta._id),
+					external_order_id: text(pedido.external_order_id),
+					estado: text(pedido.estado) || 'pagado',
+					estado_canal: pedido.estado_canal,
+					comprador_min: pedido.comprador_min,
+					moneda: pedido.moneda,
+					total: pedido.total,
+					comisiones: pedido.comisiones,
+					logistica: pedido.logistica,
+					facturacion: pedido.facturacion === 'individual' ? 'individual' : 'global',
+					lineas,
+					almacen_mfn,
+					almacen_fba: text(fba._id),
+				}, () => ahora);
+			} else {
+				await ingerir_pedido_externo(store, {
+					cuenta_id: text(cuenta._id),
+					external_order_id: text(pedido.external_order_id),
+					estado: pedido.estado,
+					estado_canal: pedido.estado_canal,
+					comprador_min: pedido.comprador_min,
+					moneda: pedido.moneda,
+					total: pedido.total,
+					logistica: pedido.logistica,
+					lineas,
+				}, () => ahora);
+			}
 			await store.update(EVENTO, id, { estado: 'aplicado' });
+			await cerrar(conector, text(row.dedupe_key));
 			aplicados += 1;
 		} catch (err) {
 			await store.update(EVENTO, id, { estado: 'error' });
+			await cerrar(conector, text(row.dedupe_key));
 			await aviso(store, text(cuenta._id), `inbox:${id}`, ahora);
 			print_console_log('error', `canales inbox: ${err instanceof Error ? err.message : String(err)}`);
 		}
@@ -427,20 +532,55 @@ export async function correr_conciliacion(
 	return { corregidas: resultado.corregidas, alertas: resultado.alertas, profundas };
 }
 
+export async function correr_fba(
+	store: ImperiumStore,
+	conectores: RegistroConectores,
+): Promise<{ cuentas: number; ajustados: number }> {
+	let cuentas_n = 0;
+	let ajustados = 0;
+	for (const cuenta of await filas(store, CUENTA)) {
+		const conector = conectores.para(text(cuenta.canal));
+		if (!conector?.inventario_fba) continue;
+		const resumenes = await conector.inventario_fba(text(cuenta._id));
+		const sync = await sincronizar_existencia_fba(store, resumenes, {
+			cuenta_id: text(cuenta._id),
+			alias: text(cuenta.alias),
+		});
+		cuentas_n += 1;
+		ajustados += sync.ajustados;
+	}
+	return { cuentas: cuentas_n, ajustados };
+}
+
+export async function correr_finanzas(
+	store: ImperiumStore,
+	conectores: RegistroConectores,
+	ahora: Date = new Date(),
+): Promise<{ cuentas: number }> {
+	let cuentas_n = 0;
+	for (const cuenta of await filas(store, CUENTA)) {
+		const id = text(cuenta._id);
+		const conector = conectores.para(text(cuenta.canal));
+		if (!id || !conector?.liquidaciones) continue;
+		const desde = text(cuenta.finanzas_desde) || new Date(ahora.getTime() - JOBS_AMAZON[1].every_ms).toISOString();
+		await conector.liquidaciones(id, desde);
+		await store.update(CUENTA, id, { finanzas_desde: ahora.toISOString() });
+		cuentas_n += 1;
+	}
+	return { cuentas: cuentas_n };
+}
+
 export async function correr_limpieza(
 	store: ImperiumStore,
 	ahora: Date = new Date(),
+	conectores: RegistroConectores = conectores_registrados(),
 ): Promise<{ personales: number; bitacora: number }> {
-	const corte = ahora.getTime() - RETENCION_PERSONAL_DIAS * 86_400_000;
-	let personales = 0;
-	for (const pedido of await filas(store, PEDIDO)) {
-		if (!CIERRES.has(text(pedido.estado))) continue;
-		const ts = Date.parse(text(pedido.cerrado_en || pedido.updated_at || pedido.created_at));
-		if (!Number.isFinite(ts) || ts >= corte) continue;
-		if (pedido.direccion_enc == null && pedido.raw_enc == null) continue;
-		await store.update(PEDIDO, text(pedido._id), { direccion_enc: null, raw_enc: null });
-		personales += 1;
-	}
+	const personales_ids = await purgar_datos_comprador(store, ahora, async (cuenta_id) => {
+		const cuenta = (await filas(store, CUENTA)).find((row) => text(row._id) === cuenta_id);
+		const conector = cuenta ? conectores.para(text(cuenta.canal)) : null;
+		if (!conector?.retencion_direccion_dias) return null;
+		return conector.retencion_direccion_dias(cuenta_id);
+	});
 	const rows = await filas(store, BITACORA);
 	const viejas = new Set(purgar_bitacora(rows, ahora));
 	let bitacora = 0;
@@ -450,7 +590,7 @@ export async function correr_limpieza(
 		await store.update(BITACORA, id, { is_active: false });
 		bitacora += 1;
 	}
-	return { personales, bitacora };
+	return { personales: personales_ids.length, bitacora };
 }
 
 export async function correr_job_canales(
@@ -460,24 +600,28 @@ export async function correr_job_canales(
 ): Promise<void> {
 	const ahora = opts.now ?? new Date();
 	const conectores = opts.conectores ?? conectores_registrados();
-	if (!(await hay_cuenta_activa(store))) return;
+	const canal = id === 'fba' || id === 'finanzas' ? 'amazon' : undefined;
+	if (!(await hay_cuenta_activa(store, canal))) return;
 	if (id === 'inbox') await correr_inbox(store, conectores, ahora);
 	else if (id === 'outbox') await correr_outbox(store, conectores, ahora);
 	else if (id === 'stock-delta') await pasar_stock_delta(store, ahora);
 	else if (id === 'tokens') await correr_tokens(store, conectores, ahora);
 	else if (id === 'conciliacion') await correr_conciliacion(store, ahora);
-	else if (id === 'limpieza') await correr_limpieza(store, ahora);
+	else if (id === 'limpieza') await correr_limpieza(store, ahora, conectores);
+	else if (id === 'fba') await correr_fba(store, conectores);
+	else if (id === 'finanzas') await correr_finanzas(store, conectores, ahora);
 }
 
 function jobs_desde_archivo(): Array<{ id: string; every_ms: number }> {
 	try {
 		const raw = readFileSync(new URL('../../catalog.json', import.meta.url), 'utf8');
-		const jobs = jobs_del_catalogo(JSON.parse(raw) as { subjects?: Array<{ slug?: string }> });
+		const catalog = JSON.parse(raw) as { subjects?: Array<{ slug?: string }> };
+		const jobs = [...jobs_del_catalogo(catalog), ...jobs_amazon_del_catalogo(catalog)];
 		if (jobs.length) return jobs;
 	} catch {
 		// Sin catálogo al lado del núcleo, valen las constantes de §3.6.
 	}
-	return JOBS_CANALES.map((job) => ({ id: job.id, every_ms: job.every_ms }));
+	return [...JOBS_CANALES, ...JOBS_AMAZON].map((job) => ({ id: job.id, every_ms: job.every_ms }));
 }
 
 export function start_canales_jobs(

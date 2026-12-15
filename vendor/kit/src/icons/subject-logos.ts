@@ -33,6 +33,10 @@ export const SUBJECT_SLUGS = [
 	'tienda',
 	'database-manager',
 	'herramientas',
+	'ingresos',
+	'tramites',
+	'canales',
+	'canal-amazon',
 	'canal-tienda-propia',
 ] as const;
 

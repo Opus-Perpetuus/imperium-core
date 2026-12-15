@@ -20,6 +20,7 @@
 import { apply_quant_delta, find_warehouse_location, product_has_quants } from './delivery-return-flow.ts';
 import type { ImperiumDoc } from './envelope.ts';
 import { compute_picking_route, round_quantity } from './inventory-picking.ts';
+import { es_canal_externo, es_canal_externo_en_arbol } from './location-flow.ts';
 import { allow_negative_stock } from './negative-stock.ts';
 import type { ImperiumStore } from './store.ts';
 import { scope_stock, warehouse_scope, type WarehouseScope } from './warehouse-scope.ts';
@@ -440,7 +441,14 @@ export async function reservar(store: ImperiumStore, entrada: ReservaEntrada): P
 					porciones.push(porcion_desborde(scope, restante));
 				}
 			} else {
-				const route = await compute_picking_route(store, producto_id, cantidad, { ubicaciones: scope.ids });
+				// El pedido de FBA o Full aparta en su almacén virtual. Otro alcance
+				// sigue sin surtir desde canal_externo.
+				const incluir_canal_externo =
+					es_canal_externo(scope.almacen) || (await es_canal_externo_en_arbol(store, scope.almacen));
+				const route = await compute_picking_route(store, producto_id, cantidad, {
+					ubicaciones: scope.ids,
+					incluir_canal_externo,
+				});
 				const filas: ImperiumDoc[] = [];
 				for (const renglon of route.renglones) {
 					if (!filas.length) {

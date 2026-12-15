@@ -72,6 +72,7 @@ const SUBJECT_ICONS: Record<string, string> = {
 	'configuraciones-de-vista': 'fa-table-columns',
 	tienda: 'fa-store',
 	canales: 'fa-shop',
+	'canal-amazon': 'fa-box',
 	'canal-tienda-propia': 'fa-bag-shopping',
 };
 

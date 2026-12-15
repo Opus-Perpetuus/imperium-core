@@ -330,7 +330,7 @@ describe('jobs de canales', () => {
 		store.data['evento-entrante'].push({ _id: 'ev-1', cuenta_ext: 'shop-1', topic: 'orders', estado: 'aplicado' });
 		const vistas = lecturas(store);
 		await correr_job_canales(store, 'inbox', { conectores: NO_CONECTA, now: AHORA });
-		expect(vistas).toEqual(['find_many:cuenta-canal', 'find_many:evento-entrante']);
+		expect(vistas).toEqual(['find_many:cuenta-canal', 'find_many:cuenta-canal', 'find_many:evento-entrante']);
 	});
 
 	test('sin cursor guardado stock-delta arranca en el último movimiento sin recorrer el historial', async () => {

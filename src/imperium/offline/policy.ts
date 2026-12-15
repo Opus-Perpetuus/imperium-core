@@ -207,6 +207,12 @@ const APP_OVERRIDES: Record<
 		primary: { name: "conectar_cuenta", policy: "no" },
 		explanation: "Conectar una tienda y publicar stock requiere servidor.",
 	},
+	"canal-amazon": {
+		create: "no",
+		edit: "no",
+		primary: { name: "conectar_cuenta", policy: "no" },
+		explanation: "Conectar Amazon y publicar stock requiere servidor.",
+	},
 	"canal-tienda-propia": {
 		create: "no",
 		edit: "no",

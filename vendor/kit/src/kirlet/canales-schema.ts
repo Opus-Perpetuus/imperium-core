@@ -8,7 +8,7 @@ import { secret_field } from "./secret-field.js";
 import type { KirletSchemaBundle, KirletTableDecl } from "./schema.js";
 
 export const CANALES_TECHNICAL_ID = "subject-canales";
-export const CANALES_SCHEMA_VERSION = 1;
+export const CANALES_SCHEMA_VERSION = 3;
 
 const secreto = secret_field({ slug: "canales" });
 
@@ -39,6 +39,7 @@ export const TABLA_CUENTA_CANAL: KirletTableDecl = {
     col("serie_pedidos", "text"),
     col("usuario_responsable", "text"),
     col("facturacion", "text"),
+    col("retencion_direccion_dias", "integer"),
     col("ultima_sync", "text"),
     col("salud_webhooks", "text"),
     col("config_json", "json"),
@@ -123,6 +124,9 @@ export const TABLA_PEDIDO_EXTERNO: KirletTableDecl = {
     col("guia", "text"),
     col("pedido_imperium_id", "text"),
     col("cfdi_id", "text"),
+    col("facturacion", "text"),
+    col("cerrado_en", "text"),
+    col("entregado_en", "text"),
     secreto.column("raw_enc"),
     col("recibido_en", "text"),
     col("actualizado_canal_en", "text"),
