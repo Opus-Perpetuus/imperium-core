@@ -1998,6 +1998,72 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-inventario-almacen-movil-conteo",
+    "name": "Conteo físico en el celular",
+    "description": "En 360 px y en el Android de 6 pulgadas el conteo abre en la ubicación y el botón de cámara cabe en la pantalla.",
+    "icon": "fa-boxes-stacked",
+    "module_model_id": "InventoryMovement",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "almacen-movil-conteo-paso-1",
+        "title": "Revisa «Escanear con cámara»",
+        "body": "La ubicación se escanea con la cámara; el producto se escanea en el paso de agregar producto",
+        "route": "/internal/inventory-physical-count",
+        "route_kind": "inicio",
+        "anchor_attr": "conteo-escaner",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-inventario-almacen-movil-existencias",
+    "name": "Existencias por ubicación en el celular",
+    "description": "En 360 px y en el Android de 6 pulgadas la lista de existencias muestra el escáner de producto y sus controles caben en la pantalla.",
+    "icon": "fa-boxes-stacked",
+    "module_model_id": "InventoryMovement",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "almacen-movil-existencias-paso-1",
+        "title": "Revisa «Producto»",
+        "body": "El código del producto se escanea o se escribe en la lista, sin desborde horizontal",
+        "route": "/internal/inventory-stock-quant",
+        "route_kind": "inicio",
+        "anchor_attr": "view-list-escaner",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-inventario-almacen-movil-recepcion",
+    "name": "Recepción en el celular",
+    "description": "En 360 px y en el Android de 6 pulgadas la lista de recepciones muestra el escáner y sus controles caben en la pantalla.",
+    "icon": "fa-boxes-stacked",
+    "module_model_id": "InventoryMovement",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "almacen-movil-recepcion-paso-1",
+        "title": "Revisa «Producto»",
+        "body": "En la lista se busca por código. Al abrir una recepción, las líneas son tarjetas y el producto se escanea en recepcion-escaner-producto",
+        "route": "/internal/inventory-reception",
+        "route_kind": "inicio",
+        "anchor_attr": "view-list-escaner",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-inventario-caducidades",
     "name": "Lotes por vencer en Reportes comerciales",
     "description": "Gerencia consulta los lotes vencidos o por vencer en los próximos días y ve el lote QA-IA que vence en 20 días con su ubicación y cantidad.",
@@ -2618,17 +2684,28 @@
       {
         "order": 1,
         "step_id": "traslado-apartado-paso-1",
-        "title": "Escribe en «Ubicación origen»",
-        "body": "Código de la ubicación de origen (se puede escanear)",
+        "title": "Revisa «Escanear producto»",
+        "body": "En 360 px y en el Android de 6 pulgadas el producto se puede escanear sin salirse de la pantalla",
         "route": "/internal/inventory-movement/traslado",
         "route_kind": "inicio",
-        "anchor_attr": "traslado-origen",
-        "action_hint": "input",
+        "anchor_attr": "traslado-escaner-producto",
+        "action_hint": "observe",
         "placement": "auto"
       },
       {
         "order": 2,
         "step_id": "traslado-apartado-paso-2",
+        "title": "Escribe en «Ubicación origen»",
+        "body": "Código de la ubicación de origen (se puede escanear)",
+        "route": "/internal/inventory-movement/traslado",
+        "route_kind": "confirmada",
+        "anchor_attr": "traslado-origen",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "traslado-apartado-paso-3",
         "title": "Escribe en «Producto (código)»",
         "body": "Escribe en «Producto (código)».",
         "route": "/internal/inventory-movement/traslado",
@@ -2638,8 +2715,8 @@
         "placement": "auto"
       },
       {
-        "order": 3,
-        "step_id": "traslado-apartado-paso-3",
+        "order": 4,
+        "step_id": "traslado-apartado-paso-4",
         "title": "Escribe en «Ubicación destino»",
         "body": "Otro almacén; dentro del mismo almacén lo apartado sí se mueve",
         "route": "/internal/inventory-movement/traslado",
@@ -2649,8 +2726,8 @@
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "traslado-apartado-paso-4",
+        "order": 5,
+        "step_id": "traslado-apartado-paso-5",
         "title": "Escribe en «Cantidad»",
         "body": "Escribe en «Cantidad». Valor: 1.",
         "route": "/internal/inventory-movement/traslado",
@@ -2661,8 +2738,8 @@
         "expected_value": "1"
       },
       {
-        "order": 5,
-        "step_id": "traslado-apartado-paso-5",
+        "order": 6,
+        "step_id": "traslado-apartado-paso-6",
         "title": "Haz clic en «Registrar traslado»",
         "body": "Todo lo del origen está apartado por el pedido del seed",
         "route": "/internal/inventory-movement/traslado",
@@ -2672,8 +2749,8 @@
         "placement": "auto"
       },
       {
-        "order": 6,
-        "step_id": "traslado-apartado-paso-6",
+        "order": 7,
+        "step_id": "traslado-apartado-paso-7",
         "title": "Revisa «apartado por el pedido»",
         "body": "Revisa «apartado por el pedido».",
         "route": "/internal/inventory-movement/traslado",

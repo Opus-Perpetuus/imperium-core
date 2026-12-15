@@ -14,7 +14,16 @@ const AUTOMATIC_MATCH = new Set(['_id', 'name', 'description']);
  */
 const AUTOMATIC_NATURAL_KEYS: Record<string, readonly string[]> = {
 	products: ['codigo'],
+	'inventory-internal-location': ['codigo'],
 };
+
+/** Coincidencia de varias columnas. Existencias y mínimos no tienen un código único. */
+const AUTOMATIC_COMPOSITE_KEYS: Record<string, readonly string[]> = {
+	'inventory-stock-quant': ['producto_codigo', 'ubicacion_codigo'],
+	'inventory-stock-level': ['producto_codigo', 'almacen_codigo'],
+};
+
+const COMPOSITE_LOT_FIELDS = ['lote', 'lote_codigo'] as const;
 
 export async function run_batch_import(params: {
 	store: ImperiumStore;
@@ -176,17 +185,18 @@ async function prepare_batch_row(
 	const processed: ImperiumDoc = { ...raw };
 	normalize_code_fields(processed);
 	if (opts.derive_variant_from_name) apply_variant_from_name(store, resource, processed);
-	if (processed.is_active !== undefined) {
-		const parsed = parse_excel_boolean(processed.is_active);
+	for (const field of ['is_active', 'permite_almacenaje'] as const) {
+		if (processed[field] === undefined) continue;
+		const parsed = parse_excel_boolean(processed[field]);
 		if (parsed === null) {
 			row_errors.push(
-				`❌ Campo 'is_active': Valor booleano inválido '${processed.is_active}'. ` +
+				`❌ Campo '${field}': Valor booleano inválido '${processed[field]}'. ` +
 					`Formato correcto: VERDADERO, FALSO, TRUE, FALSE, SI, NO, 1 o 0.`,
 			);
 		} else if (parsed === undefined) {
-			delete processed.is_active;
+			delete processed[field];
 		} else {
-			processed.is_active = parsed;
+			processed[field] = parsed;
 		}
 	}
 
@@ -299,7 +309,6 @@ async function resolve_existing(
 		if (store.column_names(resource).has(field)) add(field, processed[field]);
 	}
 	if (requested_match_field) add(requested_match_field, processed[requested_match_field]);
-	if (!strategies.length) return { record_id: null, warnings: [], error: null };
 
 	const matches = new Map<string, string[]>();
 	for (const strategy of strategies) {
@@ -307,6 +316,11 @@ async function resolve_existing(
 		if (found.error) return { record_id: null, warnings: [], error: found.error };
 		if (!found.record_id) continue;
 		matches.set(found.record_id, [...(matches.get(found.record_id) ?? []), strategy.field]);
+	}
+	const composite = await match_composite_key(store, resource, processed);
+	if (composite.error) return { record_id: null, warnings: [], error: composite.error };
+	if (composite.record_id && composite.label) {
+		matches.set(composite.record_id, [...(matches.get(composite.record_id) ?? []), composite.label]);
 	}
 	if (!matches.size) return { record_id: null, warnings: [], error: null };
 	if (matches.size > 1) {
@@ -361,6 +375,47 @@ async function find_exact_batch_match(
 	}
 	const id = rows[0]?._id ? String(rows[0]._id) : null;
 	return { record_id: id, error: null };
+}
+
+async function match_composite_key(
+	store: ImperiumStore,
+	resource: string,
+	processed: ImperiumDoc,
+): Promise<{ record_id: string | null; label: string; error: string | null }> {
+	const base = AUTOMATIC_COMPOSITE_KEYS[resource];
+	if (!base) return { record_id: null, label: '', error: null };
+	const names = store.column_names(resource);
+	if (!base.every((field) => names.has(field))) return { record_id: null, label: '', error: null };
+	const where: Record<string, unknown> = {};
+	for (const field of base) {
+		const value = processed[field];
+		if (!has_match_value(value)) return { record_id: null, label: '', error: null };
+		where[field] = value;
+	}
+	const extras: string[] = [];
+	for (const field of COMPOSITE_LOT_FIELDS) {
+		if (!names.has(field) || !has_match_value(processed[field])) continue;
+		where[field] = processed[field];
+		extras.push(field);
+	}
+	const label = [...base, ...extras].join('+');
+	const { rows } = await store.find_many(resource, {
+		where,
+		take: 2,
+		include_inactive: true,
+		populate: false,
+	});
+	if (rows.length > 1) {
+		return {
+			record_id: null,
+			label,
+			error:
+				`❌ ${label}: Se encontraron múltiples registros con la misma coincidencia. ` +
+				'La importación no puede decidir cuál actualizar. Incluye el lote si hay más de uno.',
+		};
+	}
+	const id = rows[0]?._id ? String(rows[0]._id) : null;
+	return { record_id: id, label, error: null };
 }
 
 /**
