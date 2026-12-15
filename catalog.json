@@ -4,7 +4,7 @@
   "kit": "@opus-perpetuus/imperium-core-kit",
   "core": "ghcr.io/opus-perpetuus/imperium-core:13.67.0",
   "forked_from": "@opus-perpetuus/kirel-nox-kit@0.5.18",
-  "count": 24,
+  "count": 26,
   "subjects": [
     {
       "slug": "almacen",
@@ -20066,6 +20066,1137 @@
             }
           ]
         }
+      ]
+    },
+    {
+      "slug": "canales",
+      "name": "Canales de venta",
+      "path": "/canales",
+      "kind": "module",
+      "menu_ref": "canales-menu-root",
+      "catalog_id": "SUBJECT-canales",
+      "technical_id": "subject-canales",
+      "depends_on": [
+        "subject-almacen",
+        "subject-ventas",
+        "subject-facturacion-electronica"
+      ],
+      "depends_optional": [
+        "subject-logistica"
+      ],
+      "image": "ghcr.io/opus-perpetuus/subject-canales:0.1.0",
+      "repo": "Opus-Perpetuus/imperium-subject-canales",
+      "dir": "workspace/imperium-subject-canales",
+      "modules": [
+        {
+          "resource": "cuenta-canal",
+          "table": "cuenta_canal",
+          "name": "Cuentas",
+          "path": "/canales",
+          "collection": "cuenta-canal",
+          "model_file": "subjects/canales/cuenta-canal",
+          "icon": "fa-shop",
+          "columns": [
+            {
+              "name": "canal",
+              "mongo": "canal",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "canal"
+            },
+            {
+              "name": "alias",
+              "mongo": "alias",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "alias"
+            },
+            {
+              "name": "external_account_id",
+              "mongo": "external_account_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta externa"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "almacenes_origen",
+              "mongo": "almacenes_origen",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "almacenes de origen"
+            },
+            {
+              "name": "lista_precios_id",
+              "mongo": "lista_precios_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "lista de precios"
+            },
+            {
+              "name": "config_json",
+              "mongo": "config_json",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "configuración de la app"
+            },
+            {
+              "name": "regla_precio",
+              "mongo": "regla_precio",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "regla de precio"
+            },
+            {
+              "name": "regla_stock_default",
+              "mongo": "regla_stock_default",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "regla de stock"
+            },
+            {
+              "name": "token_expira_en",
+              "mongo": "token_expira_en",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "el token expira"
+            }
+          ],
+          "menu_ref": "canales-cuentas"
+        },
+        {
+          "resource": "publicacion",
+          "table": "publicacion",
+          "name": "Publicaciones",
+          "path": "/canales/publicaciones",
+          "collection": "publicacion",
+          "model_file": "subjects/canales/publicacion",
+          "icon": "fa-bullhorn",
+          "columns": [
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "producto_id",
+              "mongo": "producto_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto"
+            },
+            {
+              "name": "external_id",
+              "mongo": "external_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "id externo"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "stock_publicado",
+              "mongo": "stock_publicado",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "stock publicado"
+            },
+            {
+              "name": "logistica",
+              "mongo": "logistica",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "logistica"
+            }
+          ],
+          "menu_ref": "canales-publicaciones"
+        },
+        {
+          "resource": "pedido-externo",
+          "table": "pedido_externo",
+          "name": "Pedidos externos",
+          "path": "/canales/pedidos",
+          "collection": "pedido-externo",
+          "model_file": "subjects/canales/pedido-externo",
+          "icon": "fa-receipt",
+          "columns": [
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "external_order_id",
+              "mongo": "external_order_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "pedido externo"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "total",
+              "mongo": "total",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "total"
+            },
+            {
+              "name": "pedido_imperium_id",
+              "mongo": "pedido_imperium_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "pedido de ventas"
+            }
+          ],
+          "menu_ref": "canales-pedidos"
+        },
+        {
+          "resource": "regla-reparto",
+          "table": "regla_reparto",
+          "name": "Reglas de reparto",
+          "path": "/canales/reglas",
+          "collection": "regla-reparto",
+          "model_file": "subjects/canales/regla-reparto",
+          "icon": "fa-scale-balanced",
+          "columns": [
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "modo",
+              "mongo": "modo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "modo"
+            },
+            {
+              "name": "valor",
+              "mongo": "valor",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "valor"
+            },
+            {
+              "name": "colchon",
+              "mongo": "colchon",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "colchón"
+            },
+            {
+              "name": "tope",
+              "mongo": "tope",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "tope"
+            }
+          ],
+          "menu_ref": "canales-reglas"
+        },
+        {
+          "resource": "evento-entrante",
+          "table": "evento_entrante",
+          "name": "Bandeja de eventos",
+          "path": "/canales/eventos",
+          "collection": "evento-entrante",
+          "model_file": "subjects/canales/evento-entrante",
+          "icon": "fa-inbox",
+          "columns": [
+            {
+              "name": "conector",
+              "mongo": "conector",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "conector"
+            },
+            {
+              "name": "topic",
+              "mongo": "topic",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "tema"
+            },
+            {
+              "name": "dedupe_key",
+              "mongo": "dedupe_key",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "clave"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            }
+          ],
+          "menu_ref": "canales-eventos"
+        },
+        {
+          "resource": "trabajo-salida",
+          "table": "trabajo_salida",
+          "name": "Trabajos de salida",
+          "path": "/canales/trabajos",
+          "collection": "trabajo-salida",
+          "model_file": "subjects/canales/trabajo-salida",
+          "icon": "fa-paper-plane",
+          "columns": [
+            {
+              "name": "tipo",
+              "mongo": "tipo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "tipo"
+            },
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "prioridad",
+              "mongo": "prioridad",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "prioridad"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "intentos",
+              "mongo": "intentos",
+              "pg": "integer",
+              "crud": "number",
+              "component": "input-number",
+              "label": "intentos"
+            },
+            {
+              "name": "coalesce_key",
+              "mongo": "coalesce_key",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "coalesce"
+            }
+          ],
+          "menu_ref": "canales-trabajos"
+        },
+        {
+          "resource": "bitacora-api",
+          "table": "bitacora_api",
+          "name": "Bitácora",
+          "path": "/canales/bitacora",
+          "collection": "bitacora-api",
+          "model_file": "subjects/canales/bitacora-api",
+          "icon": "fa-heart-pulse",
+          "columns": [
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "endpoint",
+              "mongo": "endpoint",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "endpoint"
+            },
+            {
+              "name": "status",
+              "mongo": "status",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "ms",
+              "mongo": "ms",
+              "pg": "integer",
+              "crud": "number",
+              "component": "input-number",
+              "label": "ms"
+            },
+            {
+              "name": "ts",
+              "mongo": "ts",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "momento"
+            }
+          ],
+          "menu_ref": "canales-bitacora"
+        },
+        {
+          "resource": "mapeo-sku",
+          "table": "mapeo_sku",
+          "name": "Mapeo de SKU",
+          "path": "/canales/mapeo-sku",
+          "collection": "mapeo-sku",
+          "model_file": "subjects/canales/mapeo-sku",
+          "icon": "fa-link",
+          "columns": [
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "sku_canal",
+              "mongo": "sku_canal",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "sku del canal"
+            },
+            {
+              "name": "producto_id",
+              "mongo": "producto_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto"
+            }
+          ],
+          "menu_ref": ""
+        },
+        {
+          "resource": "pedido-externo-linea",
+          "table": "pedido_externo_linea",
+          "name": "Líneas de pedido externo",
+          "path": "/canales/pedido-linea",
+          "collection": "pedido-externo-linea",
+          "model_file": "subjects/canales/pedido-externo-linea",
+          "icon": "fa-list",
+          "columns": [
+            {
+              "name": "pedido_id",
+              "mongo": "pedido_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "pedido"
+            },
+            {
+              "name": "external_line_id",
+              "mongo": "external_line_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "línea externa"
+            },
+            {
+              "name": "producto_id",
+              "mongo": "producto_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto"
+            },
+            {
+              "name": "cantidad",
+              "mongo": "cantidad",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "cantidad"
+            }
+          ],
+          "menu_ref": ""
+        },
+        {
+          "resource": "reserva-canal",
+          "table": "reserva_canal",
+          "name": "Reservas de canal",
+          "path": "/canales/reserva",
+          "collection": "reserva-canal",
+          "model_file": "subjects/canales/reserva-canal",
+          "icon": "fa-lock",
+          "columns": [
+            {
+              "name": "linea_id",
+              "mongo": "linea_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "línea"
+            },
+            {
+              "name": "dedupe_key",
+              "mongo": "dedupe_key",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "clave"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "cantidad",
+              "mongo": "cantidad",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "cantidad"
+            }
+          ],
+          "menu_ref": ""
+        }
+      ],
+      "menus": [
+        {
+          "name": "Cuentas",
+          "menu_ref": "canales-cuentas",
+          "path": "/canales",
+          "icon": "fa-shop",
+          "parent_ref": "canales-menu-root",
+          "resources": [
+            "cuenta-canal"
+          ]
+        },
+        {
+          "name": "Publicaciones",
+          "menu_ref": "canales-publicaciones",
+          "path": "/canales/publicaciones",
+          "icon": "fa-bullhorn",
+          "parent_ref": "canales-menu-root",
+          "resources": [
+            "publicacion"
+          ]
+        },
+        {
+          "name": "Pedidos externos",
+          "menu_ref": "canales-pedidos",
+          "path": "/canales/pedidos",
+          "icon": "fa-receipt",
+          "parent_ref": "canales-menu-root",
+          "resources": [
+            "pedido-externo"
+          ]
+        },
+        {
+          "name": "Reglas de reparto",
+          "menu_ref": "canales-reglas",
+          "path": "/canales/reglas",
+          "icon": "fa-scale-balanced",
+          "parent_ref": "canales-menu-root",
+          "resources": [
+            "regla-reparto"
+          ]
+        },
+        {
+          "name": "Bandeja de eventos",
+          "menu_ref": "canales-eventos",
+          "path": "/canales/eventos",
+          "icon": "fa-inbox",
+          "parent_ref": "canales-menu-root",
+          "resources": [
+            "evento-entrante"
+          ]
+        },
+        {
+          "name": "Trabajos de salida",
+          "menu_ref": "canales-trabajos",
+          "path": "/canales/trabajos",
+          "icon": "fa-paper-plane",
+          "parent_ref": "canales-menu-root",
+          "resources": [
+            "trabajo-salida"
+          ]
+        },
+        {
+          "name": "Bitácora",
+          "menu_ref": "canales-bitacora",
+          "path": "/canales/bitacora",
+          "icon": "fa-heart-pulse",
+          "parent_ref": "canales-menu-root",
+          "resources": [
+            "bitacora-api"
+          ]
+        }
+      ],
+      "permissions": [
+        {
+          "id": "subject.canales.cuenta-canal.read",
+          "label": "Cuentas: leer"
+        },
+        {
+          "id": "subject.canales.cuenta-canal.write",
+          "label": "Cuentas: escribir"
+        },
+        {
+          "id": "subject.canales.publicacion.read",
+          "label": "Publicaciones: leer"
+        },
+        {
+          "id": "subject.canales.publicacion.write",
+          "label": "Publicaciones: escribir"
+        },
+        {
+          "id": "subject.canales.mapeo-sku.read",
+          "label": "Mapeo de SKU: leer"
+        },
+        {
+          "id": "subject.canales.mapeo-sku.write",
+          "label": "Mapeo de SKU: escribir"
+        },
+        {
+          "id": "subject.canales.regla-reparto.read",
+          "label": "Reglas de reparto: leer"
+        },
+        {
+          "id": "subject.canales.regla-reparto.write",
+          "label": "Reglas de reparto: escribir"
+        },
+        {
+          "id": "subject.canales.pedido-externo.read",
+          "label": "Pedidos externos: leer"
+        },
+        {
+          "id": "subject.canales.pedido-externo.write",
+          "label": "Pedidos externos: escribir"
+        },
+        {
+          "id": "subject.canales.pedido-externo-linea.read",
+          "label": "Líneas de pedido externo: leer"
+        },
+        {
+          "id": "subject.canales.pedido-externo-linea.write",
+          "label": "Líneas de pedido externo: escribir"
+        },
+        {
+          "id": "subject.canales.reserva-canal.read",
+          "label": "Reservas de canal: leer"
+        },
+        {
+          "id": "subject.canales.reserva-canal.write",
+          "label": "Reservas de canal: escribir"
+        },
+        {
+          "id": "subject.canales.evento-entrante.read",
+          "label": "Bandeja de eventos: leer"
+        },
+        {
+          "id": "subject.canales.evento-entrante.write",
+          "label": "Bandeja de eventos: escribir"
+        },
+        {
+          "id": "subject.canales.trabajo-salida.read",
+          "label": "Trabajos de salida: leer"
+        },
+        {
+          "id": "subject.canales.trabajo-salida.write",
+          "label": "Trabajos de salida: escribir"
+        },
+        {
+          "id": "subject.canales.bitacora-api.read",
+          "label": "Bitácora: leer"
+        },
+        {
+          "id": "subject.canales.bitacora-api.write",
+          "label": "Bitácora: escribir"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "cuentas",
+          "title": "Cuentas",
+          "subtitle": "Estado de cada tienda",
+          "icon": "store",
+          "size": "md",
+          "capability": "embedded",
+          "placement": "both",
+          "pageId": "cuentas",
+          "permission": "subject.canales.cuenta-canal.read",
+          "bind": {
+            "resource": "cuenta-canal",
+            "metric": "count"
+          }
+        },
+        {
+          "id": "pedidos-por-surtir",
+          "title": "Pedidos por surtir",
+          "subtitle": "Bandeja de todos los canales",
+          "icon": "clipboard",
+          "size": "sm",
+          "capability": "embedded",
+          "placement": "both",
+          "pageId": "pedidos-externos",
+          "permission": "subject.canales.pedido-externo.read",
+          "bind": {
+            "resource": "pedido-externo",
+            "metric": "count"
+          }
+        },
+        {
+          "id": "eventos",
+          "title": "Bandeja de eventos",
+          "subtitle": "Entradas sin procesar",
+          "icon": "inbox",
+          "size": "sm",
+          "capability": "embedded",
+          "placement": "in-app",
+          "pageId": "eventos",
+          "permission": "subject.canales.evento-entrante.read",
+          "bind": {
+            "resource": "evento-entrante",
+            "metric": "count"
+          }
+        }
+      ],
+      "jobs": [
+        { "id": "inbox", "every_ms": 5000 },
+        { "id": "outbox", "every_ms": 5000 },
+        { "id": "stock-delta", "every_ms": 15000 },
+        { "id": "tokens", "every_ms": 600000 },
+        { "id": "conciliacion", "every_ms": 3600000 },
+        { "id": "limpieza", "every_ms": 86400000 }
+      ]
+    },
+    {
+      "slug": "canal-tienda-propia",
+      "name": "Tienda propia",
+      "path": "/canal-tienda-propia",
+      "kind": "module",
+      "menu_ref": "canal-tienda-propia-menu-root",
+      "catalog_id": "SUBJECT-canal-tienda-propia",
+      "technical_id": "subject-canal-tienda-propia",
+      "depends_on": [
+        "subject-canales",
+        "subject-tienda"
+      ],
+      "image": "ghcr.io/opus-perpetuus/subject-canal-tienda-propia:0.1.0",
+      "repo": "Opus-Perpetuus/imperium-subject-canal-tienda-propia",
+      "dir": "workspace/imperium-subject-canal-tienda-propia",
+      "modules": [
+        {
+          "resource": "cuenta-tienda",
+          "table": "cuenta_tienda",
+          "name": "Cuentas",
+          "path": "/canal-tienda-propia",
+          "collection": "cuenta-tienda",
+          "model_file": "subjects/canal-tienda-propia/cuenta-tienda",
+          "icon": "fa-bag-shopping",
+          "columns": [
+            {
+              "name": "nombre",
+              "mongo": "nombre",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "nombre"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "expira_en",
+              "mongo": "expira_en",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "vence"
+            },
+            {
+              "name": "scopes",
+              "mongo": "scopes",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "alcances"
+            }
+          ],
+          "menu_ref": "canal-tienda-propia-cuentas"
+        },
+        {
+          "resource": "publicacion-tienda",
+          "table": "publicacion_tienda",
+          "name": "Publicaciones",
+          "path": "/canal-tienda-propia/publicaciones",
+          "collection": "publicacion-tienda",
+          "model_file": "subjects/canal-tienda-propia/publicacion-tienda",
+          "icon": "fa-bullhorn",
+          "columns": [
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "producto_id",
+              "mongo": "producto_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto"
+            },
+            {
+              "name": "external_id",
+              "mongo": "external_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "id externo"
+            },
+            {
+              "name": "sku",
+              "mongo": "sku",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "sku"
+            },
+            {
+              "name": "stock",
+              "mongo": "stock",
+              "pg": "numeric",
+              "crud": "number",
+              "component": "input-number",
+              "label": "stock"
+            },
+            {
+              "name": "precio",
+              "mongo": "precio",
+              "pg": "numeric",
+              "crud": "number",
+              "component": "input-number",
+              "label": "precio"
+            },
+            {
+              "name": "source",
+              "mongo": "source",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "origen"
+            },
+            {
+              "name": "destacado",
+              "mongo": "destacado",
+              "pg": "boolean",
+              "crud": "boolean",
+              "component": "input-checkbox",
+              "label": "destacado"
+            }
+          ],
+          "menu_ref": "canal-tienda-propia-publicaciones"
+        },
+        {
+          "resource": "reserva-checkout",
+          "table": "reserva_checkout",
+          "name": "Reservas",
+          "path": "/canal-tienda-propia/reservas",
+          "collection": "reserva-checkout",
+          "model_file": "subjects/canal-tienda-propia/reserva-checkout",
+          "icon": "fa-clock",
+          "columns": [
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "carrito_id",
+              "mongo": "carrito_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "carrito"
+            },
+            {
+              "name": "linea_id",
+              "mongo": "linea_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "línea"
+            },
+            {
+              "name": "producto_id",
+              "mongo": "producto_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto"
+            },
+            {
+              "name": "cantidad",
+              "mongo": "cantidad",
+              "pg": "numeric",
+              "crud": "number",
+              "component": "input-number",
+              "label": "cantidad"
+            },
+            {
+              "name": "dedupe_key",
+              "mongo": "dedupe_key",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "llave"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "expira_en",
+              "mongo": "expira_en",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "vence"
+            }
+          ],
+          "menu_ref": "canal-tienda-propia-reservas"
+        },
+        {
+          "resource": "entrega-tienda",
+          "table": "entrega_tienda",
+          "name": "Entregas",
+          "path": "/canal-tienda-propia/entregas",
+          "collection": "entrega-tienda",
+          "model_file": "subjects/canal-tienda-propia/entrega-tienda",
+          "icon": "fa-store",
+          "columns": [
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "pedido_id",
+              "mongo": "pedido_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "pedido"
+            },
+            {
+              "name": "modo",
+              "mongo": "modo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "modo"
+            },
+            {
+              "name": "sucursal_id",
+              "mongo": "sucursal_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "sucursal"
+            },
+            {
+              "name": "guia",
+              "mongo": "guia",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "guía"
+            }
+          ],
+          "menu_ref": "canal-tienda-propia-entregas"
+        }
+      ],
+      "menus": [
+        {
+          "name": "Cuentas",
+          "menu_ref": "canal-tienda-propia-cuentas",
+          "path": "/canal-tienda-propia",
+          "icon": "fa-bag-shopping",
+          "parent_ref": "canal-tienda-propia-menu-root",
+          "resources": [
+            "cuenta-tienda"
+          ]
+        },
+        {
+          "name": "Publicaciones",
+          "menu_ref": "canal-tienda-propia-publicaciones",
+          "path": "/canal-tienda-propia/publicaciones",
+          "icon": "fa-bullhorn",
+          "parent_ref": "canal-tienda-propia-menu-root",
+          "resources": [
+            "publicacion-tienda"
+          ]
+        },
+        {
+          "name": "Reservas",
+          "menu_ref": "canal-tienda-propia-reservas",
+          "path": "/canal-tienda-propia/reservas",
+          "icon": "fa-clock",
+          "parent_ref": "canal-tienda-propia-menu-root",
+          "resources": [
+            "reserva-checkout"
+          ]
+        },
+        {
+          "name": "Entregas",
+          "menu_ref": "canal-tienda-propia-entregas",
+          "path": "/canal-tienda-propia/entregas",
+          "icon": "fa-store",
+          "parent_ref": "canal-tienda-propia-menu-root",
+          "resources": [
+            "entrega-tienda"
+          ]
+        }
+      ],
+      "permissions": [
+        {
+          "id": "subject.canal-tienda-propia.cuenta-tienda.read",
+          "label": "Cuentas: leer"
+        },
+        {
+          "id": "subject.canal-tienda-propia.cuenta-tienda.write",
+          "label": "Cuentas: escribir"
+        },
+        {
+          "id": "subject.canal-tienda-propia.publicacion-tienda.read",
+          "label": "Publicaciones: leer"
+        },
+        {
+          "id": "subject.canal-tienda-propia.publicacion-tienda.write",
+          "label": "Publicaciones: escribir"
+        },
+        {
+          "id": "subject.canal-tienda-propia.reserva-checkout.read",
+          "label": "Reservas: leer"
+        },
+        {
+          "id": "subject.canal-tienda-propia.reserva-checkout.write",
+          "label": "Reservas: escribir"
+        },
+        {
+          "id": "subject.canal-tienda-propia.entrega-tienda.read",
+          "label": "Entregas: leer"
+        },
+        {
+          "id": "subject.canal-tienda-propia.entrega-tienda.write",
+          "label": "Entregas: escribir"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "reservas-activas",
+          "title": "Reservas de checkout",
+          "subtitle": "Apartados con vigencia",
+          "icon": "bag-shopping",
+          "size": "sm",
+          "capability": "embedded",
+          "placement": "both",
+          "pageId": "reservas",
+          "permission": "subject.canal-tienda-propia.reserva-checkout.read",
+          "bind": {
+            "resource": "reserva-checkout",
+            "metric": "count"
+          }
+        }
+      ],
+      "jobs": [
+        { "id": "inbox", "every_ms": 5000 },
+        { "id": "vencer-reservas", "every_ms": 60000 },
+        { "id": "purgar-direcciones", "every_ms": 86400000 }
       ]
     }
   ]

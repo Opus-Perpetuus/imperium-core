@@ -33,6 +33,7 @@ export const SUBJECT_SLUGS = [
 	'tienda',
 	'database-manager',
 	'herramientas',
+	'canal-tienda-propia',
 ] as const;
 
 export type SubjectSlug = (typeof SUBJECT_SLUGS)[number];

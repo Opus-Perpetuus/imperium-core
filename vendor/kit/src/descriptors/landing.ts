@@ -116,6 +116,33 @@ export function default_home_document(): Record<string, unknown> {
           },
         },
         {
+          component: "nox.catalog-grid",
+          props: {
+            block: "productos-destacados",
+            title: "Productos destacados",
+            items: [
+              {
+                title: "Playera marina",
+                subtitle: "Sportoc",
+                price_label: "$110",
+                note: "7 en existencia",
+                tallas: ["CH", "M", "G", "XG"],
+                image_url: "assets/images/landing/servicio-3.jpg",
+                href: "/tienda",
+              },
+              {
+                title: "Felpa",
+                subtitle: "Sportoc",
+                price_label: "$240",
+                note: "3 en existencia",
+                tallas: ["M", "G"],
+                image_url: "assets/images/landing/servicio-2.jpg",
+                href: "/tienda",
+              },
+            ],
+          },
+        },
+        {
           component: "nox.stats",
           props: {
             title: "Lo que ya sostiene",

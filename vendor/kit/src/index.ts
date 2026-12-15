@@ -48,6 +48,12 @@ export * from './kirlet/define-crud.js';
 export * from './kirlet/define-kirlet.js';
 export * from './kirlet/secret-field.js';
 export * from './kirlet/webhook-inbox.js';
+export * from './kirlet/canales-schema.js';
+export * from './kirlet/connector-contract.js';
+export * from './kirlet/connector-fake.js';
+export * from './kirlet/connector-conformance.js';
+export * from './kirlet/tienda-propia-schema.js';
+export * from './kirlet/tienda-propia.js';
 export * from './kirlet/serve.js';
 export {
   define_kirlet as define_subject,

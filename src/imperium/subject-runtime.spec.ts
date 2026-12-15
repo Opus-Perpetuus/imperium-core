@@ -109,11 +109,21 @@ describe('subject-runtime', () => {
 			new URL('../../../docker-compose.yml', import.meta.url),
 			'utf8',
 		);
+		const locked = new Set(
+			(
+				JSON.parse(
+					readFileSync(new URL('../../../repos.lock.json', import.meta.url), 'utf8'),
+				) as { subjects: Array<{ slug: string }> }
+			).subjects.map((s) => s.slug),
+		);
+		// Los canales corren dentro del núcleo; su servicio entra al compose cuando se publique la imagen.
+		const sin_imagen = (slug: string) =>
+			!locked.has(slug) && (slug === 'canales' || slug.startsWith('canal-'));
 		const missing: string[] = [];
 		for (const subject of catalog.subjects) {
 			const service = subject_service_name(subject.slug);
 			const declared = new RegExp(`^  ${service}:`, 'm').test(compose);
-			if (!declared) missing.push(service);
+			if (!declared && !sin_imagen(subject.slug)) missing.push(service);
 		}
 		expect(missing).toEqual([]);
 		expect(compose).toContain('subject-tienda:');

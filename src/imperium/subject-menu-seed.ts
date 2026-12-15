@@ -71,6 +71,8 @@ const SUBJECT_ICONS: Record<string, string> = {
 	'dispositivos-fisicos': 'fa-desktop',
 	'configuraciones-de-vista': 'fa-table-columns',
 	tienda: 'fa-store',
+	canales: 'fa-shop',
+	'canal-tienda-propia': 'fa-bag-shopping',
 };
 
 export function model_id_from_resource(resource: string): string {

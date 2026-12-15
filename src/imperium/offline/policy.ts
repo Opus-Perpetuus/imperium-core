@@ -201,6 +201,18 @@ const APP_OVERRIDES: Record<
 		primary: { name: "recibir_solicitud", policy: "provisional" },
 		explanation: "La solicitud queda provisional hasta que el servidor la reciba.",
 	},
+	canales: {
+		create: "no",
+		edit: "no",
+		primary: { name: "conectar_cuenta", policy: "no" },
+		explanation: "Conectar una tienda y publicar stock requiere servidor.",
+	},
+	"canal-tienda-propia": {
+		create: "no",
+		edit: "no",
+		primary: { name: "publicar_inventario", policy: "no" },
+		explanation: "Publicar el inventario de la tienda propia y apartar el checkout requiere servidor.",
+	},
 };
 
 export function catalog_slugs(): string[] {

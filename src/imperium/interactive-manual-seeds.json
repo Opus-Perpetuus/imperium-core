@@ -344,6 +344,248 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-canal-tienda-propia-canal-tienda-propia-escaparate",
+    "name": "Escaparate móvil de la tienda propia",
+    "description": "La persona ve el producto destacado, elige talla y pasa de recoger en sucursal a envío local.",
+    "icon": "fa-bag-shopping",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "canal-tienda-propia-escaparate-paso-1",
+        "title": "Revisa «Playera marina»",
+        "body": "El escaparate muestra el producto del almacén",
+        "route": "/internal/canal-tienda-propia/escaparate",
+        "route_kind": "inicio",
+        "anchor_attr": "tienda-propia-escaparate",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "canal-tienda-propia-escaparate-paso-2",
+        "title": "Haz clic en «M»",
+        "body": "Haz clic en «M».",
+        "route": "/internal/canal-tienda-propia/escaparate",
+        "route_kind": "confirmada",
+        "anchor_attr": "tienda-propia-talla-m",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "canal-tienda-propia-escaparate-paso-3",
+        "title": "Haz clic en «Recoger en sucursal»",
+        "body": "Haz clic en «Recoger en sucursal».",
+        "route": "/internal/canal-tienda-propia/escaparate",
+        "route_kind": "heredada",
+        "anchor_attr": "tienda-propia-recoger",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "canal-tienda-propia-escaparate-paso-4",
+        "title": "Haz clic en «Envío local»",
+        "body": "Haz clic en «Envío local».",
+        "route": "/internal/canal-tienda-propia/escaparate",
+        "route_kind": "heredada",
+        "anchor_attr": "tienda-propia-envio",
+        "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-canales-canales-conectar-cuenta",
+    "name": "Conectar una cuenta con la app del cliente",
+    "description": "El asistente pide la app propia del cliente, la tienda, la autorización de un administrador y el porcentaje sobre la lista.",
+    "icon": "fa-shop",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "canales-conectar-cuenta-paso-1",
+        "title": "Haz clic en «Conectar cuenta»",
+        "body": "Haz clic en «Conectar cuenta».",
+        "route": "/internal/canales",
+        "route_kind": "inicio",
+        "anchor_attr": "canales-conectar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "canales-conectar-cuenta-paso-2",
+        "title": "Escribe en «Identificador de la app del cliente»",
+        "body": "La app es del cliente. No hay broker central",
+        "route": "/internal/canales",
+        "route_kind": "heredada",
+        "anchor_attr": "canales-app-client-id",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "app-cliente-prueba"
+      },
+      {
+        "order": 3,
+        "step_id": "canales-conectar-cuenta-paso-3",
+        "title": "Haz clic en «Siguiente»",
+        "body": "Haz clic en «Siguiente».",
+        "route": "/internal/canales",
+        "route_kind": "heredada",
+        "anchor_attr": "canales-paso-siguiente",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "canales-conectar-cuenta-paso-4",
+        "title": "Haz clic en «Mercado Libre»",
+        "body": "Haz clic en «Mercado Libre».",
+        "route": "/internal/canales",
+        "route_kind": "heredada",
+        "anchor_attr": "canales-tienda-mercadolibre",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "canales-conectar-cuenta-paso-5",
+        "title": "Haz clic en «Siguiente»",
+        "body": "Haz clic en «Siguiente».",
+        "route": "/internal/canales",
+        "route_kind": "heredada",
+        "anchor_attr": "canales-paso-siguiente",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "canales-conectar-cuenta-paso-6",
+        "title": "Haz clic en «Autorizar Mercado Libre»",
+        "body": "Haz clic en «Autorizar Mercado Libre».",
+        "route": "/internal/canales",
+        "route_kind": "heredada",
+        "anchor_attr": "canales-autorizar",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "canales-conectar-cuenta-paso-7",
+        "title": "Escribe en «Alias de la cuenta»",
+        "body": "Escribe en «Alias de la cuenta». Valor: Tienda Norte.",
+        "route": "/internal/canales",
+        "route_kind": "heredada",
+        "anchor_attr": "canales-alias",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "Tienda Norte"
+      },
+      {
+        "order": 8,
+        "step_id": "canales-conectar-cuenta-paso-8",
+        "title": "Escribe en «Porcentaje sobre la lista de precios»",
+        "body": "Escribe en «Porcentaje sobre la lista de precios». Valor: 10.",
+        "route": "/internal/canales",
+        "route_kind": "heredada",
+        "anchor_attr": "canales-precio-pct",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "10"
+      },
+      {
+        "order": 9,
+        "step_id": "canales-conectar-cuenta-paso-9",
+        "title": "Haz clic en «Siguiente»",
+        "body": "Haz clic en «Siguiente».",
+        "route": "/internal/canales",
+        "route_kind": "heredada",
+        "anchor_attr": "canales-paso-siguiente",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 10,
+        "step_id": "canales-conectar-cuenta-paso-10",
+        "title": "Revisa «110 pesos»",
+        "body": "Revisa «110 pesos».",
+        "route": "/internal/canales",
+        "route_kind": "heredada",
+        "anchor_attr": "canales-resumen",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-canales-canales-hub",
+    "name": "Hub de canales de venta en tarjetas",
+    "description": "La persona abre el hub vacío y pasa a publicaciones, pedidos y bitácora. Las listas salen del núcleo.",
+    "icon": "fa-shop",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "canales-hub-paso-1",
+        "title": "Revisa «Canales de venta»",
+        "body": "El hub carga las listas en tarjetas",
+        "route": "/internal/canales",
+        "route_kind": "inicio",
+        "anchor_attr": "canales-hub",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "canales-hub-paso-2",
+        "title": "Revisa «No hay cuentas conectadas»",
+        "body": "Revisa «No hay cuentas conectadas».",
+        "route": "/internal/canales",
+        "route_kind": "confirmada",
+        "anchor_attr": "canales-hub",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "canales-hub-paso-3",
+        "title": "Haz clic en «Publicaciones»",
+        "body": "Haz clic en «Publicaciones».",
+        "route": "/internal/canales",
+        "route_kind": "confirmada",
+        "anchor_attr": "canales-publicaciones",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "canales-hub-paso-4",
+        "title": "Haz clic en «Pedidos externos»",
+        "body": "Haz clic en «Pedidos externos».",
+        "route": "/internal/canales",
+        "route_kind": "heredada",
+        "anchor_attr": "canales-pedidos",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "canales-hub-paso-5",
+        "title": "Haz clic en «Bitácora»",
+        "body": "Haz clic en «Bitácora».",
+        "route": "/internal/canales",
+        "route_kind": "heredada",
+        "anchor_attr": "canales-bitacora",
+        "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-compras-antiguedad-cxp",
     "name": "Antigüedad de saldos por pagar (CxP)",
     "description": "Consulta la pestaña de antigüedad de saldos de cuentas por pagar en Reportes comerciales.",

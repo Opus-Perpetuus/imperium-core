@@ -179,6 +179,8 @@ describe("la landing que trae el producto", () => {
     const json = JSON.stringify(default_home_document());
     expect(json).toContain("assets/images/landing/");
     expect(json).toContain("cuenta/entrar");
+    expect(json).toContain("productos-destacados");
+    expect(json).toContain("Playera marina");
   });
 });
 
