@@ -1007,6 +1007,7 @@ describe('reshape_subject_menus: /pedidos en Almacén, Logística y Ventas (tick
 		'Almacén > Entradas de costo /inventory-cost-entry',
 		'Almacén > Existencias por ubicación /inventory-stock-quant',
 		'Almacén > Lotes y series /inventory-lot',
+		'Almacén > Mínimos y máximos por almacén /inventory-stock-level',
 		'Almacén > Movimientos de inventario /inventory-movement',
 		'Almacén > Por surtir /pedidos/surtir',
 		'Almacén > Productos /products',

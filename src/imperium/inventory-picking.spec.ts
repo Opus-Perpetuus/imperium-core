@@ -6,6 +6,7 @@ import type { ImperiumStore } from './store.ts';
 const PRODUCTO = '507f1f77bcf86cd799439011';
 const ALMACEN_1A = '507f1f77bcf86cd799439021';
 const ALMACEN_VENDEDOR = '507f1f77bcf86cd799439022';
+const CANAL_FULL = '507f1f77bcf86cd799439028';
 
 function memory_store(seed: Record<string, ImperiumDoc[]>): ImperiumStore {
 	const data: Record<string, ImperiumDoc[]> = {};
@@ -68,6 +69,7 @@ function store_dos_almacenes(extra: ImperiumDoc[] = []) {
 		'inventory-internal-location': [
 			{ _id: ALMACEN_1A, codigo: 'ALMACEN1A', secuencia_surtido: 0 },
 			{ _id: ALMACEN_VENDEDOR, codigo: 'ALMACENPRUEBAALBAALMACEN', secuencia_surtido: 0 },
+			{ _id: CANAL_FULL, codigo: 'MLFULL1', tipo: 'canal_externo', secuencia_surtido: 0 },
 		],
 	});
 }
@@ -128,5 +130,57 @@ describe('ruta de surtido del almacén del pedido', () => {
 			{ ubicaciones: new Set([ALMACEN_VENDEDOR]) },
 		);
 		expect(ruta.renglones.map((row) => row.lote_codigo)).toEqual(['', 'PRUEBA-A', 'TARDE']);
+	});
+
+	test('el canal externo no surte: sin flag la ruta lo ignora', async () => {
+		const store = store_dos_almacenes([
+			{
+				_id: 'q-canal',
+				producto: PRODUCTO,
+				ubicacion: CANAL_FULL,
+				ubicacion_codigo: 'MLFULL1',
+				cantidad: 99,
+				cantidad_disponible: 99,
+			},
+		]);
+		const ruta = await compute_picking_route(store, PRODUCTO, 6);
+		expect(ruta.renglones.map((r) => r.ubicacion)).not.toContain(CANAL_FULL);
+		expect(ruta.renglones.reduce((s, r) => s + r.tomar, 0)).toBe(5);
+		expect(ruta.faltante).toBe(1);
+	});
+
+	test('con alcance del canal tampoco surte, salvo que la sincronización lo pida', async () => {
+		const store = store_dos_almacenes([
+			{
+				_id: 'q-canal',
+				producto: PRODUCTO,
+				ubicacion: CANAL_FULL,
+				ubicacion_codigo: 'MLFULL1',
+				cantidad: 99,
+				cantidad_disponible: 99,
+			},
+		]);
+		const alcance_canal = new Set([CANAL_FULL]);
+		const sin_flag = await compute_picking_route(store, PRODUCTO, 2, {
+			ubicaciones: alcance_canal,
+		});
+		expect(sin_flag.renglones).toEqual([]);
+		expect(sin_flag.faltante).toBe(2);
+		const con_flag = await compute_picking_route(store, PRODUCTO, 2, {
+			ubicaciones: alcance_canal,
+			incluir_canal_externo: true,
+		});
+		expect(con_flag.renglones).toEqual([
+			{
+				ubicacion: CANAL_FULL,
+				ubicacion_codigo: 'MLFULL1',
+				disponible: 99,
+				tomar: 2,
+				lote: '',
+				lote_codigo: '',
+				fecha_caducidad: '',
+			},
+		]);
+		expect(con_flag.faltante).toBe(0);
 	});
 });

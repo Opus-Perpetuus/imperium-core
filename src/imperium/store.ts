@@ -245,6 +245,7 @@ const UNIQUE_COMPOSITES: Record<string, string[][]> = {
 	'custom-user-themes': [['user_id', 'theme_name']],
 	'documentation-page': [['slug', 'folder_path']],
 	'inventory-lot': [['producto', 'name']],
+	'inventory-stock-level': [['producto', 'almacen']],
 	messages: [
 		['sender_user_id', 'client_id'],
 		['conversation_id', 'seq'],

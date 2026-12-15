@@ -12,6 +12,7 @@ import {
 import { resolve_reception_location, supplier_display_name } from './purchase-order-flow.ts';
 import { is_record_id } from './record-id.ts';
 import { compute_picking_route } from './inventory-picking.ts';
+import { es_canal_externo_en_arbol } from './location-flow.ts';
 import { owning_warehouse, scope_stock, warehouse_scope } from './warehouse-scope.ts';
 import {
 	apartados_de_pedidos_por_almacen,
@@ -402,6 +403,11 @@ export async function register_internal_transfer(
 		desde_almacen?: boolean;
 		/** Sin nada libre que mover devuelve 0 en vez de fallar. */
 		omitir_sin_libre?: boolean;
+		/**
+		 * Solo el servicio de sincronización de un canal mueve existencia de
+		 * o hacia una ubicación `canal_externo`; a mano está prohibido.
+		 */
+		via_sincronizacion?: boolean;
 	},
 ): Promise<number> {
 	let cantidad = round_qty(Number(params.cantidad ?? 0));
@@ -414,6 +420,18 @@ export async function register_internal_transfer(
 	const origen = await store.find_id('inventory-internal-location', params.ubicacion_origen);
 	const destino = await store.find_id('inventory-internal-location', params.ubicacion_destino);
 	if (!origen || !destino) throw new Error('La ubicación de origen o destino no existe');
+	if (!params.via_sincronizacion) {
+		if (await es_canal_externo_en_arbol(store, origen)) {
+			throw new Error(
+				`No se puede trasladar a mano desde ${text(origen.name || origen.codigo)}: es una ubicación de canal externo y solo se mueve por sincronización`,
+			);
+		}
+		if (await es_canal_externo_en_arbol(store, destino)) {
+			throw new Error(
+				`No se puede trasladar a mano hacia ${text(destino.name || destino.codigo)}: es una ubicación de canal externo y solo se mueve por sincronización`,
+			);
+		}
+	}
 	const lote = text(params.lote) || undefined;
 	const scope =
 		!lote && (params.desde_almacen || !allows_storage(origen))
@@ -474,7 +492,10 @@ export async function register_internal_transfer(
 	}
 	const fuentes: Array<{ ubicacion: ImperiumDoc; cantidad: number }> = [];
 	if (desde_sububicaciones && scope) {
-		const ruta = await compute_picking_route(store, producto_id, cantidad, { ubicaciones: scope.ids });
+		const ruta = await compute_picking_route(store, producto_id, cantidad, {
+			ubicaciones: scope.ids,
+			incluir_canal_externo: params.via_sincronizacion,
+		});
 		if (ruta.faltante > 0) {
 			throw new Error(
 				`No hay existencia disponible suficiente en ${text(origen.name || origen.codigo)} (disponible ${round_qty(cantidad - ruta.faltante)})${await quienes_apartan(store, producto_id, scope.ids, almacen_origen)}`,
@@ -630,11 +651,23 @@ async function libre_sin_apartado_de_pedidos(
  */
 export async function register_full_warehouse_transfer(
 	store: ImperiumStore,
-	params: { ubicacion_origen: string; ubicacion_destino: string },
+	params: { ubicacion_origen: string; ubicacion_destino: string; via_sincronizacion?: boolean },
 ): Promise<{ productos: number }> {
 	const origen = await store.find_id('inventory-internal-location', params.ubicacion_origen);
 	const destino = await store.find_id('inventory-internal-location', params.ubicacion_destino);
 	if (!origen || !destino) throw new Error('La ubicación de origen o destino no existe');
+	if (!params.via_sincronizacion) {
+		if (await es_canal_externo_en_arbol(store, origen)) {
+			throw new Error(
+				`No se puede trasladar a mano desde ${text(origen.name || origen.codigo)}: es una ubicación de canal externo y solo se mueve por sincronización`,
+			);
+		}
+		if (await es_canal_externo_en_arbol(store, destino)) {
+			throw new Error(
+				`No se puede trasladar a mano hacia ${text(destino.name || destino.codigo)}: es una ubicación de canal externo y solo se mueve por sincronización`,
+			);
+		}
+	}
 	if (String(origen._id) === String(destino._id)) {
 		throw new Error('El origen y el destino no pueden ser la misma ubicación');
 	}
@@ -663,6 +696,7 @@ export async function register_full_warehouse_transfer(
 			cantidad: 0,
 			desde_almacen: true,
 			omitir_sin_libre: true,
+			via_sincronizacion: params.via_sincronizacion,
 		});
 		if (movido > 0) movidos += 1;
 	}

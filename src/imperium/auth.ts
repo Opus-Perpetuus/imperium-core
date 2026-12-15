@@ -82,6 +82,7 @@ import { is_base_subject_slug } from './subject-runtime.ts';
 import { disconnect_sockets_for_auth_sid } from './socket-stub.ts';
 import { is_chat_private_resource } from './chat-access.ts';
 import { FEATURE_MAP_TEST_COLUMN_DDL } from './feature-map-test.ts';
+import { interactive_manual_readable } from './interactive-manual-access.ts';
 import {
 	is_badge_exempt_admin,
 	password_login_block,
@@ -1823,6 +1824,14 @@ export async function assert_http_access(
 			: crud_flag(method, opts.rest);
 	const { perms, model } = permissions_for_resource(access, canonical, store);
 	if (perms?.[flag]) return;
+	if (
+		!opts.extra &&
+		method === 'GET' &&
+		canonical === 'interactive-manual' &&
+		(await guide_open_for_module(store, actor, access, opts.rest ?? ''))
+	) {
+		return;
+	}
 	throw new HttpAccessDeniedError(
 		build_model_denied_message(
 			flag_http_method(flag),
@@ -1830,6 +1839,28 @@ export async function assert_http_access(
 			access.user_group_names ?? [],
 		),
 	);
+}
+
+const NOT_A_GUIDE_ID = new Set(['statistics', 'export.csv']);
+
+async function guide_open_for_module(
+	store: ImperiumStore,
+	actor: ImperiumDoc,
+	access: Awaited<ReturnType<typeof build_access>>,
+	rest: string,
+): Promise<boolean> {
+	const segs = rest.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+	if (segs.length !== 1) return false;
+	const id = segs[0] ?? '';
+	if (!id || NOT_A_GUIDE_ID.has(id)) return false;
+	const doc = await store.find_id('interactive-manual', id);
+	if (!doc || doc.is_active === false) return false;
+	return interactive_manual_readable(doc, {
+		user_id: String(actor._id ?? ''),
+		has_full_access: access.has_full_access,
+		models: access.models,
+		user_group_ids: access.user_group_ids,
+	});
 }
 
 export async function build_menus(

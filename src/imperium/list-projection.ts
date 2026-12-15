@@ -599,6 +599,22 @@ const LIST_PROJECTIONS: Record<string, ListProjection> = {
 			'is_active',
 		],
 	},
+	'inventory-stock-level': {
+		rows: [
+			'_id',
+			'name',
+			'description',
+			'producto_nombre',
+			'producto_codigo',
+			'almacen_nombre',
+			'almacen_codigo',
+			'minimo',
+			'maximo',
+			'producto',
+			'almacen',
+			'is_active',
+		],
+	},
 	'inventory-physical-count': {
 		rows: [
 			'_id',

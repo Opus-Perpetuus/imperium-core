@@ -1873,6 +1873,82 @@
               "label": "cantidad recibida"
             }
           ]
+        },
+        {
+          "resource": "inventory-stock-level",
+          "table": "inventory_stock_level",
+          "name": "Mínimos y máximos por almacén",
+          "path": "/inventory-stock-level",
+          "collection": "inventory-stock-level",
+          "model_file": "",
+          "menu_ref": "inventory-stock-level-menu-management-0",
+          "icon": "fa-gauge-high",
+          "columns": [
+            {
+              "name": "producto",
+              "mongo": "producto",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto"
+            },
+            {
+              "name": "producto_codigo",
+              "mongo": "producto_codigo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto codigo"
+            },
+            {
+              "name": "producto_nombre",
+              "mongo": "producto_nombre",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto nombre"
+            },
+            {
+              "name": "almacen",
+              "mongo": "almacen",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "almacen"
+            },
+            {
+              "name": "almacen_codigo",
+              "mongo": "almacen_codigo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "almacen codigo"
+            },
+            {
+              "name": "almacen_nombre",
+              "mongo": "almacen_nombre",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "almacen nombre"
+            },
+            {
+              "name": "minimo",
+              "mongo": "minimo",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "minimo"
+            },
+            {
+              "name": "maximo",
+              "mongo": "maximo",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "maximo"
+            }
+          ]
         }
       ],
       "menus": [

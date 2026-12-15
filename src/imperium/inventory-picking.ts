@@ -6,6 +6,7 @@
 import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
 import { is_record_id } from './record-id.ts';
 import type { ImperiumStore } from './store.ts';
+import { ids_en_canal_externo } from './location-flow.ts';
 import { warehouse_scope } from './warehouse-scope.ts';
 
 export function round_quantity(value: number): number {
@@ -112,12 +113,16 @@ function compare_picking_sources(
 	return String(a.lote_codigo ?? '').localeCompare(String(b.lote_codigo ?? ''));
 }
 
-/** `ubicaciones` limita la ruta a esas ubicaciones (el alcance de un almacén). */
+/**
+ * `ubicaciones` limita la ruta a esas ubicaciones (el alcance de un almacén).
+ * Las ubicaciones de canal externo nunca surten: solo entran si el servicio
+ * de sincronización pide ruta con `incluir_canal_externo`.
+ */
 export async function compute_picking_route(
 	store: ImperiumStore,
 	producto: string,
 	cantidad_requerida: number,
-	opts: { ubicaciones?: Set<string> } = {},
+	opts: { ubicaciones?: Set<string>; incluir_canal_externo?: boolean } = {},
 ): Promise<PickingRoute> {
 	const requerido = round_quantity(cantidad_requerida);
 	const sources: Array<PickingSourceQuant & { secuencia: number }> = [];
@@ -167,6 +172,14 @@ export async function compute_picking_route(
 			source.secuencia = Number(loc.secuencia_surtido ?? 0) || 0;
 			if (!source.ubicacion_codigo) {
 				source.ubicacion_codigo = String(loc.codigo ?? loc.name ?? '');
+			}
+		}
+	}
+	if (!opts.incluir_canal_externo && loc_ids.size) {
+		const canal = await ids_en_canal_externo(store, loc_ids);
+		if (canal.size) {
+			for (let i = sources.length - 1; i >= 0; i--) {
+				if (canal.has(sources[i].ubicacion)) sources.splice(i, 1);
 			}
 		}
 	}

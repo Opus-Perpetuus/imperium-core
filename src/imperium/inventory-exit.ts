@@ -9,6 +9,7 @@ import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
 import { compute_picking_route, round_quantity } from './inventory-picking.ts';
 import { kit_components_of } from './pos-product-rules.ts';
 import { allow_negative_stock, assert_salida_sin_negativos } from './negative-stock.ts';
+import { es_canal_externo_en_arbol } from './location-flow.ts';
 import { pos_ticket_warehouse_id, warehouse_scope, type WarehouseScope } from './warehouse-scope.ts';
 import type { ImperiumStore } from './store.ts';
 
@@ -33,11 +34,21 @@ export async function consume_exit_quants(
 	product: ImperiumDoc,
 	cantidad: number,
 	scope: WarehouseScope | null = null,
+	opts: { via_sincronizacion?: boolean } = {},
 ): Promise<ExitTouch[]> {
 	const touched: ExitTouch[] = [];
 	const producto = String(product._id ?? '');
 	const requerido = round_quantity(cantidad);
 	if (!producto || requerido <= 0 || !store.has('inventory-stock-quant')) return touched;
+	if (
+		scope &&
+		!opts.via_sincronizacion &&
+		(await es_canal_externo_en_arbol(store, scope.almacen))
+	) {
+		throw new Error(
+			`No se puede surtir ni vender desde ${String(scope.almacen.name ?? scope.almacen.codigo ?? 'el almacén')}: es una ubicación de canal externo y solo se mueve por sincronización`,
+		);
+	}
 	const base = {
 		producto,
 		producto_nombre: String(product.name ?? ''),
@@ -45,6 +56,7 @@ export async function consume_exit_quants(
 	};
 	const route = await compute_picking_route(store, producto, requerido, {
 		ubicaciones: scope?.ids,
+		incluir_canal_externo: opts.via_sincronizacion,
 	});
 	for (const renglon of route.renglones) {
 		touched.push(
@@ -117,7 +129,13 @@ export async function pos_ticket_scope(
 	store: ImperiumStore,
 	ticket: ImperiumDoc,
 ): Promise<WarehouseScope | null> {
-	return warehouse_scope(store, await pos_ticket_warehouse_id(store, ticket));
+	const scope = await warehouse_scope(store, await pos_ticket_warehouse_id(store, ticket));
+	if (scope && (await es_canal_externo_en_arbol(store, scope.almacen))) {
+		throw new Error(
+			`No se puede vender en el POS desde ${String(scope.almacen.name ?? scope.almacen.codigo ?? 'ese almacén')}: es una ubicación de canal externo`,
+		);
+	}
+	return scope;
 }
 
 /**

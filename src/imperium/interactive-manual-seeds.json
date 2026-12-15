@@ -3296,7 +3296,7 @@
     "_ref": "interactive-manual-flow-planeacion-kanban-view-list",
     "name": "Vista kanban en las listas con estatus (Proyectos)",
     "description": "En Soporte y planeación → Proyectos la lista abre en kanban (columnas = estatus). El botón de la barra cambia entre lista y kanban y la elección se recuerda; «Mover a…» cambia el estatus sin arrastrar (Android). Qué colecciones lo tienen sale del parámetro «Listas · Vista kanban por colección».",
-    "icon": "fa-book-open",
+    "icon": "fa-diagram-project",
     "module_model_id": "Proyectos",
     "is_default_for_module": true,
     "is_active": true,
@@ -3359,13 +3359,23 @@
         "order": 6,
         "step_id": "kanban-view-list-paso-6",
         "title": "Escribe en el campo señalado",
+        "body": "Escribe en el campo señalado. Valor: En progreso.",
+        "route": "/planeacion/proyectos",
+        "route_kind": "heredada",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "En progreso"
+      },
+      {
+        "order": 7,
+        "step_id": "kanban-view-list-paso-7",
+        "title": "Haz clic en «En progreso»",
         "body": "«Mover a…» de la tarjeta cambia el estatus sin arrastrar (en Android, mantener presionado arrastra; deslizar recorre las columnas). Solo lista los estatus a los que el usuario puede pasar.",
         "route": "/planeacion/proyectos",
         "route_kind": "heredada",
         "anchor_attr": "view-list-tablero-tarjeta-en_progreso",
-        "action_hint": "input",
-        "placement": "auto",
-        "expected_value": "En progreso"
+        "action_hint": "click",
+        "placement": "auto"
       }
     ]
   },
@@ -3404,8 +3414,8 @@
   },
   {
     "_ref": "interactive-manual-flow-pos-pos-captura-tallas",
-    "name": "Captura por tallas y cobro en un toque",
-    "description": "El cajero abre «Por tallas», toca el grupo tela+color, agrega varias tallas seguidas sin que el panel se cierre y cobra con «Exacto» (#303).",
+    "name": "Captura de tallas por categoría y cobro en un toque",
+    "description": "El cajero filtra el catálogo por categoría padre/hija (antes «Por tallas»), agrega varias tallas seguidas y cobra con «Exacto» (#303, a8df357b9).",
     "icon": "fa-cash-register",
     "module_model_id": "PosSession",
     "is_default_for_module": true,
@@ -3468,11 +3478,11 @@
       {
         "order": 6,
         "step_id": "pos-captura-tallas-paso-6",
-        "title": "Haz clic en «Captura rápida por tallas»",
-        "body": "Cambia el catálogo a botones de grupo tela+color",
+        "title": "Haz clic en «Ver todos los productos sin agrupar»",
+        "body": "«Todos» quita el filtro de categorías; arriba salen las categorías padre (pos-categoria) y, al tocar una, sus hijas con productos (pos-subcategoria)",
         "route": "/internal/pos",
         "route_kind": "heredada",
-        "anchor_attr": "pos-captura-tallas",
+        "anchor_attr": "pos-categoria-todos",
         "action_hint": "click",
         "placement": "auto"
       },
@@ -3480,10 +3490,10 @@
         "order": 7,
         "step_id": "pos-captura-tallas-paso-7",
         "title": "Haz clic en el control señalado",
-        "body": "Abre las tallas del grupo en orden fijo (2, 4, 6 … 18, CH, M, G, XG)",
+        "body": "Agrega la talla 2 del grupo a la venta",
         "route": "/internal/pos",
         "route_kind": "heredada",
-        "anchor_attr": "pos-tallas-grupo",
+        "anchor_attr": "pos-catalogo-producto",
         "action_hint": "click",
         "placement": "auto"
       },
@@ -3491,29 +3501,16 @@
         "order": 8,
         "step_id": "pos-captura-tallas-paso-8",
         "title": "Haz clic en el control señalado",
-        "body": "Agrega la talla CH a la venta; el panel sigue abierto",
+        "body": "Otro toque agrega la talla XG",
         "route": "/internal/pos",
         "route_kind": "heredada",
-        "anchor_attr": "pos-tallas-talla",
-        "filter_text": "CH",
+        "anchor_attr": "pos-catalogo-producto",
         "action_hint": "click",
         "placement": "auto"
       },
       {
         "order": 9,
         "step_id": "pos-captura-tallas-paso-9",
-        "title": "Haz clic en el control señalado",
-        "body": "Otro toque agrega la talla XG",
-        "route": "/internal/pos",
-        "route_kind": "heredada",
-        "anchor_attr": "pos-tallas-talla",
-        "filter_text": "XG",
-        "action_hint": "click",
-        "placement": "auto"
-      },
-      {
-        "order": 10,
-        "step_id": "pos-captura-tallas-paso-10",
         "title": "Espera a que cargue la pantalla",
         "body": "Espera a que cargue la pantalla.",
         "route": "/internal/pos",
@@ -3522,19 +3519,8 @@
         "placement": "auto"
       },
       {
-        "order": 11,
-        "step_id": "pos-captura-tallas-paso-11",
-        "title": "Haz clic en «Cerrar tallas»",
-        "body": "Cierra el panel de tallas (o se toca otro grupo)",
-        "route": "/internal/pos",
-        "route_kind": "heredada",
-        "anchor_attr": "pos-tallas-cerrar",
-        "action_hint": "click",
-        "placement": "auto"
-      },
-      {
-        "order": 12,
-        "step_id": "pos-captura-tallas-paso-12",
+        "order": 10,
+        "step_id": "pos-captura-tallas-paso-10",
         "title": "Haz clic en «Cobrar ahora»",
         "body": "Haz clic en «Cobrar ahora».",
         "route": "/internal/pos",
@@ -3544,8 +3530,8 @@
         "placement": "auto"
       },
       {
-        "order": 13,
-        "step_id": "pos-captura-tallas-paso-13",
+        "order": 11,
+        "step_id": "pos-captura-tallas-paso-11",
         "title": "Haz clic en el control señalado",
         "body": "Efectivo exacto en un toque (también hay redondeos y billetes que cubren el total)",
         "route": "/internal/pos",
@@ -3556,8 +3542,8 @@
         "placement": "auto"
       },
       {
-        "order": 14,
-        "step_id": "pos-captura-tallas-paso-14",
+        "order": 12,
+        "step_id": "pos-captura-tallas-paso-12",
         "title": "Haz clic en el control señalado",
         "body": "Cobra; el ticket se arma con la plantilla ya cargada al abrir el cobro y sale por la impresora directa si hay una",
         "route": "/internal/pos",
@@ -3567,8 +3553,8 @@
         "placement": "auto"
       },
       {
-        "order": 15,
-        "step_id": "pos-captura-tallas-paso-15",
+        "order": 13,
+        "step_id": "pos-captura-tallas-paso-13",
         "title": "Revisa «Su cambio»",
         "body": "Revisa «Su cambio».",
         "route": "/internal/pos",
@@ -4184,12 +4170,12 @@
       {
         "order": 12,
         "step_id": "pos-escaner-camara-beep-paso-12",
-        "title": "Haz clic en «Beep al escanear»",
+        "title": "Presiona «Beep al escanear»",
         "body": "Apaga el beep; queda guardado en este equipo (localStorage imperium.pos.scan-beep=0) y aplica a cámara y lector.",
         "route": "/internal/pos",
         "route_kind": "heredada",
         "anchor_attr": "pos-escaneo-beep",
-        "action_hint": "click",
+        "action_hint": "observe",
         "placement": "auto"
       }
     ]

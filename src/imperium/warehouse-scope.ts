@@ -13,6 +13,11 @@
  * producto y faltantes al almacén general.
  */
 import type { ImperiumDoc } from './envelope.ts';
+import {
+	es_canal_externo,
+	es_canal_externo_en_arbol,
+	ids_en_canal_externo,
+} from './location-flow.ts';
 import type { ImperiumStore } from './store.ts';
 
 export const GENERAL_WAREHOUSE_REF = 'inventory-internal-location-warehouse';
@@ -167,12 +172,110 @@ export async function scope_stock(
 		const apartado = opts.libre ? Math.max(Number(product.existenciaApartada ?? 0), 0) : 0;
 		return round_quantity(total - apartado);
 	}
+	// El stock de un canal externo no cuenta en el disponible de otro almacén
+	// (aunque cuelgue de él); solo cuenta si el alcance pedido es ese canal.
+	const en_alcance = quants.filter((row) => scope.ids.has(ref_id(row.ubicacion)));
+	const canal =
+		!es_canal_externo(scope.almacen) &&
+		!(await es_canal_externo_en_arbol(store, scope.almacen))
+			? await ids_en_canal_externo(store, en_alcance.map((row) => ref_id(row.ubicacion)))
+			: new Set<string>();
 	let total = 0;
-	for (const row of quants) {
-		if (!scope.ids.has(ref_id(row.ubicacion))) continue;
+	for (const row of en_alcance) {
+		if (canal.has(ref_id(row.ubicacion))) continue;
 		total += opts.libre ? quant_libre(row) : Number(row.cantidad ?? 0);
 	}
 	return round_quantity(total);
+}
+
+export type StockPropioYCanal = {
+	/** Existencia en almacenes propios (sin canal externo). */
+	propio: number;
+	/** Existencia en ubicaciones de canal externo. */
+	canal: number;
+	/** Suma de ambas (la existencia general del producto). */
+	total: number;
+	/** Libre en almacenes propios, sin bajar de… puede ser negativo. */
+	propio_disponible: number;
+	/** Libre en canal externo. */
+	canal_disponible: number;
+};
+
+/**
+ * La existencia del producto separada en propio y canal externo. Sin filas
+ * por ubicación todo es propio (la existencia global del producto menos lo
+ * apartado), como en `scope_stock` sin almacén.
+ */
+export async function stock_propio_y_canal(
+	store: ImperiumStore,
+	product: ImperiumDoc,
+): Promise<StockPropioYCanal> {
+	const producto = String(product._id ?? '');
+	const quants = await product_quants(store, producto);
+	if (!quants.length) {
+		const propio = round_quantity(Number(product.existencia ?? 0));
+		const apartado = Math.max(Number(product.existenciaApartada ?? 0), 0);
+		return {
+			propio,
+			canal: 0,
+			total: propio,
+			propio_disponible: round_quantity(propio - apartado),
+			canal_disponible: 0,
+		};
+	}
+	const canal = await ids_en_canal_externo(
+		store,
+		quants.map((row) => ref_id(row.ubicacion)),
+	);
+	let propio = 0;
+	let en_canal = 0;
+	let propio_disponible = 0;
+	let canal_disponible = 0;
+	let apartada_en_quants = 0;
+	let apartada_canal = 0;
+	for (const row of quants) {
+		const es_canal = canal.has(ref_id(row.ubicacion));
+		const cantidad = Number(row.cantidad ?? 0);
+		const libre = quant_libre(row);
+		const apartada = quant_apartada(row);
+		if (es_canal) {
+			en_canal += cantidad;
+			canal_disponible += libre;
+			apartada_canal += apartada;
+		} else {
+			propio += cantidad;
+			propio_disponible += libre;
+			apartada_en_quants += apartada;
+		}
+	}
+	// Lo apartado por pedidos no vive en los quants (sí en
+	// `existenciaApartada`); se descuenta solo lo que los quants no reflejan.
+	const apartada_producto = Math.max(Number(product.existenciaApartada ?? 0), 0);
+	const apartada_sin_reflejar = Math.max(
+		apartada_producto - apartada_canal - apartada_en_quants,
+		0,
+	);
+	return {
+		propio: round_quantity(propio),
+		canal: round_quantity(en_canal),
+		total: round_quantity(propio + en_canal),
+		propio_disponible: round_quantity(propio_disponible - apartada_sin_reflejar),
+		canal_disponible: round_quantity(canal_disponible),
+	};
+}
+
+/**
+ * Disponible sin contar el canal externo: lo vendible/surtible por cualquier
+ * almacén propio. Con filas por ubicación es el libre de las propias; sin
+ * filas, la existencia global menos lo apartado.
+ */
+export async function disponible_propio(
+	store: ImperiumStore,
+	product: ImperiumDoc,
+	opts: { libre?: boolean } = {},
+): Promise<number> {
+	const { propio, propio_disponible } = await stock_propio_y_canal(store, product);
+	return opts.libre ? propio_disponible : propio;
 }
 
 export type WarehouseStockSnapshotRow = {
@@ -204,13 +307,25 @@ export async function scope_stock_snapshot(
 			apartada: prev.apartada + apartada,
 		});
 	};
+	const alcance_es_canal =
+		es_canal_externo(scope.almacen) || (await es_canal_externo_en_arbol(store, scope.almacen));
+	const canal_cache = new Map<string, boolean>();
 	if (store.has('inventory-stock-quant')) {
 		for await (const page of store.scan('inventory-stock-quant', { include_inactive: true })) {
 			for (const row of page) {
 				const producto = ref_id(row.producto);
 				if (!producto) continue;
 				con_filas.add(producto);
-				if (!scope.ids.has(ref_id(row.ubicacion))) continue;
+				const ubicacion = ref_id(row.ubicacion);
+				if (!scope.ids.has(ubicacion)) continue;
+				if (!alcance_es_canal) {
+					let es_canal = canal_cache.get(ubicacion);
+					if (es_canal === undefined) {
+						es_canal = await es_canal_externo_en_arbol(store, ubicacion);
+						canal_cache.set(ubicacion, es_canal);
+					}
+					if (es_canal) continue;
+				}
 				sumar(producto, quant_libre(row), quant_apartada(row));
 			}
 		}

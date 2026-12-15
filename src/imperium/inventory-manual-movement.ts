@@ -11,6 +11,7 @@ import {
 import type { ImperiumDoc } from './envelope.ts';
 import { is_record_id } from './record-id.ts';
 import type { ImperiumStore } from './store.ts';
+import { es_canal_externo_en_arbol } from './location-flow.ts';
 import { allow_negative_stock } from './negative-stock.ts';
 import { SYSTEM_LOCATION_REFS, system_location } from './system-locations.ts';
 
@@ -25,6 +26,8 @@ export type ManualMovementParams = {
 	motivo?: string;
 	costo_unitario?: number;
 	usuario?: string;
+	/** Solo el servicio de sincronización de un canal mueve su existencia. */
+	via_sincronizacion?: boolean;
 };
 
 function text(value: unknown): string {
@@ -68,6 +71,11 @@ export async function register_manual_movement(
 		if (!ubicacion) throw new Error('No se encontró la ubicación indicada');
 	} else if (store.has('inventory-internal-location')) {
 		ubicacion = await system_location(store, SYSTEM_LOCATION_REFS.warehouse);
+	}
+	if (!params.via_sincronizacion && ubicacion && (await es_canal_externo_en_arbol(store, ubicacion))) {
+		throw new Error(
+			`No se puede ${tipo === MANUAL_EXIT ? 'sacar' : 'meter'} existencia a mano en ${text(ubicacion.name || ubicacion.codigo)}: es una ubicación de canal externo y solo se mueve por sincronización`,
+		);
 	}
 
 	const es_salida = tipo === MANUAL_EXIT;

@@ -5,7 +5,7 @@
  */
 import { read_config_value } from './subject-versions.ts';
 import type { ImperiumStore } from './store.ts';
-import { scope_stock, type WarehouseScope } from './warehouse-scope.ts';
+import { disponible_propio, scope_stock, type WarehouseScope } from './warehouse-scope.ts';
 
 export const ALLOW_NEGATIVE_STOCK_REF = 'configuration-inventory-allow-negative-stock';
 export const ALLOW_NEGATIVE_STOCK_LABEL = 'Inventario · Permitir existencia negativa';
@@ -54,10 +54,13 @@ export async function assert_salida_sin_negativos(
 		if (!(requerido > 0)) continue;
 		const product = await store.find_id('products', product_id);
 		const apartado = opts.libre ? Math.max(Number(product?.existenciaApartada ?? 0), 0) : 0;
+		// Sin almacén cuenta solo el stock propio: el de canal externo no se vende.
 		const disponible = round_qty(
 			product && scope
 				? await scope_stock(store, product, scope, { libre: opts.libre })
-				: Number(product?.existencia ?? 0) - apartado,
+				: product
+					? await disponible_propio(store, product, { libre: opts.libre })
+					: -apartado,
 		);
 		if (requerido > disponible) {
 			faltantes.push({

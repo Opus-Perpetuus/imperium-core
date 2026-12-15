@@ -17,7 +17,13 @@ import {
 	register_order_fulfillment_exit,
 } from './pedidos-flow.ts';
 import { cancel_layaway, prepare_layaway_rules, register_layaway_effects } from './pos-layaway.ts';
-import { scope_stock, pos_ticket_warehouse_id, scope_stock_snapshot, warehouse_scope } from './warehouse-scope.ts';
+import {
+	scope_stock,
+	pos_ticket_warehouse_id,
+	scope_stock_snapshot,
+	stock_propio_y_canal,
+	warehouse_scope,
+} from './warehouse-scope.ts';
 
 const PRODUCTO = '507f1f77bcf86cd799439013';
 const GENERAL = '507f1f77bcf86cd799439021';
@@ -26,6 +32,9 @@ const ALM_CENTRO_A1 = '507f1f77bcf86cd799439023';
 const ALM_CENTRO_A2 = '507f1f77bcf86cd799439024';
 const ALM_RUTA = '507f1f77bcf86cd799439025';
 const CLIENTE = '507f1f77bcf86cd799439026';
+const CANAL_FULL = '507f1f77bcf86cd799439028';
+const CANAL_FULL_A1 = '507f1f77bcf86cd799439029';
+const TRANSITO_FULL = '507f1f77bcf86cd799439030';
 const SUC_CENTRO = '507f1f77bcf86cd799439031';
 const SUC_NORTE = '507f1f77bcf86cd799439032';
 const SESION_CENTRO = '507f1f77bcf86cd799439041';
@@ -131,6 +140,32 @@ const ubicaciones: Row[] = [
 	},
 	{ _id: ALM_RUTA, codigo: 'RUT', name: 'Camioneta ruta 1', tipo: 'almacen', permite_almacenaje: true },
 	{ _id: CLIENTE, codigo: 'CLI', tipo: 'cliente', _ref: 'inventory-internal-location-customer' },
+	{
+		_id: CANAL_FULL,
+		codigo: 'MLFULL1',
+		name: 'ML Full · Cuenta 1',
+		tipo: 'canal_externo',
+		nivel: 0,
+		permite_almacenaje: true,
+	},
+	{
+		_id: CANAL_FULL_A1,
+		codigo: 'MLFULL1-A1',
+		name: 'Anaquel Full',
+		tipo: 'almacen',
+		nivel: 1,
+		parent: CANAL_FULL,
+		permite_almacenaje: true,
+		secuencia_surtido: 1,
+	},
+	{
+		_id: TRANSITO_FULL,
+		codigo: 'TRFULL1',
+		name: 'En tránsito a Full · Cuenta 1',
+		tipo: 'transito',
+		nivel: 0,
+		permite_almacenaje: true,
+	},
 ];
 
 function quant(ubicacion: string, cantidad: number): Row {
@@ -1441,6 +1476,111 @@ describe('confirmar el pedido', () => {
 				'El pedido F-sp se confirmó sin precio en: Codo.',
 		);
 		expect(store.data.pedidos.map((p) => p.estado)).toEqual(['confirmado']);
+	});
+});
+
+describe('A5: almacén de canal externo', () => {
+	test('scope_stock no cuenta el canal en otro almacén y sí en el suyo', async () => {
+		const store = store_con([quant(ALM_CENTRO_A1, 3), quant(CANAL_FULL_A1, 10), quant(GENERAL, 50)]);
+		const producto = (await store.find_id('products', PRODUCTO))!;
+		const scope_centro = await warehouse_scope(store, ALM_CENTRO);
+		expect(await scope_stock(store, producto, scope_centro!, { libre: true })).toBe(3);
+		const scope_canal = await warehouse_scope(store, CANAL_FULL);
+		expect(await scope_stock(store, producto, scope_canal!, { libre: true })).toBe(10);
+	});
+
+	test('la existencia se ve separada en propio y canal', async () => {
+		const store = store_con([quant(ALM_CENTRO_A1, 3), quant(CANAL_FULL_A1, 10), quant(GENERAL, 50)]);
+		const producto = (await store.find_id('products', PRODUCTO))!;
+		expect(await stock_propio_y_canal(store, producto)).toEqual({
+			propio: 53,
+			canal: 10,
+			total: 63,
+			propio_disponible: 53,
+			canal_disponible: 10,
+		});
+	});
+
+	test('el POS no vende existencia que solo está en el canal', async () => {
+		const store = store_con([quant(CANAL_FULL_A1, 10)]);
+		// Con almacén de sucursal: en Centro no hay nada propio.
+		await expect(
+			assert_pos_ticket_stock(store, {
+				ticket_type: 'VENTA',
+				pos_session: SESION_CENTRO,
+				items: [{ item_id: PRODUCTO, quantity: 3 }],
+			}),
+		).rejects.toThrow(/No se puede vender en Almacén Centro/);
+		// Sin almacén asignado: el disponible global tampoco cuenta el canal.
+		await expect(
+			assert_pos_ticket_stock(store, {
+				ticket_type: 'VENTA',
+				pos_session: SESION_NORTE,
+				created_by: CAJERO,
+				items: [{ item_id: PRODUCTO, quantity: 1 }],
+			}),
+		).rejects.toThrow(/hay 0/);
+	});
+
+	test('el POS no vende si el almacén asignado es el canal', async () => {
+		const store = store_con([quant(CANAL_FULL_A1, 10)]);
+		const vend_canal = '507f1f77bcf86cd799439060';
+		store.data.user.push({ _id: vend_canal, name: 'Vendedor Full', almacen: CANAL_FULL });
+		await expect(
+			assert_pos_ticket_stock(store, {
+				ticket_type: 'VENTA',
+				pos_session: SESION_NORTE,
+				created_by: vend_canal,
+				items: [{ item_id: PRODUCTO, quantity: 1 }],
+			}),
+		).rejects.toThrow(/No se puede vender en el POS desde ML Full/);
+	});
+
+	test('traslado manual desde o hacia el canal está prohibido; por sincronización sí', async () => {
+		const store = store_con([quant(CANAL_FULL_A1, 4), quant(ALM_RUTA, 2)]);
+		await expect(
+			register_internal_transfer(store, {
+				producto: PRODUCTO,
+				ubicacion_origen: CANAL_FULL_A1,
+				ubicacion_destino: ALM_RUTA,
+				cantidad: 2,
+			}),
+		).rejects.toThrow(/trasladar a mano desde .*canal externo/);
+		await expect(
+			register_internal_transfer(store, {
+				producto: PRODUCTO,
+				ubicacion_origen: ALM_RUTA,
+				ubicacion_destino: CANAL_FULL_A1,
+				cantidad: 1,
+			}),
+		).rejects.toThrow(/trasladar a mano hacia .*canal externo/);
+		await expect(
+			register_full_warehouse_transfer(store, {
+				ubicacion_origen: CANAL_FULL,
+				ubicacion_destino: ALM_RUTA,
+			}),
+		).rejects.toThrow(/trasladar a mano desde/);
+		expect(store.data['inventory-movement']).toHaveLength(0);
+
+		await register_internal_transfer(store, {
+			producto: PRODUCTO,
+			ubicacion_origen: CANAL_FULL_A1,
+			ubicacion_destino: ALM_RUTA,
+			cantidad: 3,
+			via_sincronizacion: true,
+		});
+		expect(cantidades(store)).toMatchObject({ 'MLFULL1-A1': 1, RUT: 5 });
+	});
+
+	test('el traslado a la ubicación de tránsito por cuenta sí es manual', async () => {
+		const store = store_con([quant(ALM_RUTA, 4)]);
+		await register_internal_transfer(store, {
+			producto: PRODUCTO,
+			ubicacion_origen: ALM_RUTA,
+			ubicacion_destino: TRANSITO_FULL,
+			cantidad: 2,
+		});
+		expect(cantidades(store)).toMatchObject({ RUT: 2, TRFULL1: 2 });
 	});
 });
 

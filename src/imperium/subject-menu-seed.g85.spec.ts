@@ -43,10 +43,10 @@ const installed = catalog.subjects
 
 type Write = { op: 'insert' | 'update'; resource: string; id?: string; doc: ImperiumDoc };
 
-function fake_store(menus: ImperiumDoc[], writes: Write[]): ImperiumStore {
+function fake_store(menus: ImperiumDoc[], writes: Write[], access?: ImperiumDoc[]): ImperiumStore {
 	const tables: Record<string, ImperiumDoc[]> = {
 		'menu-management': menus,
-		'access-rights': fixture.access_right_refs.map((ref, i) => ({ _id: `ar-${i}`, _ref: ref })),
+		'access-rights': access ?? fixture.access_right_refs.map((ref, i) => ({ _id: `ar-${i}`, _ref: ref })),
 		'user-group': fixture.group_menus_ids.map((ids, i) => ({ _id: `ug-${i}`, menus_ids: ids })),
 	};
 	let n = 0;
@@ -83,23 +83,37 @@ function fake_sql(snapshots: Fixture['snapshots']): RegistrySql {
 
 async function boot_twice(snapshots: Fixture['snapshots']) {
 	const menus = fixture.menus.map((row) => ({ ...row }) as ImperiumDoc);
+	const access = fixture.access_right_refs.map((ref, i) => ({ _id: `ar-${i}`, _ref: ref }));
 	const first: Write[] = [];
 	const second: Write[] = [];
-	await ensure_installed_subject_menus(fake_store(menus, first), installed, fake_sql(snapshots));
-	await ensure_installed_subject_menus(fake_store(menus, second), installed, fake_sql(snapshots));
+	await ensure_installed_subject_menus(fake_store(menus, first, access), installed, fake_sql(snapshots));
+	await ensure_installed_subject_menus(fake_store(menus, second, access), installed, fake_sql(snapshots));
 	return { menus, first, second };
 }
 
 const by_id = new Map(fixture.menus.map((row) => [row._id, row]));
 const retired_refs = (writes: Write[]) =>
 	writes
-		.filter((w) => w.doc.is_active === false)
+		.filter((w) => w.id && w.doc.is_active === false)
 		.map((w) => String(by_id.get(w.id ?? '')?._ref))
 		.sort();
 const repaths = (writes: Write[]) =>
 	writes
-		.filter((w) => 'path' in w.doc)
+		.filter((w) => w.id && 'path' in w.doc)
 		.map((w) => [String(by_id.get(w.id ?? '')?._ref), w.doc.path])
+		.sort();
+
+/** Menús (y sus permisos) que el catálogo actual trae y el G85 aún no tiene. */
+const INSERT_REFS = [
+	'inventory-stock-level-access-rights-0',
+	'inventory-stock-level-menu-management-0',
+	'product-category-access-rights-0',
+	'product-category-menu-management-0',
+];
+const insert_refs = (writes: Write[]) =>
+	writes
+		.filter((w) => w.op === 'insert')
+		.map((w) => String(w.doc._ref))
 		.sort();
 
 /** Lo que apaga el arranque con el catálogo actual, además de lo que la app retire. */
@@ -126,7 +140,8 @@ const TANDA3_REPATHS = [
 function expect_rest_untouched(menus: ImperiumDoc[], off: string[]) {
 	const renamed = new Map(TANDA3_REPATHS as Array<[string, string]>);
 	for (const row of menus) {
-		const before = by_id.get(String(row._id))!;
+		const before = by_id.get(String(row._id));
+		if (!before) continue;
 		const ref = String(before._ref);
 		expect([row._ref, row.parent_id, row.path, row.name, row.order]).toEqual([
 			before._ref,
@@ -148,12 +163,12 @@ describe('arranque contra el menú del G85 (incidente tanda 1)', () => {
 
 	test('con los snapshots del G85: /model-tracker, las rutas rotas y las carpetas vacías; 2 rutas corregidas', async () => {
 		const { menus, first, second } = await boot_twice(fixture.snapshots);
-		expect(first.filter((w) => w.op === 'insert')).toEqual([]);
-		for (const w of first) expect(w.resource).toBe('menu-management');
+		expect(insert_refs(first)).toEqual([...INSERT_REFS].sort());
+		for (const w of first.filter((w) => w.op !== 'insert')) expect(w.resource).toBe('menu-management');
 		const off = ['configuracion-model-tracker', ...TANDA3_OFF].sort();
 		expect(retired_refs(first)).toEqual(off);
 		expect(repaths(first)).toEqual(TANDA3_REPATHS);
-		expect(first).toHaveLength(off.length + TANDA3_REPATHS.length);
+		expect(first).toHaveLength(off.length + TANDA3_REPATHS.length + INSERT_REFS.length);
 		expect_rest_untouched(menus, off);
 		// Surtido y Agua potable siguen activas, con su hijo dentro.
 		for (const folder of ['almacen-folder-menu-management-inventory-picking', 'control-municipal-folder-agua-menu-root']) {
@@ -171,7 +186,7 @@ describe('arranque contra el menú del G85 (incidente tanda 1)', () => {
 			snap.slug === 'tienda' ? fixture.tienda_1143d7e : snap,
 		);
 		const { menus, first, second } = await boot_twice(snapshots);
-		expect(first.filter((w) => w.op === 'insert')).toEqual([]);
+		expect(insert_refs(first)).toEqual([...INSERT_REFS].sort());
 		const off = [
 			'configuracion-model-tracker',
 			'tienda-store-checkout',
@@ -182,7 +197,7 @@ describe('arranque contra el menú del G85 (incidente tanda 1)', () => {
 		].sort();
 		expect(retired_refs(first)).toEqual(off);
 		expect(repaths(first)).toEqual(TANDA3_REPATHS);
-		expect(first).toHaveLength(off.length + TANDA3_REPATHS.length);
+		expect(first).toHaveLength(off.length + TANDA3_REPATHS.length + INSERT_REFS.length);
 		expect_rest_untouched(menus, off);
 		const folder = menus.find((row) => row._ref === 'tienda-nav-store');
 		expect(folder?.is_active).toBe(true);

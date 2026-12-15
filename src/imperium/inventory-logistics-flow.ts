@@ -9,6 +9,7 @@ import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
 import { product_has_quants } from './delivery-return-flow.ts';
 import { consume_exit_quants } from './inventory-exit.ts';
 import {
+	disponible_propio,
 	is_general_warehouse,
 	pedido_warehouse_id,
 	scope_stock,
@@ -566,7 +567,11 @@ async function disponible_para_apartar(
 	stock_total_previo: number,
 	stock_apartado_previo: number,
 ): Promise<number> {
-	const global_libre = round_qty(stock_total_previo - stock_apartado_previo);
+	// Tope global sin contar el canal externo (nunca mayor que el global previo).
+	const global_libre = Math.min(
+		round_qty(stock_total_previo - stock_apartado_previo),
+		round_qty(await disponible_propio(store, product, { libre: true })),
+	);
 	if (!scope) return global_libre;
 	const product_id = String(product._id ?? '');
 	if (!(await product_has_quants(store, product_id))) {

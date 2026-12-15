@@ -24,7 +24,7 @@ import { allow_negative_stock } from './negative-stock.ts';
 import { expand_kit_quantities } from './pos-product-rules.ts';
 import { PAYMENT_CASH, PAYMENT_METHODS, read_payments } from './pos-payments.ts';
 import type { ImperiumStore } from './store.ts';
-import { scope_stock, type WarehouseScope } from './warehouse-scope.ts';
+import { disponible_propio, scope_stock, type WarehouseScope } from './warehouse-scope.ts';
 
 export const TICKET_APARTADO = 'APARTADO';
 export const TICKET_ABONO_APARTADO = 'ABONO_APARTADO';
@@ -181,7 +181,7 @@ async function free_to_reserve(
 	scope: WarehouseScope | null,
 ): Promise<number> {
 	if (scope) return scope_stock(store, product, scope, { libre: true });
-	return round_quantity(Number(product.existencia ?? 0) - Math.max(Number(product.existenciaApartada ?? 0), 0));
+	return disponible_propio(store, product, { libre: true });
 }
 
 function quant_libre(row: ImperiumDoc): number {

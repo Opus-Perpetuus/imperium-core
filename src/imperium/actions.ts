@@ -12,6 +12,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { as_array, as_object, fail, ok, type ImperiumDoc } from './envelope.ts';
+import { interactive_manual_readable } from './interactive-manual-access.ts';
 import { internal_route } from './internal-route.ts';
 import { lookup_reverse_geocode } from './reverse-geocode.ts';
 import { apply_missing_configuration_seeds } from './configuration-seed-sync.ts';
@@ -1022,7 +1023,13 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return ok([await supplier_aging(ctx.store, ctx.url.searchParams.get('corte'))], 'Antigüedad de saldos');
 		case 'products:read_replenishment':
 			return ok(
-				[await products_to_replenish(ctx.store, ctx.url.searchParams.get('proveedor') ?? '')],
+				[
+					await products_to_replenish(
+						ctx.store,
+						ctx.url.searchParams.get('proveedor') ?? '',
+						ctx.url.searchParams.get('almacen') ?? '',
+					),
+				],
 				'Productos por reabastecer',
 			);
 		case 'pos-tickets:register_reprint':
@@ -6525,17 +6532,14 @@ async function interactive_manual_board(ctx: Ctx) {
 		return ok([], 'Sin guías');
 	}
 	const rows = await ctx.store.interactive_manual_cards();
-	const readable = new Set(access.models.map(String));
-	const group_ids = access.user_group_ids;
-	const filtered = access.has_full_access
-		? rows
-		: rows.filter((doc) => {
-				if (has_id(doc.assigned_user_ids, user_id)) return true;
-				if (intersects_ids(doc.assigned_group_ids, group_ids)) return true;
-				if (doc.is_default_for_module !== true) return false;
-				const model = String(doc.module_model_id ?? '').trim();
-				return !model || readable.has(model);
-			});
+	const filtered = rows.filter((doc) =>
+		interactive_manual_readable(doc, {
+			user_id,
+			has_full_access: access.has_full_access,
+			models: access.models,
+			user_group_ids: access.user_group_ids,
+		}),
+	);
 	return ok(sort_by_name(filtered), 'Guías disponibles');
 }
 

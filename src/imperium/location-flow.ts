@@ -6,7 +6,16 @@ import { type ImperiumDoc } from './envelope.ts';
 import { sanitize_location_segment } from './location-path.ts';
 import type { ImperiumStore } from './store.ts';
 
-const LOCATION_TYPES = new Set(['almacen', 'logistica', 'transito', 'cliente', 'ajuste']);
+export const CANAL_EXTERNO_TIPO = 'canal_externo';
+
+const LOCATION_TYPES = new Set([
+	'almacen',
+	'logistica',
+	'transito',
+	'cliente',
+	'ajuste',
+	CANAL_EXTERNO_TIPO,
+]);
 
 function text(value: unknown): string {
 	return String(value ?? '').trim();
@@ -26,6 +35,97 @@ function normalize_type(value: unknown): string {
 	const normalized = text(value).toLowerCase();
 	if (LOCATION_TYPES.has(normalized)) return normalized;
 	return 'almacen';
+}
+
+/**
+ * Ubicación de un canal externo (p. ej. «ML Full · cuenta»): su existencia la
+ * manda la sincronización con el canal. No se vende, surte ni traslada a mano
+ * desde ahí y no cuenta en el disponible de los demás almacenes; solo se
+ * mueve con la marca de servicio `via_sincronizacion`. La ubicación en
+ * tránsito hacia ese almacén reutiliza el tipo `transito` (por cuenta).
+ */
+export function es_canal_externo(loc: ImperiumDoc | null | undefined): boolean {
+	return text(loc?.tipo).toLowerCase() === CANAL_EXTERNO_TIPO;
+}
+
+function parent_id(loc: ImperiumDoc): string {
+	return ref_id(loc.parent);
+}
+
+/**
+ * ¿La ubicación (doc o id) es de canal externo o cuelga de una? Camina por
+ * los padres con `find_id`; sin el recurso de ubicaciones responde `false`.
+ */
+export async function es_canal_externo_en_arbol(
+	store: ImperiumStore,
+	ubicacion: unknown,
+): Promise<boolean> {
+	if (!store.has('inventory-internal-location')) return false;
+	let current: ImperiumDoc | null =
+		ubicacion && typeof ubicacion === 'object' ? (ubicacion as ImperiumDoc) : null;
+	if (!current) {
+		const id = ref_id(ubicacion);
+		if (!id || typeof store.find_id !== 'function') return false;
+		current = await store.find_id('inventory-internal-location', id);
+	}
+	const seen = new Set<string>();
+	while (current) {
+		if (es_canal_externo(current)) return true;
+		const id = String(current._id ?? '');
+		if (id) {
+			if (seen.has(id)) return false;
+			seen.add(id);
+		}
+		const parent = parent_id(current);
+		if (!parent || parent === id || seen.has(parent)) return false;
+		if (typeof store.find_id !== 'function') return false;
+		current = await store.find_id('inventory-internal-location', parent);
+	}
+	return false;
+}
+
+/**
+ * De los ids dados, los que están en un árbol de canal externo (ellos o un
+ * ancestro). Camina los padres con `find_id` (cacheando por llamada): son
+ * pocas ubicaciones por producto y no hace falta cargar todo el árbol.
+ */
+export async function ids_en_canal_externo(
+	store: ImperiumStore,
+	ids: Iterable<string>,
+): Promise<Set<string>> {
+	const wanted = new Set([...ids].map((id) => String(id).trim()).filter(Boolean));
+	const out = new Set<string>();
+	if (!wanted.size || !store.has('inventory-internal-location')) return out;
+	const by_id = new Map<string, ImperiumDoc>();
+	const es_canal = async (id: string): Promise<boolean> => {
+		let current = by_id.get(id) ?? null;
+		if (!current && typeof store.find_id === 'function') {
+			current = await store.find_id('inventory-internal-location', id);
+			if (current) by_id.set(id, current);
+		}
+		const seen = new Set<string>();
+		while (current) {
+			if (es_canal_externo(current)) return true;
+			const cid = String(current._id ?? '');
+			if (cid) {
+				if (seen.has(cid)) return false;
+				seen.add(cid);
+			}
+			const parent = parent_id(current);
+			if (!parent || parent === cid || seen.has(parent)) return false;
+			let next = by_id.get(parent) ?? null;
+			if (!next && typeof store.find_id === 'function') {
+				next = await store.find_id('inventory-internal-location', parent);
+				if (next) by_id.set(parent, next);
+			}
+			current = next;
+		}
+		return false;
+	};
+	for (const id of wanted) {
+		if (await es_canal(id)) out.add(id);
+	}
+	return out;
 }
 
 function allows_storage(value: unknown): boolean {

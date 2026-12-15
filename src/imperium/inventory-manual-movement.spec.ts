@@ -7,12 +7,15 @@ import { movement_delta } from './inventory-kardex.ts';
 const PRODUCTO = '507f1f77bcf86cd799439013';
 const NEG_REF = 'configuration-inventory-allow-negative-stock';
 
-function memory_store(existencia: number, permitir_negativos?: boolean) {
+const CANAL_FULL = '507f1f77bcf86cd799439028';
+
+function memory_store(existencia: number, permitir_negativos?: boolean, ubicaciones?: ImperiumDoc[]) {
 	const data: Record<string, ImperiumDoc[]> = {
 		products: [{ _id: PRODUCTO, name: 'Codo', codigo: 'C1', existencia }],
 		'inventory-movement': [],
 		configuration: permitir_negativos === undefined ? [] : [{ _id: 'c', _ref: NEG_REF, value: permitir_negativos }],
 	};
+	if (ubicaciones) data['inventory-internal-location'] = ubicaciones.map((row) => ({ ...row }));
 	let seq = 0;
 	const matches = (row: ImperiumDoc, where: Record<string, unknown>) =>
 		Object.entries(where).every(([k, v]) => row[k] === v);
@@ -81,5 +84,30 @@ describe('entrada / salida manual', () => {
 		const store = memory_store(1);
 		await expect(register_manual_movement(store, { tipo: 'x', producto: PRODUCTO, cantidad: 1 })).rejects.toThrow();
 		await expect(register_manual_movement(store, { tipo: 'entrada_manual', producto: PRODUCTO, cantidad: 0 })).rejects.toThrow();
+	});
+
+	test('la ubicación de canal externo no se mueve a mano, solo por sincronización', async () => {
+		const canal = [
+			{ _id: CANAL_FULL, codigo: 'MLFULL1', name: 'ML Full · Cuenta 1', tipo: 'canal_externo' },
+		];
+		const store = memory_store(5, undefined, canal);
+		await expect(
+			register_manual_movement(store, { tipo: 'entrada_manual', producto: PRODUCTO, ubicacion: CANAL_FULL, cantidad: 3 }),
+		).rejects.toThrow(/canal externo/);
+		await expect(
+			register_manual_movement(store, { tipo: 'salida_manual', producto: PRODUCTO, ubicacion: CANAL_FULL, cantidad: 1 }),
+		).rejects.toThrow(/canal externo/);
+		expect(store.data.products[0].existencia).toBe(5);
+		expect(store.data['inventory-movement']).toHaveLength(0);
+
+		const mov = await register_manual_movement(store, {
+			tipo: 'entrada_manual',
+			producto: PRODUCTO,
+			ubicacion: CANAL_FULL,
+			cantidad: 3,
+			via_sincronizacion: true,
+		});
+		expect(store.data.products[0].existencia).toBe(8);
+		expect(mov.tipo_movimiento).toBe('entrada_manual');
 	});
 });

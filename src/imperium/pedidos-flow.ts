@@ -15,7 +15,13 @@ import {
 	apartado_logistica_por_almacen,
 	sync_pedido_status_reservation,
 } from './inventory-logistics-flow.ts';
-import { pedido_warehouse_id, scope_stock, user_warehouse_id, warehouse_scope } from './warehouse-scope.ts';
+import {
+	disponible_propio,
+	pedido_warehouse_id,
+	scope_stock,
+	user_warehouse_id,
+	warehouse_scope,
+} from './warehouse-scope.ts';
 import {
 	ALLOW_NEGATIVE_STOCK_REF,
 	allow_negative_stock,
@@ -792,10 +798,7 @@ export async function faltantes_de_existencia(
 			? 0
 			: scope
 				? round_qty((await scope_stock(store, product, scope, { libre: !surtido })) - apartado_aqui)
-				: round_qty(
-					Number(product.existencia ?? 0) -
-						(surtido ? 0 : Math.max(Number(product.existenciaApartada ?? 0), 0)),
-				);
+				: round_qty(await disponible_propio(store, product, { libre: !surtido }));
 		const ya = opts.comprometido?.get(clave_comprometido(scope_id, product_id)) ?? 0;
 		const neto = round_qty(disponible - ya);
 		if (requerido > neto) {
