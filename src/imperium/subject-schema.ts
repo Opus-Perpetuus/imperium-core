@@ -22,10 +22,39 @@ async function ensure_tracking(sql: Bun.SQL): Promise<void> {
   `);
 }
 
+/**
+ * Tablas que el núcleo retiró (PR #838: `module_management`). Una imagen vieja de la
+ * app las sigue declarando en /schema; sin este filtro, cada install-schemas las
+ * volvía a crear y cada arranque las tiraba otra vez.
+ */
+export const RETIRED_SUBJECT_TABLES: ReadonlySet<string> = new Set(['module_management']);
+
+/** El bundle sin las tablas retiradas ni llaves foráneas hacia ellas. */
+export function without_retired_tables(bundle: KirletSchemaBundle): KirletSchemaBundle {
+	const retired = (name: unknown) => RETIRED_SUBJECT_TABLES.has(String(name ?? ''));
+	if (!bundle.tables.some((t) => retired(t.name) || t.columns.some((c) => retired(c.references?.table)))) {
+		return bundle;
+	}
+	return {
+		...bundle,
+		tables: bundle.tables
+			.filter((t) => !retired(t.name))
+			.map((t) => ({
+				...t,
+				columns: t.columns.map((c) => {
+					if (!retired(c.references?.table)) return c;
+					const { references: _fk, ...rest } = c;
+					return rest;
+				}),
+			})),
+	};
+}
+
 export async function apply_subject_schema_bundle(
 	sql: Bun.SQL,
-	bundle: KirletSchemaBundle,
+	raw_bundle: KirletSchemaBundle,
 ): Promise<void> {
+	const bundle = without_retired_tables(raw_bundle);
 	await ensure_tracking(sql);
 	const { statements } = ddl.build_with_warnings(bundle);
 	for (const stmt of statements) {

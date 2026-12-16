@@ -279,8 +279,6 @@
     "interfacerestriction": "interface-restriction",
     "access-rights": "access-rights",
     "accessrights": "access-rights",
-    "module-management": "module-management",
-    "modulemanagement": "module-management",
     "debug-log": "debug-log",
     "debuglog": "debug-log",
     "status-option-control": "status-option-control",

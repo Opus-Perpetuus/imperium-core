@@ -23,6 +23,7 @@ export const APP_ALTA_RESOURCE: Record<string, string> = {
 	herramientas: "herr-tablas",
 	ingresos: "ingreso",
 	tramites: "tramite",
+	restaurante: "rest-area",
 };
 
 export const APP_CREATE_FORMS: Record<string, Record<string, unknown>> = {
@@ -149,6 +150,10 @@ export const APP_CREATE_FORMS: Record<string, Record<string, unknown>> = {
 		_id: "solicitud-5",
 		name: "Solicitud de constancia",
 	},
+	restaurante: {
+		_id: "area-terraza",
+		name: "Terraza",
+	},
 };
 
 export const APP_EDIT_PATCH: Record<string, Record<string, unknown>> = {
@@ -168,6 +173,7 @@ export const APP_EDIT_PATCH: Record<string, Record<string, unknown>> = {
 	ventas: { name: "Pedido 18 surtido" },
 	herramientas: { name: "Tabla de rutas del día" },
 	tramites: { name: "Solicitud de constancia recibida" },
+	restaurante: { name: "Terraza techada" },
 };
 
 export function app_alta_resource(slug: string): string {

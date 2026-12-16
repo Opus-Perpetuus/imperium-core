@@ -80,11 +80,12 @@ import {
 import { list_projection_keys } from './list-projection.ts';
 import { is_base_subject_slug } from './subject-runtime.ts';
 import { icon_search_terms_es } from './font-awesome-icon-search-es.ts';
+import { to_coronium_icon } from './coronium-icons.ts';
 
 export { is_record_id };
 
 /** Subirla re-siembra el catálogo de íconos una vez en cada servidor. */
-const ICON_CATALOG_SEED_VERSION = 2;
+const ICON_CATALOG_SEED_VERSION = 3;
 
 export type ExtraCol = {
 	name: string;
@@ -5543,10 +5544,14 @@ export class ImperiumStore {
 			const chunk = catalog.slice(i, i + 150);
 			const params: unknown[] = [];
 			const values = chunk.map((entry) => {
+				// #501: cada ícono FA trae su equivalente Coronium (vacío si no tiene) y se encuentra también por él.
+				const coronium = to_coronium_icon(entry.icon);
+				const coronium_name = coronium && coronium !== entry.icon ? coronium : '';
 				const search_field = [
 					entry.name,
 					entry.slug,
 					entry.icon,
+					coronium_name,
 					...(entry.search_terms ?? []),
 					...icon_search_terms_es(entry.slug),
 				]
@@ -5562,6 +5567,7 @@ export class ImperiumStore {
 					search_field,
 					{
 						icon: entry.icon,
+						coronium: coronium_name,
 						slug: entry.slug,
 						prefix: entry.prefix,
 						style: entry.style,

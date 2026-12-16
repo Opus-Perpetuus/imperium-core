@@ -124,12 +124,22 @@ export function build_report_qr_payload(
 	return id || codigo;
 }
 
+/**
+ * Zona blanca (quiet zone) alrededor del QR, en módulos. La norma ISO/IEC 18004
+ * pide 4: sin ella un lector (sobre todo en etiqueta térmica, con borde o texto
+ * pegado) no encuentra los patrones de posición y el QR sale «ilegible».
+ */
+export const REPORT_QR_QUIET_ZONE_MODULES = 4;
+
+/** Opciones del PNG del QR de plantillas (servidor e hilos usan las mismas). */
+export const REPORT_QR_IMAGE_OPTIONS = {
+	margin: REPORT_QR_QUIET_ZONE_MODULES,
+	errorCorrectionLevel: 'M',
+	width: 300,
+} as const;
+
 export async function qr_payload_to_data_url(payload: string): Promise<string> {
-	return toDataURL(payload, {
-		margin: 0,
-		errorCorrectionLevel: 'M',
-		width: 300,
-	});
+	return toDataURL(payload, { ...REPORT_QR_IMAGE_OPTIONS });
 }
 
 /*
@@ -279,6 +289,15 @@ function qr_pool_run(payload: string): Promise<string> {
 	return from_worker.catch(() => qr_payload_to_data_url(payload));
 }
 
+/** Lado del QR de `{{qr}}` cuando cabe (hoja carta / A4). */
+export const REPORT_QR_SIDE_MM = 32;
+
+/**
+ * `{{qr}}` cuadrado de hasta 32 mm que se encoge al contenedor y al área útil
+ * de la hoja (`--report-qr-max`, la pone wrap_html_for_pdf): en una etiqueta
+ * 50.8×25.4 mm el img fijo de 32×32 mm se estiraba y partía en 3 hojas (#519).
+ */
 export function render_qr_img_tag(data_url: string): string {
-	return `<img src="${data_url}" alt="QR" style="width:32mm;height:32mm;display:block;margin:0 auto;" />`;
+	const side = `var(--report-qr-max,${REPORT_QR_SIDE_MM}mm)`;
+	return `<img src="${data_url}" alt="QR" class="report-qr" style="width:${side};max-width:100%;height:auto;max-height:${side};aspect-ratio:1/1;object-fit:contain;display:block;margin:0 auto;" />`;
 }

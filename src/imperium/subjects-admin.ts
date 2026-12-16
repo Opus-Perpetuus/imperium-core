@@ -274,21 +274,17 @@ export async function record_install_error(
 }
 
 /**
- * Misma regla que el catálogo: si hay fila en `subject_installs`, esa es la
- * verdad; si no, una app cuenta como instalada solo si algún
- * `module-management` emparejado sigue habilitado.
+ * Misma regla que el catálogo: la fila de `subject_installs` es la verdad; sin
+ * fila la app no está instalada (las base se tratan aparte). La tabla
+ * `module_management`, que era el respaldo, se retiró en el PR #838.
  */
-export function subject_is_installed(
-	rec: { installed: boolean } | undefined,
-	module_rows: Array<{ is_enable?: unknown }>,
-): boolean {
-	if (rec != null) return rec.installed;
-	return modules_enabled(module_rows);
+export function subject_is_installed(rec: { installed: boolean } | undefined): boolean {
+	return rec?.installed ?? false;
 }
 
 /**
- * Filas que hay que materializar en `subject_installs` para que un
- * install/uninstall posterior no dependa del fallback a module-management.
+ * Filas que hay que materializar en `subject_installs` para que ninguna app
+ * quede sin estado guardado.
  */
 export function planned_missing_install_rows(
 	subjects: Array<{ technical_id: string }>,
@@ -313,15 +309,14 @@ export async function disabled_subject_slugs(
 ): Promise<Set<string>> {
 	const disabled = new Set<string>();
 	const recs = await install_records(sql);
-	const all_modules = await collect_resource(store, 'module-management');
 	for (const sub of store.subjects) {
-		const rows = filter_module_rows(all_modules, sub);
 		const rec = recs.get(sub.technical_id);
-		if (!subject_is_installed(rec, rows)) disabled.add(sub.slug);
+		if (!subject_is_installed(rec)) disabled.add(sub.slug);
 	}
 	return disabled;
 }
 
+/** Filas de la tabla retirada `module_management` que corresponden a la app. */
 function filter_module_rows(
 	rows: ImperiumDoc[],
 	sub: SubjectInfo,
@@ -339,17 +334,6 @@ function filter_module_rows(
 			(path && (paths.has(path) || path.startsWith(`${norm(sub.path)}/`)))
 		);
 	});
-}
-
-async function matching_module_rows(
-	store: ImperiumStore,
-	sub: SubjectInfo,
-): Promise<ImperiumDoc[]> {
-	return filter_module_rows(await collect_resource(store, 'module-management'), sub);
-}
-
-function modules_enabled(rows: ImperiumDoc[]) {
-	return rows.some((row) => !is_disabled_flag(row.is_enable));
 }
 
 type InstallRec = {
@@ -537,19 +521,10 @@ function reinstall_image(sub: SubjectInfo, rec: InstallRec | undefined, policy: 
 async function installed_from(
 	store: ImperiumStore,
 	recs: Map<string, InstallRec>,
-	all_modules?: ImperiumDoc[],
 ): Promise<Set<string>> {
 	const out = new Set<string>();
-	let modules = all_modules;
 	for (const sub of store.subjects) {
-		const rec = recs.get(sub.technical_id);
-		if (!rec && !is_base_subject_slug(sub.slug)) {
-			modules ??= await collect_resource(store, 'module-management');
-		}
-		if (
-			is_base_subject_slug(sub.slug) ||
-			subject_is_installed(rec, rec ? [] : filter_module_rows(modules!, sub))
-		) {
+		if (is_base_subject_slug(sub.slug) || subject_is_installed(recs.get(sub.technical_id))) {
 			out.add(sub.technical_id);
 		}
 	}
@@ -786,22 +761,10 @@ export async function seed_missing_install_rows(
 	sql: Bun.SQL,
 ): Promise<void> {
 	const recs = await install_records(sql);
-	const all_modules = await collect_resource(store, 'module-management');
-	const planned = planned_missing_install_rows(
-		store.subjects,
-		recs.keys(),
-		(sub) => {
-			const info = store.subjects.find(
-				(item) => item.technical_id === sub.technical_id,
-			);
-			if (!info) return false;
-			if (is_base_subject_slug(info.slug)) return true;
-			return subject_is_installed(
-				undefined,
-				filter_module_rows(all_modules, info),
-			);
-		},
-	);
+	const planned = planned_missing_install_rows(store.subjects, recs.keys(), (sub) => {
+		const info = store.subjects.find((item) => item.technical_id === sub.technical_id);
+		return !!info && is_base_subject_slug(info.slug);
+	});
 	for (const row of planned) {
 		await write_install_row(
 			sql,
@@ -811,6 +774,35 @@ export async function seed_missing_install_rows(
 			row.installed ? 'installed' : 'not_installed',
 		);
 	}
+}
+
+/**
+ * Retiro de `module_management` (PR #838): las apps sin fila en
+ * `subject_installs` toman el estado que les daba la tabla (instalada si
+ * alguna fila emparejada seguía habilitada). Devuelve cuántas filas escribió.
+ */
+export async function seed_install_rows_from_legacy_modules(
+	store: ImperiumStore,
+	sql: Bun.SQL,
+	legacy_rows: ImperiumDoc[],
+): Promise<number> {
+	const recs = await install_records(sql);
+	const planned = planned_missing_install_rows(store.subjects, recs.keys(), (sub) => {
+		const info = store.subjects.find((item) => item.technical_id === sub.technical_id);
+		if (!info) return false;
+		if (is_base_subject_slug(info.slug)) return true;
+		return filter_module_rows(legacy_rows, info).some((row) => !is_disabled_flag(row.is_enable));
+	});
+	for (const row of planned) {
+		await write_install_row(
+			sql,
+			row.technical_id,
+			row.installed,
+			null,
+			row.installed ? 'installed' : 'not_installed',
+		);
+	}
+	return planned.length;
 }
 
 const IMAGE_SCAN_TTL_MS = 60_000;
@@ -921,8 +913,7 @@ export async function list_catalog_subjects(
 		rec.status = write.status;
 		rec.installed = write.installed;
 	}
-	const all_modules = await collect_resource(store, 'module-management');
-	const installed = await installed_from(store, recs, all_modules);
+	const installed = await installed_from(store, recs);
 	const deps: DependencyView = {
 		subjects: subjects_with_running_images(store.subjects, recs),
 		installed,
@@ -939,11 +930,10 @@ export async function list_catalog_subjects(
 	}
 	const out = [];
 	for (const sub of store.subjects) {
-		const rows = filter_module_rows(all_modules, sub);
 		const rec = recs.get(sub.technical_id);
 		const row = catalog_row(
 			sub,
-			subject_is_installed(rec, rows),
+			subject_is_installed(rec),
 			rec,
 			deps,
 			running,
@@ -1005,33 +995,6 @@ function external_catalog_row(entry: CatalogEntry) {
 		external: true,
 		catalog_source: entry.source,
 	};
-}
-
-async function upsert_subject_marker(
-	store: ImperiumStore,
-	sub: SubjectInfo,
-	enabled: boolean,
-) {
-	if (!store.has('module-management')) return;
-	const rows = await matching_module_rows(store, sub);
-	if (!rows.length) {
-		await store.insert('module-management', {
-			name: subject_marker_display_name(sub),
-			description: `App ${sub.slug}`,
-			path: sub.path,
-			_ref: sub.technical_id,
-			is_enable: enabled,
-			is_active: true,
-			module_name: sub.slug,
-			module_location: 'components',
-		});
-		return;
-	}
-	for (const row of rows) {
-		await store.update('module-management', String(row._id), {
-			is_enable: enabled,
-		});
-	}
 }
 
 /**
@@ -1514,8 +1477,7 @@ export async function technical_id_is_installed(
 	const recs = await install_records(sql);
 	const rec = recs.get(technical_id);
 	if (rec != null) return rec.installed;
-	const rows = await matching_module_rows(store, sub);
-	return subject_is_installed(undefined, rows);
+	return false;
 }
 
 export async function assert_subject_resource_access(
@@ -1556,7 +1518,6 @@ async function begin_subject_lifecycle(
 		installed &&
 		((await install_records(sql)).get(technical_id)?.installed ?? false);
 	if (!installed) {
-		await upsert_subject_marker(store, sub, false);
 		await write_install_row(
 			sql,
 			technical_id,
@@ -1762,7 +1723,6 @@ async function finish_subject_lifecycle(
 		}
 	}
 
-	await upsert_subject_marker(store, sub, installed);
 	if (installed) {
 		try {
 			const { ensure_installed_subject_menus } = await import(
@@ -2502,9 +2462,9 @@ async function check_image_fits_catalog(
  * Actualiza una app instalada a la imagen que pide el catálogo.
  *
  * A diferencia de instalar/desinstalar, la app NO cambia de estado: sigue
- * instalada de principio a fin. Por eso aquí no se toca el marcador de
- * `module-management` — apagarlo cortaría el acceso a mitad de un pull que
- * puede durar minutos, y si el pull falla la app se queda como estaba.
+ * instalada de principio a fin: no se toca su fila de `subject_installs`
+ * —apagarla cortaría el acceso a mitad de un pull que puede durar minutos—,
+ * y si el pull falla la app se queda como estaba.
  *
  * Tras recrear el contenedor se reaplica el esquema: una versión nueva puede
  * traer tablas o columnas nuevas y sin esto la app arrancaría contra una base
@@ -2939,21 +2899,19 @@ export async function get_subject_details(
 	const sub = store.subjects.find((s) => s.technical_id === technical_id);
 	if (!sub) return null;
 	const running = new Set(in_flight.keys());
-	const [recs, module_pack, ver, weights, menu_pack, permission_pack] =
+	const [recs, ver, weights, menu_pack, permission_pack] =
 		await Promise.all([
 			install_records(sql),
-			collect_resource(store, 'module-management').then((rows) => ({ rows })),
 			schema_version(sql, technical_id),
 			schema_weights(sql, technical_id),
 			collect_resource(store, 'menu-management').then((rows) => ({ rows })),
 			collect_resource(store, 'access-rights').then((rows) => ({ rows })),
 		]);
 	const rec = recs.get(technical_id);
-	const module_rows = filter_module_rows(module_pack.rows, sub);
-	const installed = subject_is_installed(rec, module_rows);
+	const installed = is_base_subject_slug(sub.slug) || subject_is_installed(rec);
 	const deps: DependencyView = {
 		subjects: subjects_with_running_images(store.subjects, recs),
-		installed: await installed_from(store, recs, module_pack.rows),
+		installed: await installed_from(store, recs),
 	};
 	const health = installed
 		? await probe_health(technical_id)
@@ -3023,6 +2981,5 @@ export async function get_subject_details(
 		data_bytes: weights.data_bytes,
 		install_bytes: weights.install_bytes,
 		status,
-		modules_enabled: modules_enabled(module_rows),
 	};
 }

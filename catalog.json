@@ -4,7 +4,7 @@
   "kit": "@opus-perpetuus/imperium-core-kit",
   "core": "ghcr.io/opus-perpetuus/imperium-core:13.67.0",
   "forked_from": "@opus-perpetuus/kirel-nox-kit@0.5.18",
-  "count": 27,
+  "count": 28,
   "subjects": [
     {
       "slug": "almacen",
@@ -3136,89 +3136,6 @@
           ]
         },
         {
-          "resource": "module-management",
-          "table": "module_management",
-          "name": "Módulos",
-          "path": "/module-management",
-          "collection": "module-management",
-          "model_file": "components/module-management/module-management.model.ts",
-          "menu_ref": "module-management-menu-management-0",
-          "columns": [
-            {
-              "name": "is_enable",
-              "mongo": "is_enable",
-              "pg": "boolean",
-              "crud": "boolean",
-              "component": "input-checkbox",
-              "label": "is enable"
-            },
-            {
-              "name": "path",
-              "mongo": "path",
-              "pg": "text",
-              "crud": "string",
-              "component": "input-text",
-              "label": "path"
-            },
-            {
-              "name": "model_id",
-              "mongo": "model_id",
-              "pg": "text",
-              "crud": "string",
-              "component": "input-text",
-              "label": "model id"
-            },
-            {
-              "name": "module_location",
-              "mongo": "module_location",
-              "pg": "text",
-              "crud": "string",
-              "component": "input-text",
-              "label": "module location"
-            },
-            {
-              "name": "module_name",
-              "mongo": "module_name",
-              "pg": "text",
-              "crud": "string",
-              "component": "input-text",
-              "label": "module name"
-            },
-            {
-              "name": "parent_module",
-              "mongo": "parent_module",
-              "pg": "text",
-              "crud": "string",
-              "component": "input-text",
-              "label": "parent module"
-            },
-            {
-              "name": "module_dependencies",
-              "mongo": "module_dependencies",
-              "pg": "text",
-              "crud": "string",
-              "component": "input-text",
-              "label": "module dependencies"
-            },
-            {
-              "name": "data_installed_at",
-              "mongo": "data_installed_at",
-              "pg": "text",
-              "crud": "string",
-              "component": "input-text",
-              "label": "data installed at"
-            },
-            {
-              "name": "reference",
-              "mongo": "reference",
-              "pg": "text",
-              "crud": "string",
-              "component": "input-text",
-              "label": "reference"
-            }
-          ]
-        },
-        {
           "resource": "debug-log",
           "table": "debug_log",
           "name": "Logs del Sistema",
@@ -4085,6 +4002,14 @@
               "label": "Ícono"
             }
           ]
+        }
+      ],
+      "menus": [
+        {
+          "name": "Módulos",
+          "menu_ref": "module-management-menu-management-0",
+          "path": "/module-management",
+          "icon": "terminal"
         }
       ],
       "retired_menu_paths": [
@@ -17710,7 +17635,7 @@
           "name": "Consola SQL",
           "menu_ref": "database-manager-console",
           "path": "/database-manager/console",
-          "icon": "fa-terminal",
+          "icon": "terminal",
           "parent_ref": "database-manager-menu-root"
         },
         {
@@ -20065,6 +19990,233 @@
               "label": "origen"
             }
           ]
+        }
+      ]
+    },
+    {
+      "slug": "restaurante",
+      "name": "Restaurante",
+      "path": "/restaurante",
+      "kind": "module",
+      "menu_ref": "restaurante-menu-root",
+      "catalog_id": "SUBJECT-restaurante",
+      "technical_id": "subject-restaurante",
+      "depends_on": [
+        "subject-almacen",
+        "subject-rh"
+      ],
+      "image": "ghcr.io/opus-perpetuus/subject-restaurante:0.1.0",
+      "repo": "Opus-Perpetuus/imperium-subject-restaurante",
+      "dir": "workspace/imperium-subject-restaurante",
+      "modules": [
+        {
+          "resource": "rest-table",
+          "table": "rest_table",
+          "name": "Mesas",
+          "path": "/rest-table",
+          "collection": "rest-table",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-table",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-area",
+          "table": "rest_area",
+          "name": "Áreas",
+          "path": "/rest-area",
+          "collection": "rest-area",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-area",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-check",
+          "table": "rest_check",
+          "name": "Cuentas",
+          "path": "/rest-check",
+          "collection": "rest-check",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-check",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-public-order",
+          "table": "rest_public_order",
+          "name": "Pedidos entrantes",
+          "path": "/rest-public-order",
+          "collection": "rest-public-order",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-public-order",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-modifier-group",
+          "table": "rest_modifier_group",
+          "name": "Modificadores",
+          "path": "/rest-modifier-group",
+          "collection": "rest-modifier-group",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-modifier-group",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-modifier",
+          "table": "rest_modifier",
+          "name": "Opciones de modificadores",
+          "path": "/rest-modifier",
+          "collection": "rest-modifier",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-modifier",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-station",
+          "table": "rest_station",
+          "name": "Estaciones",
+          "path": "/rest-station",
+          "collection": "rest-station",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-station",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-category-station",
+          "table": "rest_category_station",
+          "name": "Categorías por estación",
+          "path": "/rest-category-station",
+          "collection": "rest-category-station",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-category-station",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-recipe",
+          "table": "rest_recipe",
+          "name": "Recetas",
+          "path": "/rest-recipe",
+          "collection": "rest-recipe",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-recipe",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-recipe-line",
+          "table": "rest_recipe_line",
+          "name": "Ingredientes de receta",
+          "path": "/rest-recipe-line",
+          "collection": "rest-recipe-line",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-recipe-line",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-payment",
+          "table": "rest_payment",
+          "name": "Pagos",
+          "path": "/rest-payment",
+          "collection": "rest-payment",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-payment",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-print-log",
+          "table": "rest_print_log",
+          "name": "Impresiones",
+          "path": "/rest-print-log",
+          "collection": "rest-print-log",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-print-log",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-audit-log",
+          "table": "rest_audit_log",
+          "name": "Bitácora",
+          "path": "/rest-audit-log",
+          "collection": "rest-audit-log",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-audit-log",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-settings",
+          "table": "rest_settings",
+          "name": "Ajustes",
+          "path": "/rest-settings",
+          "collection": "rest-settings",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-settings",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-status-def",
+          "table": "rest_status_def",
+          "name": "Estados",
+          "path": "/rest-status-def",
+          "collection": "rest-status-def",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-status-def",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-qr-token",
+          "table": "rest_qr_token",
+          "name": "Códigos QR",
+          "path": "/rest-qr-token",
+          "collection": "rest-qr-token",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-qr-token",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-api-key",
+          "table": "rest_api_key",
+          "name": "Llaves de API",
+          "path": "/rest-api-key",
+          "collection": "rest-api-key",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-api-key",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-webhook",
+          "table": "rest_webhook",
+          "name": "Webhooks",
+          "path": "/rest-webhook",
+          "collection": "rest-webhook",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-webhook",
+          "icon": "fa-utensils",
+          "columns": []
+        },
+        {
+          "resource": "rest-check-line",
+          "table": "rest_check_line",
+          "name": "Líneas de cuenta",
+          "path": "/rest-check-line",
+          "collection": "rest-check-line",
+          "model_file": "src/tables.ts",
+          "menu_ref": "restaurante-rest-check-line",
+          "icon": "fa-utensils",
+          "columns": []
         }
       ]
     },

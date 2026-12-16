@@ -2,6 +2,7 @@
  * Opciones de estatus — mismo contrato que `status-option-control.service.ts`.
  */
 import { as_array, as_object, ok, type ImperiumDoc } from './envelope.ts';
+import { catalog_modules, find_catalog_module } from './catalog-modules.ts';
 import { query_list } from './body.ts';
 import { fill_empty_presentation, insert_missing, sanitize_option_value } from './option-seed.ts';
 import { builtin_status_seed_entries } from './state-fields.ts';
@@ -202,13 +203,8 @@ export async function status_options_for_model_field(
 	);
 }
 
-async function find_module(store: ImperiumStore, module_id: string) {
-	if (!module_id) return null;
-	return (
-		(await store.find_id('module-management', module_id)) ??
-		(await store.find_where('module-management', { model_id: module_id })) ??
-		(await store.find_where('module-management', { module_name: module_id }))
-	);
+async function find_module(store: ImperiumStore, module_id: string): Promise<ImperiumDoc | null> {
+	return find_catalog_module(store, module_id) as ImperiumDoc | null;
 }
 
 function config_matches(row: ImperiumDoc, module_id: string, model_id: string) {
@@ -672,12 +668,7 @@ export async function list_status_option_control(ctx: StatusCtx) {
 		);
 	}
 	const configs = await list_status_configurations(ctx.store);
-	const modules: ImperiumDoc[] = [];
-	if (ctx.store.has('module-management')) {
-		for await (const page of ctx.store.scan('module-management', { include_inactive: true })) {
-			modules.push(...page);
-		}
-	}
+	const modules = catalog_modules(ctx.store) as ImperiumDoc[];
 	const used = new Set<string>();
 	const rows = modules.map((module_record) => {
 		const module_id = String(module_record._id ?? '');
@@ -714,7 +705,7 @@ export async function list_status_option_control(ctx: StatusCtx) {
 }
 
 /**
- * GET /status-option-control/:id — el original lee ModuleManagement, no la colección.
+ * GET /status-option-control/:id — el módulo sale del catálogo (sin module_management).
  */
 export async function read_status_option_control(ctx: StatusCtx) {
 	const module_id = text(ctx.params.id);

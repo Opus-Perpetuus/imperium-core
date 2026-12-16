@@ -8,13 +8,13 @@ describe('#323 íconos de estatus', () => {
 		const pedidos = builtin_status_seed_entries().find((entry) => entry.module_name === 'pedidos');
 		const icons = Object.fromEntries((pedidos?.options ?? []).map((o) => [o.value, o.icon]));
 		expect(icons).toEqual({
-			borrador: 'fas fa-file-pen',
-			confirmado: 'fas fa-circle-check',
-			por_surtir: 'fas fa-box-open',
-			surtiendo: 'fas fa-dolly',
-			surtido: 'fas fa-boxes-stacked',
-			enviado: 'fas fa-truck',
-			cancelado: 'fas fa-ban',
+			borrador: 'file-earmark-richtext',
+			confirmado: 'check-circle',
+			por_surtir: 'box-seam',
+			surtiendo: 'truck-flatbed',
+			surtido: 'boxes',
+			enviado: 'truck',
+			cancelado: 'ban',
 		});
 	});
 
@@ -26,9 +26,9 @@ describe('#323 íconos de estatus', () => {
 	});
 
 	test('sin ícono configurado: por valor, luego por tipo, nunca vacío', () => {
-		expect(default_state_icon('Cancelada')).toBe('fas fa-ban');
-		expect(default_state_icon('xyz', 'success')).toBe('fas fa-circle-check');
-		expect(default_state_icon('', '')).toBe('fas fa-circle');
-		expect(state_icon_or_default('fas fa-star', 'cancelado')).toBe('fas fa-star');
+		expect(default_state_icon('Cancelada')).toBe('ban');
+		expect(default_state_icon('xyz', 'success')).toBe('check-circle');
+		expect(default_state_icon('', '')).toBe('circle');
+		expect(state_icon_or_default('fas fa-star', 'cancelado')).toBe('star');
 	});
 });

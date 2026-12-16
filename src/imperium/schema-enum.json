@@ -548,15 +548,6 @@
         "message": "`{VALUE}` is not a valid enum value for path `{PATH}`."
       }
     },
-    "module-management": {
-      "module_location": {
-        "values": [
-          "plugins",
-          "components"
-        ],
-        "message": "`{VALUE}` is not a valid enum value for path `{PATH}`."
-      }
-    },
     "labor-incident": {
       "tipo": {
         "values": [

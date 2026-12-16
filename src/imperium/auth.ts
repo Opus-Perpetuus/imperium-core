@@ -1,6 +1,7 @@
 /**
  * Auth Imperium: login/sesión/menús contra `user` + `access-rights` + `menu-management`.
  */
+import { to_coronium_icon } from './coronium-icons.ts';
 import {
 	GENERIC_CREDENTIALS_MESSAGE,
 	PUBLIC_LOGIN_DESTINATION,
@@ -74,11 +75,9 @@ import { report_archived_login_attempt } from './archived-login-alert.ts';
 import {
 	access_has_full_admin_scope,
 	collect_group_menu_ids,
-	drop_menus_of_disabled_modules,
 	filter_menus_for_access,
 	keep_reshaped_menus_for_access,
 } from './group-access.ts';
-import { is_base_subject_slug } from './subject-runtime.ts';
 import { disconnect_sockets_for_auth_sid } from './socket-stub.ts';
 import { is_chat_private_resource } from './chat-access.ts';
 import { FEATURE_MAP_TEST_COLUMN_DDL } from './feature-map-test.ts';
@@ -1496,6 +1495,7 @@ const SESSION_SCOPED_EXTRAS = new Set([
 	'reports:get_first_record',
 	'reports:get_model_fields',
 	'reports:get_model_fields_detailed',
+	'reports:get_report_models',
 	'reports:get_model_records',
 	'reports:get_model_record_by_id',
 	'reports:validate_template',
@@ -1725,6 +1725,27 @@ export async function assert_target_model_read(
 	return target_model_read(store, await build_access(store, actor), model_or_resource);
 }
 
+/**
+ * Modelos que el usuario puede leer (creador de reportes): una sola lectura de
+ * permisos y el mismo filtro que `assert_target_model_read` modelo por modelo.
+ */
+export async function readable_models<T extends { model_name: string }>(
+	store: ImperiumStore,
+	actor: ImperiumDoc | null,
+	models: T[],
+): Promise<T[]> {
+	if (!actor) throw new HttpAuthRequiredError();
+	const access = await build_access(store, actor);
+	return models.filter((model) => {
+		try {
+			target_model_read(store, access, model.model_name);
+			return true;
+		} catch {
+			return false;
+		}
+	});
+}
+
 function target_model_read(
 	store: ImperiumStore,
 	access: Awaited<ReturnType<typeof build_access>>,
@@ -1884,27 +1905,7 @@ export async function build_menus(
 		return reshape_subject_menus(menu_view, rows, disabled_subjects, true).sort(
 			by_order,
 		);
-	let filtered = filter_menus_for_access(rows, access);
-	if (store.has('module-management')) {
-		const mods: ImperiumDoc[] = [];
-		for await (const page of store.scan('module-management', {
-			mongo_match: {
-				$or: [{ is_enable: false }, { is_active: false }],
-			},
-			include_inactive: true,
-		})) {
-			mods.push(...page);
-		}
-		const disabled = new Set(
-			mods
-				.filter((m) => m.is_enable === false || m.is_enable === 'false')
-				.map((m) => String(m.model_id ?? m._id)),
-		);
-		filtered = drop_menus_of_disabled_modules(filtered, disabled, (model) => {
-			const resource = store.resource_for_model(model);
-			return !!resource && !is_base_subject_slug(store.loc(resource).slug);
-		});
-	}
+	const filtered = filter_menus_for_access(rows, access);
 	return keep_reshaped_menus_for_access(
 		filtered,
 		reshape_subject_menus(
@@ -1923,39 +1924,34 @@ function by_order(a: ImperiumDoc, b: ImperiumDoc) {
 
 
 const SUBJECT_ICONS: Record<string, string> = {
-	almacen: 'fa-warehouse',
-	ventas: 'fa-chart-line',
-	configuracion: 'fa-cog',
-	rh: 'fa-users',
-	reportes: 'fa-chart-bar',
-	logistica: 'fa-truck',
-	pos: 'fa-store',
-	'control-municipal': 'fa-landmark',
-	'control-emergencias': 'fa-ambulance',
-	'control-escolar': 'fa-graduation-cap',
-	'control-hospitalario': 'fa-hospital',
-	turnos: 'fa-id-card',
-	planeacion: 'fa-clipboard-list',
-	pagos: 'fa-credit-card',
-	'facturacion-electronica': 'fa-file-invoice',
-	'tableros-dinamicos': 'fa-chart-pie',
-	vehiculos: 'fa-truck',
-	'dispositivos-fisicos': 'fa-desktop',
-	'configuraciones-de-vista': 'fa-table-columns',
-	tienda: 'fa-store',
+	almacen: 'warehouse',
+	ventas: 'graph-up',
+	configuracion: 'gear',
+	rh: 'people',
+	reportes: 'bar-chart-steps',
+	logistica: 'truck',
+	pos: 'shop',
+	'control-municipal': 'bank',
+	'control-emergencias': 'hospital',
+	'control-escolar': 'mortarboard',
+	'control-hospitalario': 'hospital',
+	turnos: 'person-vcard',
+	planeacion: 'card-checklist',
+	pagos: 'credit-card',
+	'facturacion-electronica': 'receipt',
+	'tableros-dinamicos': 'pie-chart',
+	vehiculos: 'truck',
+	'dispositivos-fisicos': 'pc-display-horizontal',
+	'configuraciones-de-vista': 'layout-three-columns',
+	tienda: 'shop',
 };
 
-const GENERIC_MENU_ICONS = new Set([
-	'',
-	'fa-circle',
-	'fa-cube',
-	'fa-folder',
-	'package',
-	'home',
-]);
+const GENERIC_MENU_ICONS = new Set(
+	['', 'fa-circle', 'fa-cube', 'fa-folder', 'package', 'home'].map(to_coronium_icon),
+);
 
 function is_generic_menu_icon(icon: unknown): boolean {
-	return GENERIC_MENU_ICONS.has(String(icon ?? '').trim());
+	return GENERIC_MENU_ICONS.has(to_coronium_icon(icon));
 }
 
 function apply_declared_subject_menus(
@@ -2070,7 +2066,7 @@ export function reshape_subject_menus(
 				path: sub.path || '',
 				parent_id: null,
 				_ref: sub.menu_ref,
-				icon: SUBJECT_ICONS[sub.slug] ?? 'fa-cube',
+				icon: SUBJECT_ICONS[sub.slug] ?? 'box',
 				order: (i + 1) * 10,
 				is_active: true,
 				model: '',
@@ -2080,7 +2076,7 @@ export function reshape_subject_menus(
 		} else {
 			root.parent_id = null;
 			root.name = sub.name;
-			if (!root.icon) root.icon = SUBJECT_ICONS[sub.slug] ?? 'fa-cube';
+			if (!root.icon) root.icon = SUBJECT_ICONS[sub.slug] ?? 'box';
 			const order = Number(root.order);
 			if (!Number.isFinite(order) || order === 0)
 				root.order = (i + 1) * 10;
@@ -2121,7 +2117,7 @@ export function reshape_subject_menus(
 					path: mod.path,
 					parent_id: root._id,
 					_ref: mod.menu_ref || id,
-					icon: mod.icon || 'fa-circle',
+					icon: mod.icon || 'circle',
 					order: 10,
 					is_active: true,
 					model: '',

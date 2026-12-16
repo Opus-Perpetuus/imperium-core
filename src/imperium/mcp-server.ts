@@ -227,7 +227,8 @@ async function readable_models(store: ImperiumStore, access: Access): Promise<st
 	for (const row of listed.data) {
 		if (row.can_read !== true || !row.model) continue;
 		const model = String(row.model);
-		if (model.toLowerCase() === 'contacto' && !contacto) continue;
+		// `contacto` (el recurso) se agrega abajo; el modelo del catálogo («Contacto») no se duplica.
+		if (model.toLowerCase() === 'contacto') continue;
 		ids.add(model);
 	}
 	if (contacto) ids.add('contacto');

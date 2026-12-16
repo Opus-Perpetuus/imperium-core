@@ -213,9 +213,10 @@ describe('recursos privados del chat', () => {
 			has: () => true,
 			resource_for_model: (model: string) => ({ Message: 'messages' })[model] ?? null,
 			loc,
+			// Los módulos salen del catálogo (PR #838: sin tabla module_management).
+			all_locs: [{ resource: 'messages', name: 'Mensajes', slug: 'core' }],
 			async *scan(resource: string) {
 				scanned.push(resource);
-				if (resource === 'module-management') yield [{ model_id: 'Message' }];
 			},
 		};
 		const url = new URL('http://core/api/postgres-table-tracker/reindex/Message');
@@ -225,7 +226,7 @@ describe('recursos privados del chat', () => {
 		// #268: el reindexado corre en segundo plano (202); se espera a que termine.
 		expect(res.status).toBe(202);
 		while (is_running('search-reindex')) await Bun.sleep(5);
-		expect(scanned).toEqual(['module-management']);
+		expect(scanned).toEqual([]);
 	});
 });
 

@@ -126,7 +126,7 @@ import {
 	register_comment_reply,
 	resolve_comment_mentioned_users,
 } from './notifications.ts';
-import { assert_http_access, assert_target_model_read, build_access, read_sid } from './auth.ts';
+import { assert_http_access, assert_target_model_read, build_access, read_sid, readable_models } from './auth.ts';
 import {
 	assert_attachment_access,
 	CHAT_ATTACHMENT_MODELS,
@@ -262,17 +262,11 @@ import {
 	seed_status_defaults,
 } from './status-options.ts';
 import {
-	activate_module,
-	delete_mock_data,
-	force_recreate_data,
-	generate_mock_data,
-	install_module_data,
-	migrate_legacy_modules,
 	seed_default_data,
 	menu_audit,
-	recreate_indexes,
 } from './module-data.ts';
 import { last_driver_location } from './socket-stub.ts';
+import { catalog_modules, find_catalog_module } from './catalog-modules.ts';
 import {
 	hydrate_loose_product_references,
 	hydrate_loose_product_references_many,
@@ -708,6 +702,16 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return server_admin_upload(ctx);
 		case 'configuration:test_redis':
 			return configuration_test_redis(ctx);
+		case 'configuration:recreate_indexes':
+			// #838: antes recorría cada módulo dentro de la petición (más de 5 min). Ahora es
+			// el mismo reindexado en segundo plano de postgres-table-tracker: 202 + /reindex/estado.
+			return audited_action(ctx, 'servidor.reindexar', 'todos', () =>
+				postgres_table_tracker_reindex({ ...ctx, params: {} }),
+			);
+		case 'configuration:seed_default_data':
+			return audited_action(ctx, 'servidor.documentos_por_defecto', null, () => seed_default_data(ctx));
+		case 'configuration:menu_audit':
+			return menu_audit(ctx);
 		case 'configuration:sync_missing_seeds':
 			return sync_missing_configuration_seeds(ctx);
 		case 'custom-pattern-increment-sequence-parts:get_by_counter_config':
@@ -1052,26 +1056,6 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return receive_interinstance_message(ctx);
 		case 'messages:issue_socket_ticket':
 			return issue_socket_ticket(ctx);
-		case 'module-management:recreate_indexes':
-			return recreate_indexes(ctx);
-		case 'module-management:activate_module':
-			return activate_module(ctx);
-		case 'module-management:deactivate_module':
-			return patch_doc(ctx, 'module-management', ctx.params.id, { is_enable: false }, 'Operación completada exitosamente');
-		case 'module-management:force_recreate_data':
-			return force_recreate_data(ctx);
-		case 'module-management:install_module_data':
-			return install_module_data(ctx);
-		case 'module-management:generate_mock_data':
-			return generate_mock_data(ctx);
-		case 'module-management:delete_mock_data':
-			return delete_mock_data(ctx);
-		case 'module-management:migrate_legacy_modules':
-			return migrate_legacy_modules(ctx);
-		case 'module-management:seed_default_data':
-			return audited_action(ctx, 'servidor.documentos_por_defecto', null, () => seed_default_data(ctx));
-		case 'module-management:menu_audit':
-			return menu_audit(ctx);
 		case 'payroll-period:generate_drafts':
 			return payroll_drafts(ctx);
 		case 'payroll-receipt:prepare_stamp':
@@ -1280,6 +1264,8 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return report_fields(ctx, false);
 		case 'reports:get_model_fields_detailed':
 			return report_fields(ctx, true);
+		case 'reports:get_report_models':
+			return report_models(ctx);
 		case 'reports:get_model_records':
 			return report_records(ctx);
 		case 'reports:get_model_record_by_id':
@@ -3127,7 +3113,7 @@ function documentation_children(children: Map<string, { key: string; title: stri
 			key: child.key,
 			title: child.title,
 			description: '',
-			icon: 'fa-folder',
+			icon: 'folder',
 			pages: [...child.pages].sort((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0)),
 			children: documentation_children(child.children as Map<string, typeof child>),
 		}))
@@ -3217,7 +3203,7 @@ async function documentation_structure(ctx: Ctx) {
 				key: section_key,
 				title: section_key,
 				description: '',
-				icon: 'fa-folder',
+				icon: 'folder',
 				pages: [],
 				children: new Map(),
 			});
@@ -5576,31 +5562,10 @@ async function po_replenish(ctx: Ctx) {
 	return ok([result], 'Reabasto automático actualizado');
 }
 
-async function resolve_report_module(ctx: Ctx, raw: string) {
-	if (!ctx.store.has('module-management')) return null;
-	const ident = String(raw ?? '').trim();
-	if (!ident) return null;
-	if (/^[a-f0-9]{24}$/i.test(ident)) {
-		const by_id = await ctx.store.find_id('module-management', ident);
-		if (by_id) return by_id;
-	}
-	return (
-		(await ctx.store.find_where('module-management', { model_id: ident })) ??
-		(await ctx.store.find_where('module-management', { module_name: ident })) ??
-		(await ctx.store.find_where('module-management', { name: ident }))
-	);
-}
-
 async function resolve_report_target(ctx: Ctx, raw: string) {
 	const ident = String(raw ?? '').trim();
 	if (!ident) throw new Error('No se recibió un identificador de modelo válido');
-	const module_record = await resolve_report_module(ctx, ident);
-	if (module_record && module_record.is_enable === false) {
-		throw new Error(
-			`El módulo '${String(module_record.name || module_record.model_id || ident)}' está deshabilitado`,
-		);
-	}
-	const model_name = String(module_record?.model_id || ident);
+	const model_name = find_catalog_module(ctx.store, ident)?.model_id || ident;
 	try {
 		const resource = resolve_model(ctx, model_name);
 		// Sin la app dueña su tabla no existe: 404 con la pista de instalar, no 42P01.
@@ -5614,6 +5579,34 @@ async function resolve_report_target(ctx: Ctx, raw: string) {
 		}
 		throw error;
 	}
+}
+
+/**
+ * «Datos de (modelo)» del creador de reportes: TODOS los modelos con tabla
+ * (núcleo y apps instaladas). La etiqueta sale del catálogo de módulos
+ * (`catalog-modules.ts`); quita lo que el usuario no puede leer.
+ */
+async function report_models(ctx: Ctx) {
+	const by_model = new Map<string, { name: string; module_name: string }>();
+	for (const mod of catalog_modules(ctx.store)) {
+		if (!by_model.has(mod.model_id)) by_model.set(mod.model_id, mod);
+	}
+	const installed = ctx.store
+		.available_mongoose_models()
+		.filter((model) => ctx.store.is_model_installed(model.model_name));
+	const readable = await readable_models(ctx.store, ctx.actor, installed);
+	const rows = readable
+		.map((model) => {
+			const row = by_model.get(model.model_name);
+			return {
+				_id: model.model_name,
+				model_id: model.model_name,
+				name: String(row?.name ?? '').trim() || model.model_name.replace(/([a-z])([A-Z])/g, '$1 $2'),
+				module_name: String(row?.module_name ?? '').trim() || model.collection,
+			};
+		})
+		.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+	return ok(rows, 'Modelos disponibles para reportes', rows.length);
 }
 
 async function report_first(ctx: Ctx) {
@@ -7006,46 +6999,23 @@ async function need(
 	return doc;
 }
 
-/** Login/menú: solo ids. Sin path, dependencias ni payload. */
-const DISABLED_MODULE_FIELDS = ['model_id', 'name', 'is_enable'];
-
-async function disabled_model_ids(ctx: Ctx) {
-	const disabled = new Set<string>();
-	if (!ctx.store.has('module-management')) return disabled;
-	const rows = await collect_scan(ctx.store, 'module-management', {
-		mongo_match: {
-			$or: [{ is_enable: false }, { is_active: false }],
-		},
-		include_inactive: true,
-		fields: DISABLED_MODULE_FIELDS,
-	});
-	for (const row of rows) {
-		if (row.is_enable === false || row.is_active === false) {
-			disabled.add(String(row.model_id ?? row.name ?? ''));
-		}
-	}
-	return disabled;
+/** Un servicio se ofrece si la app de su modelo está instalada. */
+function payable_service_available(ctx: Ctx, model_id: string | null) {
+	return !model_id || ctx.store.is_model_installed(model_id);
 }
 
-/** Un servicio se ofrece si su módulo está habilitado y su app instalada. */
-function payable_service_available(ctx: Ctx, disabled: Set<string>, model_id: string | null) {
-	return !model_id || (!disabled.has(model_id) && ctx.store.is_model_installed(model_id));
-}
-
-function payments_cfdi_on(ctx: Ctx, disabled: Set<string>) {
+function payments_cfdi_on(ctx: Ctx) {
 	return (
-		!disabled.has('CfdiDocument') &&
 		ctx.store.has('cfdi-document') &&
 		ctx.store.is_resource_installed('cfdi-document')
 	);
 }
 
 async function payments_catalog(ctx: Ctx) {
-	const disabled = await disabled_model_ids(ctx);
-	const cfdi_on = payments_cfdi_on(ctx, disabled);
+	const cfdi_on = payments_cfdi_on(ctx);
 	const services = payable_services();
 	const data = services
-		.filter((s) => payable_service_available(ctx, disabled, s.required_model_id))
+		.filter((s) => payable_service_available(ctx, s.required_model_id))
 		.map((s) => ({
 			slug: s.slug,
 			title: s.title,
@@ -7163,8 +7133,7 @@ async function payments_checkout(ctx: Ctx) {
 	const slug = String(ctx.body.service_slug ?? '');
 	const service = payable_services().find((s) => s.slug === slug);
 	if (!service) throw new Error('Servicio de pago no encontrado.');
-	const disabled = await disabled_model_ids(ctx);
-	if (!payable_service_available(ctx, disabled, service.required_model_id)) {
+	if (!payable_service_available(ctx, service.required_model_id)) {
 		throw new Error('Este servicio no está disponible.');
 	}
 	const lookup = String(ctx.body.lookup ?? '').trim();
@@ -7175,7 +7144,7 @@ async function payments_checkout(ctx: Ctx) {
 	if (!Number.isFinite(amount) || amount <= 0) {
 		throw new Error('El monto debe ser mayor a cero.');
 	}
-	const cfdi_on = payments_cfdi_on(ctx, disabled);
+	const cfdi_on = payments_cfdi_on(ctx);
 	const invoice_requested = Boolean(ctx.body.invoice) && cfdi_on && service.billable;
 	const secret = await payments_stripe_secret(ctx);
 	const currency =
@@ -7808,18 +7777,16 @@ async function server_admin_overview(ctx: Ctx) {
 				engine_refs.includes(String(row._ref ?? '')),
 			)
 		: [];
-	const modules = ctx.store.has('module-management')
-		? await collect_scan(ctx.store, 'module-management', { include_inactive: true, fields: ['_id', '_ref', 'name', 'module_name', 'is_enable'] })
-		: [];
+	const { installed_technical_ids } = await import('./subjects-admin.ts');
+	const installed = await installed_technical_ids(ctx.store, ctx.sql).catch(() => new Set<string>());
 	const apps = ctx.store.subjects.map((sub) => {
-		const marker = modules.find((row) => String(row._ref ?? '') === sub.technical_id || String(row.module_name ?? '') === sub.slug);
 		const parts = image_parts(sub.image);
 		return {
 			_id: sub.technical_id || sub.slug,
 			nombre: sub.name,
 			slug: sub.slug,
 			version: parts?.tag ?? '',
-			estado: !marker ? 'No instalada' : marker.is_enable === false || marker.is_enable === 'false' ? 'Desactivada' : 'Activa',
+			estado: installed.has(sub.technical_id) ? 'Activa' : 'No instalada',
 		};
 	});
 	return ok(
@@ -7937,7 +7904,7 @@ async function configuration_test_search_engine(ctx: Ctx) {
 /**
  * Por qué un modelo procesado no se reindexó (#268). Todo modelo procesado
  * termina en `reindexados` o en `omitidos` con uno de estos motivos:
- * - `sin_model_id`: el registro de module-management no trae model_id;
+ * - `sin_model_id`: el módulo no trae model_id;
  * - `sin_recurso`: el catálogo no tiene recurso (tabla) para ese modelo;
  * - `chat_privado`: recurso del chat, que nunca entra al buscador;
  * - `app_no_instalada`: la app dueña no está instalada;
@@ -8046,20 +8013,16 @@ async function postgres_table_tracker_reindex(ctx: Ctx) {
 		);
 	}
 	const models: string[] = [];
-	for await (const modules of ctx.store.scan('module-management', {
-		include_inactive: true,
-	})) {
-		for (const module_record of modules) {
-			const model_id = String(module_record.model_id ?? '');
-			if (
-				only_model &&
-				model_id !== only_model &&
-				model_id.toLowerCase() !== only_model.toLowerCase()
-			) {
-				continue;
-			}
-			models.push(model_id);
+	for (const module_record of catalog_modules(ctx.store)) {
+		const model_id = module_record.model_id;
+		if (
+			only_model &&
+			model_id !== only_model &&
+			model_id.toLowerCase() !== only_model.toLowerCase()
+		) {
+			continue;
 		}
+		models.push(model_id);
 	}
 	// Dos POST simultáneos pudieron pasar el primer chequeo mientras se leía la lista.
 	if (is_running(REINDEX_TASK_KIND)) {

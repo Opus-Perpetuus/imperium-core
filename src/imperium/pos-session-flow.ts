@@ -227,6 +227,48 @@ export function pos_session_detail_requires_pin(
 	return true;
 }
 
+/** Tomar la caja (en uso, cajero o historial de uso) siempre reta el PIN (#493). */
+export function pos_session_patch_takes_session(patch: ImperiumDoc): boolean {
+	if (patch.on_use === true) return true;
+	if (patch.cashier != null && text(patch.cashier) !== '') return true;
+	return patch.usage_history !== undefined;
+}
+
+export type PosSessionPinRoute = {
+	route: { method: string; path: string; label: string };
+	options?: { skip_assignee_check?: boolean };
+};
+
+/**
+ * Qué PIN pide el núcleo antes de escribir una sesión POS. Se decide aquí y no
+ * en la pantalla: ni la guía, ni una recarga, ni una sesión nueva toman o
+ * cierran la caja sin PIN (#493).
+ */
+export function pos_session_write_pin_route(
+	method: 'PUT' | 'PATCH',
+	previous_status: unknown,
+	patch: ImperiumDoc,
+): PosSessionPinRoute | null {
+	const prompt = resolve_pos_session_status_prompt({
+		previous_status,
+		next_status: patch.status,
+		dialog_open: false,
+	});
+	if (prompt.ask_pin) {
+		return {
+			route: { method: 'PATCH', path: '/pos-session/:id', label: 'Cerrar o reabrir sesion POS' },
+			options: { skip_assignee_check: true },
+		};
+	}
+	if (method === 'PUT') {
+		return { route: { method: 'PUT', path: '/pos-session', label: 'Actualizar sesion POS' } };
+	}
+	if (pos_session_patch_takes_session(patch)) {
+		return { route: { method: 'PATCH', path: '/pos-session/:id', label: 'Tomar sesion POS' } };
+	}
+	return null;
+}
+
 const POS_WORK_MODES = new Set(['ONLINE', 'OFFLINE']);
 
 function normalize_runtime_product_snapshot(snapshot: unknown): ImperiumDoc | undefined {
@@ -404,6 +446,8 @@ export async function prepare_pos_session_update(
 	delete patch.id;
 	delete patch.name;
 	delete patch.consecutivo;
+	// El historial de uso lo arma el núcleo; el cliente no lo dicta (#493).
+	delete patch.usage_history;
 
 	const cashier_in_patch = patch.cashier != null && text(patch.cashier) !== '';
 	const cashier = cashier_in_patch ? ref_id(patch.cashier) || patch.cashier : undefined;

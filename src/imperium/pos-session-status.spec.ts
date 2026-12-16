@@ -4,6 +4,8 @@ import { assert_objectid_refs } from './store.ts';
 import {
 	actor_can_restore_pos_session,
 	pos_session_detail_requires_pin,
+	pos_session_patch_takes_session,
+	pos_session_write_pin_route,
 	prepare_pos_session_create,
 	prepare_pos_session_update,
 	resolve_pos_session_status_prompt,
@@ -249,5 +251,93 @@ describe('POS session create', () => {
 		expect(notice?.generated_pin).toMatch(/^\d{4}$/);
 		expect(notice?.unlock_token).toBe('');
 		expect(pins[0]?.pin_hash).not.toBe(notice?.generated_pin);
+	});
+});
+
+describe('#493: ningún camino toma la caja sin PIN', () => {
+	const pin = {
+		_id: 'aaaaaaaaaaaaaaaaaaaaaaaa',
+		document_id: previous._id,
+		document_model: 'PosSession',
+		document_collection: 'pos-session',
+		assigned_users: [actor._id],
+		pin_hash: '1234',
+		pin_version: 1,
+		is_active: true,
+	};
+	const pin_store = {
+		has: (name: string) => name === 'user-pin',
+		find_where: async (resource: string) => (resource === 'user-pin' ? pin : null),
+	} as never;
+
+	test('tomar la caja con PATCH (lo que hacía la guía) reta el PIN', async () => {
+		const route = pos_session_write_pin_route('PATCH', 'abierta', { on_use: true });
+		expect(route?.route.label).toBe('Tomar sesion POS');
+		await expect(
+			assert_pos_pin(
+				pin_store,
+				new Request('http://local/api/pos-session/x', { method: 'PATCH' }),
+				previous._id,
+				route!.route,
+				actor,
+				route!.options,
+			),
+		).rejects.toBeInstanceOf(PinChallengeError);
+	});
+
+	test('el dueño tampoco la toma sin PIN aunque sea su caja', async () => {
+		const route = pos_session_write_pin_route('PUT', 'abierta', { _id: previous._id, on_use: true });
+		expect(route).not.toBeNull();
+		await expect(
+			assert_pos_pin(pin_store, new Request('http://local/api/pos-session'), previous._id, route!.route, actor),
+		).rejects.toBeInstanceOf(PinChallengeError);
+	});
+
+	test('una caja abierta sin registro de PIN tampoco se entra sola (backend fail-closed)', async () => {
+		const sin_pin = {
+			has: (name: string) => name === 'user-pin' || name === 'pos-session' || name === 'configuration',
+			find_where: async () => null,
+			find_many: async () => ({ rows: [] }),
+			find_id: async (resource: string) => (resource === 'pos-session' ? { _id: previous._id, status: 'abierta' } : null),
+		} as never;
+		const route = { method: 'GET', path: '/pos-session/:id', label: 'Restaurar sesion POS' };
+		await expect(
+			assert_pos_pin(sin_pin, new Request('http://local/api/pos-session/x'), previous._id, route, actor),
+		).rejects.toThrow(/no tiene PIN/);
+		// cerrada o inexistente: se deja pasar (reportes, cierre)
+		const cerrada = {
+			...(sin_pin as object),
+			find_id: async () => ({ _id: previous._id, status: 'cerrada' }),
+		} as never;
+		await expect(
+			assert_pos_pin(cerrada, new Request('http://local/api/pos-session/x'), previous._id, route, actor),
+		).resolves.toBeUndefined();
+	});
+
+	test('cambiar cajero o dictar el historial de uso también es tomarla', () => {
+		expect(pos_session_patch_takes_session({ cashier: 'eeeeeeeeeeeeeeeeeeeeeeee' })).toBe(true);
+		expect(pos_session_patch_takes_session({ usage_history: [] })).toBe(true);
+		expect(pos_session_write_pin_route('PATCH', 'abierta', { cashier: 'e' })).not.toBeNull();
+	});
+
+	test('soltar la caja o editar otro campo no pide PIN', () => {
+		expect(pos_session_write_pin_route('PATCH', 'abierta', { on_use: false })).toBeNull();
+		expect(pos_session_write_pin_route('PATCH', 'abierta', { notes: 'x' })).toBeNull();
+	});
+
+	test('cerrar sigue pidiendo PIN a quien lo tenga', () => {
+		const route = pos_session_write_pin_route('PATCH', 'abierta', { status: 'cerrada' });
+		expect(route?.options?.skip_assignee_check).toBe(true);
+	});
+
+	test('el cliente no dicta el historial de uso', async () => {
+		const forged = [{ started_at: '2026-12-14T00:00:00.000Z', used_by_user: 'ffffffffffffffffffffffff' }];
+		const patch = await prepare_pos_session_update(
+			store,
+			{ _id: previous._id, notes: 'x', usage_history: forged },
+			previous,
+			actor,
+		);
+		expect(patch.usage_history).toBeUndefined();
 	});
 });

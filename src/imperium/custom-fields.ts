@@ -139,16 +139,9 @@ export async function load_custom_field_definitions(
 	model_id: string,
 ): Promise<CustomFieldDefinition[]> {
 	if (!model_id || !store.has('custom-field-control')) return [];
-	let module_id = '';
-	if (store.has('module-management')) {
-		const module_record =
-			(await store.find_where('module-management', { model_id })) ??
-			(await store.find_where('module-management', { module_name: model_id }));
-		if (module_record && module_record.is_active !== false) {
-			module_id = String(module_record._id ?? '');
-		}
-	}
-	const where = module_id ? { module_id } : { model_id };
+	// PR #838: el módulo es el modelo; los `module_id` viejos ya se migraron a model_id.
+	const module_id = model_id;
+	const where = { module_id };
 	const { rows } = await store.find_many('custom-field-control', {
 		where,
 		take: 1,

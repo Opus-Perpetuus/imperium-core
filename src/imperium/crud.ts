@@ -19,6 +19,7 @@ import { as_array, as_object, fail, ok, type ImperiumDoc } from './envelope.ts';
 import { assert_password_policy } from './password-policy.ts';
 import { refuse_seed_admin_delete } from './group-access.ts';
 import { run_batch_import } from './batch-import.ts';
+import { apply_schema_setters, assert_required_fields, required_fields_for } from './required-fields.ts';
 import { query_list, read_imperium_body } from './body.ts';
 import { related_model_for_field, type ImperiumStore } from './store.ts';
 import {
@@ -98,10 +99,10 @@ import {
 } from './ticketing-turn-create-guard.ts';
 import {
 	pos_session_detail_requires_pin,
+	pos_session_write_pin_route,
 	prepare_pos_session_create,
 	prepare_pos_session_update,
 	prepare_pos_ticket_create,
-	resolve_pos_session_status_prompt,
 	take_offline_pos_replay,
 } from './pos-session-flow.ts';
 import { decorate_product, prepare_product_write } from './products-flow.ts';
@@ -332,21 +333,8 @@ async function assert_no_incoming_references(
 
 async function module_info_for(store: ImperiumStore, resource: string) {
 	const model_id = model_id_for_resource(resource);
-	if (store.has('module-management')) {
-		const { rows } = await store.find_many('module-management', {
-			where: { model_id },
-			take: 1,
-			sort: 'id:asc',
-			include_inactive: false,
-			populate: false,
-		});
-		const record =
-			rows[0] ??
-			(await store.find_where('module-management', { module_name: resource })) ??
-			(await store.find_where('module-management', { module_name: model_id }));
-		if (record) return record;
-	}
-	return { name: model_id, model: model_id, model_id, module_name: resource };
+	const name = store.has(resource) ? store.loc(resource).name || model_id : model_id;
+	return { name, model: model_id, model_id, module_name: resource };
 }
 
 async function with_module_info(
@@ -721,6 +709,14 @@ async function handle_crud_resource(
 				lista_id: lista_id || null,
 				row_numbers: Array.isArray(b.row_numbers) ? b.row_numbers : undefined,
 				dry_run,
+				// La vista previa avisa lo que «Cargar» rechazaría al dar de alta (#506).
+				validate_create:
+					resource === 'user-pin'
+						? undefined
+						: (doc) => {
+								apply_schema_setters(resource, doc);
+								assert_required_fields(resource, doc, required_fields_for(resource));
+							},
 				persist_create: async (doc) =>
 					store.insert(
 						resource,
@@ -1251,21 +1247,10 @@ async function handle_crud_resource(
 		if (!id) return json(resource, fail('Se necesita un id para actualizar').body, 400);
 		const previous = await store.find_id(resource, id);
 		if (resource === 'pos-session') {
-			const prompt = resolve_pos_session_status_prompt({
-				previous_status: previous?.status,
-				next_status: raw.status,
-				dialog_open: false,
-			});
-			await assert_pos_pin(
-				store,
-				req,
-				id,
-				prompt.ask_pin
-					? { method: 'PATCH', path: '/pos-session/:id', label: 'Cerrar o reabrir sesion POS' }
-					: { method: 'PUT', path: '/pos-session', label: 'Actualizar sesion POS' },
-				actor,
-				{ skip_assignee_check: prompt.ask_pin },
-			);
+			const pin_route = pos_session_write_pin_route('PUT', previous?.status, raw);
+			if (pin_route) {
+				await assert_pos_pin(store, req, id, pin_route.route, actor, pin_route.options);
+			}
 		}
 		if (resource === 'pedidos') {
 			await assert_pedido_readable(store, actor, id, previous);
@@ -1469,20 +1454,9 @@ async function handle_crud_resource(
 		const raw_patch = await body();
 		const previous = await store.find_id(resource, segs[0]!);
 		if (resource === 'pos-session') {
-			const prompt = resolve_pos_session_status_prompt({
-				previous_status: previous?.status,
-				next_status: raw_patch.status,
-				dialog_open: false,
-			});
-			if (prompt.ask_pin) {
-				await assert_pos_pin(
-					store,
-					req,
-					segs[0]!,
-					{ method: 'PATCH', path: '/pos-session/:id', label: 'Cerrar o reabrir sesion POS' },
-					actor,
-					{ skip_assignee_check: true },
-				);
+			const pin_route = pos_session_write_pin_route('PATCH', previous?.status, raw_patch);
+			if (pin_route) {
+				await assert_pos_pin(store, req, segs[0]!, pin_route.route, actor, pin_route.options);
 			}
 		}
 		// #384: un pedido que no se puede leer tampoco se puede cambiar.

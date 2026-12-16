@@ -25,6 +25,7 @@ import { ensure_system_locations } from './system-locations.ts';
 import { ensure_almacen_traslado_access } from './inventario-traslado-acceso-seed.ts';
 import { ensure_installed_subject_menus } from './subject-menu-seed.ts';
 import { ensure_turnos_lectura_access } from './turnos-lectura-acceso-seed.ts';
+import { catalog_modules } from './catalog-modules.ts';
 
 function backend_src_root(): string {
 	const from_env = process.env.IMPERIUM_BACKEND_SRC;
@@ -142,11 +143,7 @@ export async function apply_missing_configuration_seeds(
 	sql?: RegistrySql | null,
 ): Promise<{ created: string[]; patched: string[]; message: string }> {
 	const seeds = configuration_parameter_seeds();
-	const modules = store.has('module-management')
-		? await collect_scan(store, 'module-management', {
-				include_inactive: true,
-			})
-		: [];
+	const modules = catalog_modules(store);
 	const existing = store.has('configuration')
 		? await collect_scan(store, 'configuration', {
 				include_inactive: true,

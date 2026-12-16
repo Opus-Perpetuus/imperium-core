@@ -32,6 +32,12 @@ export async function run_batch_import(params: {
 	match_field: string | null;
 	persist_create: (doc: ImperiumDoc) => Promise<ImperiumDoc>;
 	persist_update: (id: string, doc: ImperiumDoc) => Promise<ImperiumDoc | null>;
+	/**
+	 * Validación de alta sin guardar (#506): la simulación la corre en cada fila
+	 * «Crear» para avisar lo que «Cargar» rechazaría (p. ej. sin nombre). Lanza
+	 * con `field_errors` o un mensaje.
+	 */
+	validate_create?: (doc: ImperiumDoc) => void;
 	/** Simulación (#458): misma preparación y coincidencia, sin persistir. */
 	dry_run?: boolean;
 	/**
@@ -82,6 +88,13 @@ export async function run_batch_import(params: {
 			row_warnings.push(...existing.warnings);
 			if (params.dry_run) {
 				const operation = existing.record_id ? 'update' : 'create';
+				if (operation === 'create' && params.validate_create) {
+					const create_errors = validation_messages(() => params.validate_create!(structuredClone(processed)));
+					if (create_errors.length) {
+						errors.push({ row: row_number, data: raw, errors: create_errors });
+						continue;
+					}
+				}
 				if (row_warnings.length) {
 					warnings.push({ row: row_number, data: raw, warnings: row_warnings });
 				}
@@ -167,6 +180,21 @@ export async function run_batch_import(params: {
 		errors,
 		warnings,
 	};
+}
+
+/** Mensajes legibles de una validación (field_errors → «Debes definir un nombre»). */
+function validation_messages(check: () => void): string[] {
+	try {
+		check();
+		return [];
+	} catch (error) {
+		const field_errors = (error as { field_errors?: Record<string, string[]> })?.field_errors;
+		if (field_errors && typeof field_errors === 'object') {
+			const messages = Object.values(field_errors).flatMap((list) => (Array.isArray(list) ? list : []));
+			if (messages.length) return [...new Set(messages.map(String))];
+		}
+		return [error instanceof Error ? error.message : String(error)];
+	}
 }
 
 function allowed_match_field(store: ImperiumStore, resource: string, field: string) {

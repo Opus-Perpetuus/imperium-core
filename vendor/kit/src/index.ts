@@ -25,6 +25,7 @@ export * from './html/normalize-html.js';
 export * from './html/sanitize-html.js';
 export * from './icons/icon-names.js';
 export * from './icons/subject-logos.js';
+export * from './icons/coronium/index.js';
 export * from './kirlet/manifest.js';
 export * from './kirlet/manifest-validate.js';
 export * from './kirlet/semver-lite.js';

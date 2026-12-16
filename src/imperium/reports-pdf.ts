@@ -162,6 +162,7 @@ export function wrap_html_for_pdf(
 	const body = normalize_page_breaks((body_match ? body_match[1]! : raw).trim());
 	const margins = pdf_margins_mm(options);
 	const inches = paper_size_inches(options);
+	const qr_max = report_qr_max_mm(options);
 	return `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -171,6 +172,7 @@ export function wrap_html_for_pdf(
 <style>
 ${REPORT_PRINT_CSS}
 * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+:root { --report-qr-max: ${qr_max}mm; }
 @page {
 	size: ${inches.width}in ${inches.height}in;
 	margin: ${margins.top}mm ${margins.right}mm ${margins.bottom}mm ${margins.left}mm;
@@ -208,6 +210,19 @@ function page_margin_boxes(options: PdfRenderOptions): string {
 		out += box('bottom-right', '"Página " counter(page) " de " counter(pages)');
 	}
 	return out;
+}
+
+/**
+ * Lado máximo del QR de `{{qr}}`: 32 mm o el área útil de la hoja (sin
+ * márgenes), lo que sea menor. Etiqueta 50.8×25.4 mm sin márgenes → 25.4 mm.
+ */
+export function report_qr_max_mm(options: PdfRenderOptions = {}): number {
+	const margins = pdf_margins_mm(options);
+	const inches = paper_size_inches(options);
+	const usable_w = inches.width * 25.4 - margins.left - margins.right;
+	const usable_h = inches.height * 25.4 - margins.top - margins.bottom;
+	const side = Math.min(32, usable_w, usable_h);
+	return Math.max(5, Math.floor(side * 10) / 10);
 }
 
 export function pdf_margins_mm(options: PdfRenderOptions = {}) {

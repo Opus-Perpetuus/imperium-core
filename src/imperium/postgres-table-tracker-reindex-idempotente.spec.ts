@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { handle_action, type ReindexTrabajo } from './actions.ts';
 import { reset_tasks } from './db-admin-tasks.ts';
 import type { ImperiumDoc } from './envelope.ts';
+import { model_for_resource } from './catalog-modules.ts';
 import { TRACKER_RESOURCE } from './postgres-table-tracker.ts';
 import { search_field_for_reindex, search_index_text, search_text_from_doc } from './search-engine.ts';
 import { ImperiumStore, type ModuleLoc } from './store.ts';
@@ -47,13 +48,12 @@ function memory_store() {
 		writes,
 		has: () => true,
 		loc: (resource: string) => ({ resource, collection: resource }) as unknown as ModuleLoc,
-		resource_for_model: (model: string) => MODELS[model] ?? null,
+		// #838: los modelos salen del catálogo de apps (`all_locs`), no de module_management.
+		all_locs: Object.values(MODELS).map((resource) => ({ resource, collection: resource, name: resource, slug: 'x' })),
+		resource_for_model: (model: string) =>
+			Object.values(MODELS).find((resource) => model_for_resource(resource) === model) ?? MODELS[model] ?? null,
 		is_model_installed: () => true,
 		async *scan(resource: string): AsyncGenerator<ImperiumDoc[]> {
-			if (resource === 'module-management') {
-				yield Object.keys(MODELS).map((model_id) => ({ _id: model_id, model_id }));
-				return;
-			}
 			yield structuredClone(data[resource] ?? []);
 		},
 		async update(resource: string, id: string, patch: ImperiumDoc) {

@@ -34,7 +34,7 @@ export function plan_escritorio_menu(existing: MenuRow[]): EscritorioMenuPlan {
 			description:
 				'Instaladores, puente CONTPAQi e impresoras de este equipo.',
 			path: ESCRITORIO_MENU_PATH,
-			icon: 'fa-desktop',
+			icon: 'pc-display-horizontal',
 			order: 40,
 			is_active: true,
 			model: '',

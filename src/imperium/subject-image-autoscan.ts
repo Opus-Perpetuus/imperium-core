@@ -48,6 +48,7 @@ import { is_base_subject_slug, read_subject_image_manifest } from './subject-run
 import { apply_scanned_subjects, registered_from } from './subjects-admin.ts';
 import { management_mode, type ManagementMode } from './management-mode.ts';
 import { FEATURE_MAP_TEST_COLUMN_DDL } from './feature-map-test.ts';
+import { catalog_modules } from './catalog-modules.ts';
 
 export const AUTOSCAN_SETTING_KEY = 'image_sources_autoscan';
 
@@ -174,12 +175,7 @@ async function image_sources_row(store: ImperiumStore): Promise<ImperiumDoc | nu
 }
 
 async function configuration_module_id(store: ImperiumStore): Promise<string | null> {
-	if (!store.has('module-management')) return null;
-	const modules: ImperiumDoc[] = [];
-	for await (const page of store.scan('module-management', { include_inactive: true })) {
-		modules.push(...page);
-	}
-	return make_module_id_resolver(modules)('NA');
+	return make_module_id_resolver(catalog_modules(store))('NA');
 }
 
 /** Crea o reactiva el parámetro; con `value` lo reemplaza (lo manda Odoo o Módulos). */

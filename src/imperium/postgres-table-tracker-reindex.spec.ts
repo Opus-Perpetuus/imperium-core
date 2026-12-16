@@ -12,11 +12,13 @@ import type { ImperiumStore, ModuleLoc } from './store.ts';
 // Ahora corre en segundo plano: POST → 202 con el trabajo; GET /reindex/estado
 // → progreso, reindexados, omitidos con su motivo, y si terminó o falló.
 const ADMIN = { _id: 'admin', _ref: 'user-menu-management-0' };
+// #838: los modelos salen del catálogo de apps (`catalog_modules`, ordenado por
+// nombre), ya no de la tabla module_management. El recurso da el modelo.
 const MODELS: Record<string, string> = {
-	Product: 'products',
-	Employee: 'employees',
-	CitizenReport: 'citizen-reports',
-	Turn: 'turns',
+	Product: 'product',
+	Employee: 'employee',
+	CitizenReport: 'citizen-report',
+	Turn: 'turn',
 };
 
 type Body = { data: ReindexTrabajo[]; message: string; error?: string };
@@ -36,19 +38,16 @@ function missing_table(resource: string) {
  * CitizenReport: app no instalada. Employee: instalada pero sin tabla.
  * `delay_ms` hace que cada tabla tarde, para pasar del plazo HTTP.
  */
-function store_with_apps_sin_tablas(updates: string[], delay_ms = 0) {
+function store_with_apps_sin_tablas(updates: string[], delay_ms = 0, resources = Object.values(MODELS)) {
 	return {
 		has: () => true,
 		loc,
+		all_locs: resources.map(loc),
 		resource_for_model: (model: string) => MODELS[model] ?? null,
 		is_model_installed: (model: string) => model !== 'CitizenReport',
 		async *scan(resource: string): AsyncGenerator<ImperiumDoc[]> {
-			if (resource === 'module-management') {
-				yield Object.keys(MODELS).map((model_id) => ({ _id: model_id, model_id }));
-				return;
-			}
 			if (delay_ms) await Bun.sleep(delay_ms);
-			if (resource === 'citizen-reports' || resource === 'employees') throw missing_table(resource);
+			if (resource === 'citizen-report' || resource === 'employee') throw missing_table(resource);
 			yield [{ _id: `${resource}-1`, name: `Registro de ${resource}` }];
 		},
 		async set_search_fields(resource: string, rows: Array<{ id: string }>) {
@@ -107,15 +106,15 @@ describe('Reindexar todo en segundo plano (#268)', () => {
 		expect(job.procesados).toBe(4);
 		expect(job.reindexados).toEqual(['Product', 'Turn']);
 		expect(job.omitidos).toEqual([
-			{ model: 'Employee', motivo: 'sin_tabla' },
 			{ model: 'CitizenReport', motivo: 'app_no_instalada' },
+			{ model: 'Employee', motivo: 'sin_tabla' },
 		]);
 		expect(job.terminado).toBeTruthy();
 		const final = await estado(store);
 		expect(final.body.message).toContain('2 reindexado(s)');
 		expect(final.body.message).toContain('2 omitido(s)');
 		// Sin buscador externo, los modelos con tabla sí se reindexan (search_field).
-		expect(updates).toEqual(['products/products-1', 'turns/turns-1']);
+		expect(updates).toEqual(['product/product-1', 'turn/turn-1']);
 	});
 
 	test('no se pueden lanzar dos a la vez: el segundo recibe 409 con el que ya corre', async () => {
@@ -147,11 +146,7 @@ describe('Reindexar todo en segundo plano (#268)', () => {
 
 	test('un error que no es de tabla faltante deja el trabajo fallido, con su error', async () => {
 		const store = store_with_apps_sin_tablas([]);
-		(store as unknown as { scan: unknown }).scan = async function* (resource: string) {
-			if (resource === 'module-management') {
-				yield [{ _id: 'Product', model_id: 'Product' }];
-				return;
-			}
+		(store as unknown as { scan: unknown }).scan = async function* () {
 			throw new Error('conexión perdida');
 		};
 		const { status, body } = await reindex(store);
@@ -160,6 +155,19 @@ describe('Reindexar todo en segundo plano (#268)', () => {
 		expect(job.estado).toBe('fallido');
 		expect(job.error).toBe('conexión perdida');
 		expect((await estado(store)).body.message).toContain('falló');
+	});
+
+	test('POST /configuration/recreate-indexes también corre en segundo plano: 202 y el mismo trabajo (#838)', async () => {
+		const store = store_with_apps_sin_tablas([], 30);
+		const url = new URL('http://core/api/configuration/recreate-indexes');
+		const req = new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+		const res = await handle_action(store, {} as Bun.SQL, req, url, 'configuration', 'recreate_indexes', {}, ADMIN);
+		expect(res.status).toBe(202);
+		const started = ((await res.json()) as Body).data[0]!;
+		expect(started).toMatchObject({ estado: 'en_curso', modelo: null, total: 4 });
+		expect((await reindex(store)).status).toBe(409);
+		const job = await hasta_que_termine(store, started.id);
+		expect(job.reindexados).toEqual(['Product', 'Turn']);
 	});
 
 	test('el estado de un trabajo que ya no existe es 404; sin trabajos, lista vacía', async () => {
@@ -189,46 +197,36 @@ describe('Reindexar todo: cada modelo procesado queda reindexado u omitido con m
 	// Como en kyostenas: 148 procesados, 129 reindexados y 0 omitidos; los 19
 	// sin recurso en el catálogo o del chat no salían en ninguna lista.
 	function store_con_modelos_sin_recurso() {
-		const recursos: Record<string, string> = { ...MODELS, Message: 'messages' };
-		const base = store_with_apps_sin_tablas([]);
+		const recursos: Record<string, string> = { ...MODELS, Messages: 'messages' };
+		const base = store_with_apps_sin_tablas([], 0, [...Object.values(MODELS), 'planeacion', 'messages']);
 		return Object.assign(base, {
 			resource_for_model: (model: string) => recursos[model] ?? null,
 			has: (resource: string) => resource !== 'model-tracker-custom',
 			async *scan(resource: string): AsyncGenerator<ImperiumDoc[]> {
-				if (resource === 'module-management') {
-					yield [
-						...Object.keys(MODELS).map((model_id) => ({ _id: model_id, model_id })),
-						{ _id: 'sin-id', model_id: '' },
-						{ _id: 'planeacion', model_id: 'Planeacion' },
-						{ _id: 'mensajes', model_id: 'Message' },
-					];
-					return;
-				}
-				if (resource === 'citizen-reports' || resource === 'employees') throw missing_table(resource);
+				if (resource === 'citizen-report' || resource === 'employee') throw missing_table(resource);
 				yield [{ _id: `${resource}-1`, name: `Registro de ${resource}` }];
 			},
 		}) as unknown as ImperiumStore;
 	}
 
-	test('los modelos sin model_id, sin recurso o del chat cuentan como omitidos con su motivo', async () => {
+	test('los modelos sin recurso o del chat cuentan como omitidos con su motivo', async () => {
 		const store = store_con_modelos_sin_recurso();
 		const { body } = await reindex(store);
 		const job = await hasta_que_termine(store, body.data[0]!.id);
 		expect(job.estado).toBe('terminado');
-		expect(job.procesados).toBe(7);
+		expect(job.procesados).toBe(6);
 		expect(job.reindexados).toEqual(['Product', 'Turn']);
 		expect(job.omitidos).toEqual([
-			{ model: 'Employee', motivo: 'sin_tabla' },
 			{ model: 'CitizenReport', motivo: 'app_no_instalada' },
-			{ model: '(sin model_id)', motivo: 'sin_model_id' },
+			{ model: 'Employee', motivo: 'sin_tabla' },
+			{ model: 'Messages', motivo: 'chat_privado' },
 			{ model: 'Planeacion', motivo: 'sin_recurso' },
-			{ model: 'Message', motivo: 'chat_privado' },
 		]);
 		// Invariante: reindexados + omitidos = procesados.
 		expect(job.reindexados.length + job.omitidos.length).toBe(job.procesados);
 		const final = await estado(store, job.id);
 		expect(final.body.message).toContain('2 reindexado(s)');
-		expect(final.body.message).toContain('5 omitido(s)');
+		expect(final.body.message).toContain('4 omitido(s)');
 		expect(final.body.message).toContain('1 sin tabla en el catálogo');
 		expect(final.body.message).toContain('1 privado del chat');
 	});

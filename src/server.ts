@@ -622,7 +622,7 @@ function catalog_menu_subject(technical_id: string) {
 			menu_ref: menu.menu_ref,
 			name: menu.name ?? menu.menu_ref,
 			path: menu.path,
-			icon: menu.icon || 'fa-circle',
+			icon: menu.icon || 'circle',
 			parent_ref: menu.parent_ref,
 			resources: menu.resources,
 		})),

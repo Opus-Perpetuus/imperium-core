@@ -121,7 +121,7 @@ export function wire_leaf(
 		path: leaf.segment.startsWith('/') ? leaf.segment : `/${leaf.segment}`,
 		slug: snapshot.slug,
 		name: leaf_name(snapshot, leaf),
-		icon: leaf.icon || 'fa-circle',
+		icon: leaf.icon || 'circle',
 		ref: `${snapshot.slug}-${leaf.segment}`,
 		kind: leaf.kind,
 		page_id: leaf.pageId,

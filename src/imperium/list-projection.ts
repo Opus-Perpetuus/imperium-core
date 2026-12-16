@@ -948,17 +948,6 @@ const LIST_PROJECTIONS: Record<string, ListProjection> = {
 			'assigned_group_ids',
 		],
 	},
-	'module-management': {
-		rows: [
-			'_id',
-			'name',
-			'is_enable',
-			'model_id',
-			'module_name',
-			'parent_module',
-			'module_location',
-		],
-	},
 	departments: {
 		rows: ['_id', 'name', 'is_active'],
 	},
@@ -1278,7 +1267,7 @@ const LIST_PROJECTIONS: Record<string, ListProjection> = {
 		],
 	},
 	'font-awesome-icon-catalog': {
-		rows: ['_id', 'name', 'icon', 'slug', 'prefix', 'style', 'is_active'],
+		rows: ['_id', 'name', 'icon', 'coronium', 'slug', 'prefix', 'style', 'is_active'],
 	},
 	'custom-pattern-condition': {
 		rows: [

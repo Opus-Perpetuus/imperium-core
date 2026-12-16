@@ -118,7 +118,7 @@ describe('scale contracts', () => {
 		const start = src.indexOf('async function postgres_table_tracker_reindex');
 		const body = src.slice(start, src.indexOf('function cfg_text(', start));
 		expect(body).toContain('ctx.store.scan(');
-		expect(body).toContain("scan('module-management'");
+		expect(body).toContain('catalog_modules(ctx.store)');
 		expect(body).toContain('SearchEngine.index_documents');
 		expect(body).not.toContain('take: 2000');
 		expect(body).not.toContain('take: 5000');
@@ -227,23 +227,6 @@ describe('scale contracts', () => {
 		expect(store).toContain('LIMIT ${take} OFFSET ${skip}');
 		expect(store).toContain('GROUP BY 1');
 		expect(store).toContain('LIMIT 10');
-	});
-
-	test('disabled model ids scan only assignment fields', () => {
-		const src = readFileSync(new URL('./actions.ts', import.meta.url), 'utf8');
-		const fields = src.slice(
-			src.indexOf('const DISABLED_MODULE_FIELDS'),
-			src.indexOf('async function disabled_model_ids'),
-		);
-		const body = src.slice(
-			src.indexOf('async function disabled_model_ids'),
-			src.indexOf('async function payments_catalog'),
-		);
-		expect(fields).toContain("'model_id'");
-		expect(fields).toContain("'is_enable'");
-		expect(fields).not.toContain("'path'");
-		expect(fields).not.toContain("'module_dependencies'");
-		expect(body).toContain('fields: DISABLED_MODULE_FIELDS');
 	});
 
 	test('auto-increment list pages in SQL instead of collecting every control', () => {
@@ -650,22 +633,13 @@ describe('scale contracts', () => {
 		expect(body).not.toContain('take: 20000');
 	});
 
-	test('recreate_indexes scans documents instead of taking 2000', () => {
-		const src = readFileSync(new URL('./module-data.ts', import.meta.url), 'utf8');
-		const start = src.indexOf('export async function recreate_indexes');
-		const body = src.slice(start);
-		expect(body).toContain('ctx.store.scan(');
-		expect(body).not.toContain('take: 2000');
-		expect(body).not.toContain('take: 20000');
-	});
-
-	test('migrate_legacy_modules scans modules instead of taking 2000', () => {
-		const src = readFileSync(new URL('./module-data.ts', import.meta.url), 'utf8');
-		const start = src.indexOf('export async function migrate_legacy_modules');
-		const body = src.slice(start, src.indexOf('export async function recreate_indexes'));
-		expect(body).toContain("scan('module-management'");
-		expect(body).not.toContain('take: 2000');
-		expect(body).not.toContain('take: 20000');
+	test('recreate-indexes no recorre los módulos dentro de la petición (#838)', () => {
+		const src = readFileSync(new URL('./actions.ts', import.meta.url), 'utf8');
+		const start = src.indexOf("case 'configuration:recreate_indexes':");
+		const body = src.slice(start, src.indexOf('case ', start + 10));
+		expect(body).toContain('postgres_table_tracker_reindex(');
+		const data = readFileSync(new URL('./module-data.ts', import.meta.url), 'utf8');
+		expect(data).not.toContain('export async function recreate_indexes');
 	});
 
 	test('POS consecutive preview uses MAX instead of taking 5000', () => {
@@ -827,10 +801,11 @@ describe('scale contracts', () => {
 			'utf8',
 		);
 		const subjects = readFileSync(new URL('./subjects-admin.ts', import.meta.url), 'utf8');
-		for (const src of [group, dash, increment, status, modules, mcp, archived, subjects]) {
+		for (const src of [group, increment, status, modules, mcp, archived, subjects]) {
 			expect(src).toContain('store.scan(');
 			expect(src).not.toContain('take: 20000');
 		}
+		expect(dash).not.toContain('take: 20000');
 		expect(subjects).toContain('async function collect_resource');
 		expect(archived).toContain("find_where('user'");
 	});

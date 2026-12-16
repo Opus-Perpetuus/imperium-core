@@ -31,7 +31,7 @@ export function plan_server_admin_menu(existing: MenuRow[]): ServerAdminMenuPlan
 			name: 'Administración de servidor',
 			description: 'Estado del servidor, motores de búsqueda y caché, apps, logs y archivos. Solo administradores.',
 			path: SERVER_ADMIN_MENU_PATH,
-			icon: 'fa-server',
+			icon: 'server',
 			order: 5,
 			is_active: true,
 			model: '',

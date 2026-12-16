@@ -1242,61 +1242,19 @@
     "action": "attendance_csv"
   },
   {
-    "resource": "module-management",
+    "resource": "configuration",
     "method": "post",
     "path": "/recreate-indexes",
     "action": "recreate_indexes"
   },
   {
-    "resource": "module-management",
-    "method": "put",
-    "path": "/:id/activate",
-    "action": "activate_module"
-  },
-  {
-    "resource": "module-management",
-    "method": "put",
-    "path": "/:id/deactivate",
-    "action": "deactivate_module"
-  },
-  {
-    "resource": "module-management",
-    "method": "put",
-    "path": "/:id/force-recreate-data",
-    "action": "force_recreate_data"
-  },
-  {
-    "resource": "module-management",
-    "method": "put",
-    "path": "/:id/install-data",
-    "action": "install_module_data"
-  },
-  {
-    "resource": "module-management",
-    "method": "put",
-    "path": "/:id/generate-mock-data",
-    "action": "generate_mock_data"
-  },
-  {
-    "resource": "module-management",
-    "method": "put",
-    "path": "/:id/delete-mock-data",
-    "action": "delete_mock_data"
-  },
-  {
-    "resource": "module-management",
-    "method": "post",
-    "path": "/migrate-legacy",
-    "action": "migrate_legacy_modules"
-  },
-  {
-    "resource": "module-management",
+    "resource": "configuration",
     "method": "post",
     "path": "/seed-default-data",
     "action": "seed_default_data"
   },
   {
-    "resource": "module-management",
+    "resource": "configuration",
     "method": "get",
     "path": "/menu-audit",
     "action": "menu_audit"
@@ -1576,6 +1534,12 @@
     "method": "post",
     "path": "/generate-pdf",
     "action": "generate_pdf"
+  },
+  {
+    "resource": "reports",
+    "method": "get",
+    "path": "/report-models",
+    "action": "get_report_models"
   },
   {
     "resource": "reports",

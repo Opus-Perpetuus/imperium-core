@@ -12,6 +12,7 @@ import { link_access_right_to_group } from './access-right-group-link.ts';
 import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
 import { model_id_for_resource } from './state-fields.ts';
 import type { ExtraCol, ImperiumStore, ModuleLoc } from './store.ts';
+import { catalog_modules } from './catalog-modules.ts';
 
 export const TRACKER_RESOURCE = 'postgres-table-tracker';
 export const TRACKER_PATH = '/postgres-table-tracker';
@@ -163,7 +164,7 @@ export function ensure_super_admin_tracker_menu(
 		path: TRACKER_PATH,
 		parent_id: root?._id ?? null,
 		_ref: TRACKER_MENU_REF,
-		icon: 'fa-circle',
+		icon: 'circle',
 		order: 10,
 		is_active: true,
 		model: TRACKER_MODEL_NAME,
@@ -383,18 +384,9 @@ async function custom_fields_by_model(
 ): Promise<Map<string, CustomFieldDefinition[]>> {
 	const out = new Map<string, CustomFieldDefinition[]>();
 	if (!store.has('custom-field-control')) return out;
+	// PR #838: `module_id` ya es el model_id (sin tabla module_management).
 	const modules = new Map<string, string>();
-	if (store.has('module-management')) {
-		for await (const page of store.scan('module-management', {
-			include_inactive: true,
-		})) {
-			for (const row of page) {
-				const id = String(row._id ?? '');
-				const model_id = String(row.model_id ?? '').trim();
-				if (id && model_id) modules.set(id, model_id);
-			}
-		}
-	}
+	for (const mod of catalog_modules(store)) modules.set(mod._id, mod.model_id);
 	for await (const page of store.scan('custom-field-control', {
 		include_inactive: false,
 	})) {

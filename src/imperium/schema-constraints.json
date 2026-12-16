@@ -358,11 +358,6 @@
       "__model_name",
       "__collection"
     ],
-    "module-management": [
-      "name",
-      "module_location",
-      "module_name"
-    ],
     "municipality": [
       "name"
     ],

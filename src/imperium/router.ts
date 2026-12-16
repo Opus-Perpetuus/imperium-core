@@ -34,6 +34,8 @@ import { imperium_sync_store, type ResourceStore } from './offline/durable.ts';
 import { handle_sync_http } from './offline/http.ts';
 import { postgres_sync_devices } from './offline/sync-device-auth.ts';
 import { meta_http_response } from './meta.ts';
+import { catalog_modules_response } from './catalog-modules.ts';
+import { retire_module_management_table } from './module-management-retire.ts';
 import { handle_action } from './actions.ts';
 import { handle_db_admin, is_db_admin_path } from './db-admin.ts';
 import { handle_feature_map_test, is_feature_map_test_path } from './feature-map-test-http.ts';
@@ -153,6 +155,18 @@ export function create_imperium_layer(sql: Bun.SQL) {
 			bind_cli_user_lookup((req) => authenticate_cli_user(store, req));
 			debug_info('imperium-core: preparando el arranque…');
 			await ensure_session_table(sql);
+			// PR #838: la tabla module_management se retira una vez (pasa su
+			// estado a subject_installs y sus ids a model_id); antes de leer apps.
+			try {
+				const retired = await retire_module_management_table(store, sql);
+				if (retired.dropped.length) {
+					debug_info(
+						`imperium-core: module_management retirada (${retired.installs} apps, ${retired.refs} referencias)`,
+					);
+				}
+			} catch (err) {
+				debug_error(err instanceof Error ? err.message : String(err));
+			}
 			// Antes de ensure_defaults: la siembra de RH mira qué está instalado.
 			await load_installed_subjects();
 			try {
@@ -201,7 +215,7 @@ export function create_imperium_layer(sql: Bun.SQL) {
 				);
 			}
 			// En una base recién creada la primera carga puede fallar
-			// (module-management sin tabla); sin caché todo cuenta como instalado.
+			// (sin subject_installs); sin caché todo cuenta como instalado.
 			await load_installed_subjects();
 			debug_info(
 				`imperium-core: arranque listo en ${Date.now() - started} ms`,
@@ -460,6 +474,19 @@ async function dispatch(
 					debug_error(humanized.message);
 					return add_cors(req, Response.json(fail(humanized.message, status).body, { status }));
 				}
+			}
+			// PR #838: lista de módulos para los selectores (sustituye a module-management).
+			if (path === '/catalog-modules' || path.startsWith('/catalog-modules/')) {
+				const actor = await current_user(sql, req).catch(() => null);
+				if (!actor) {
+					return add_cors(req, Response.json(fail('No estás autenticado', 401).body, { status: 401 }));
+				}
+				if (req.method !== 'GET') {
+					return add_cors(req, Response.json(fail('Método no permitido', 405).body, { status: 405 }));
+				}
+				const id = path.slice('/catalog-modules'.length).replace(/^\/+|\/+$/g, '');
+				const res = catalog_modules_response(store, url, id);
+				return add_cors(req, Response.json(res.body, { status: res.status }));
 			}
 			// Antes del CRUD genérico: un recurso llamado «meta» no puede comerse esta ruta.
 			if (path === '/meta' || path === '/meta/') {
@@ -1001,6 +1028,7 @@ function looks_imperium(path: string, store: ImperiumStore): boolean {
 	if (is_app_registry_path(p)) return true;
 	if (p === '/compartir' || p.startsWith('/compartir/')) return true;
 	if (p === '/meta' || p === '/meta/') return true;
+	if (p === '/catalog-modules' || p.startsWith('/catalog-modules/')) return true;
 	if (p === GLOBAL_SEARCH_PATH || p === `${GLOBAL_SEARCH_PATH}/`) return true;
 	if (portal_route_path(path)) return true;
 	return split_resource(p, store) != null;

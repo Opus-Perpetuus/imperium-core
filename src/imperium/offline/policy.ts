@@ -201,6 +201,12 @@ const APP_OVERRIDES: Record<
 		primary: { name: "recibir_solicitud", policy: "provisional" },
 		explanation: "La solicitud queda provisional hasta que el servidor la reciba.",
 	},
+	restaurante: {
+		create: "no",
+		edit: "no",
+		primary: { name: "abrir_cuenta", policy: "no" },
+		explanation: "Cuentas, comandas y pedidos públicos requieren servidor. Sin conexión queda deshabilitado.",
+	},
 	canales: {
 		create: "no",
 		edit: "no",

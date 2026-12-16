@@ -127,10 +127,10 @@ const PLANNING = [
 
 /** Estado calculado de existencias (despensa solidaria, inventario sanitario). */
 const STOCK_STATES = [
-	v('ok', 'success', 'OK', { icon: 'fas fa-check' }),
-	v('stock_bajo', 'warning', 'Stock bajo', { icon: 'fas fa-triangle-exclamation' }),
-	v('por_caducar', 'danger', 'Por caducar', { icon: 'fas fa-clock' }),
-	v('caducado', 'danger', 'Caducado', { icon: 'fas fa-ban' }),
+	v('ok', 'success', 'OK', { icon: 'check' }),
+	v('stock_bajo', 'warning', 'Stock bajo', { icon: 'exclamation-triangle' }),
+	v('por_caducar', 'danger', 'Por caducar', { icon: 'clock' }),
+	v('caducado', 'danger', 'Caducado', { icon: 'ban' }),
 ];
 
 const RAW_DEFAULTS: Record<
@@ -139,13 +139,13 @@ const RAW_DEFAULTS: Record<
 > = {
 	pedidos: [
 		field('estado', [
-			v('borrador', 'neutral', 'Borrador', { icon: 'fas fa-file-pen' }),
-			v('confirmado', 'primary', 'Confirmado', { icon: 'fas fa-circle-check' }),
-			v('por_surtir', 'warning', 'Por surtir', { icon: 'fas fa-box-open' }),
-			v('surtiendo', 'info', 'Surtiendo', { icon: 'fas fa-dolly' }),
-			v('surtido', 'success', 'Surtido', { icon: 'fas fa-boxes-stacked' }),
-			v('enviado', 'success', 'Enviado', { icon: 'fas fa-truck' }),
-			v('cancelado', 'danger', 'Cancelado', { icon: 'fas fa-ban' }),
+			v('borrador', 'neutral', 'Borrador', { icon: 'file-earmark-richtext' }),
+			v('confirmado', 'primary', 'Confirmado', { icon: 'check-circle' }),
+			v('por_surtir', 'warning', 'Por surtir', { icon: 'box-seam' }),
+			v('surtiendo', 'info', 'Surtiendo', { icon: 'truck-flatbed' }),
+			v('surtido', 'success', 'Surtido', { icon: 'boxes' }),
+			v('enviado', 'success', 'Enviado', { icon: 'truck' }),
+			v('cancelado', 'danger', 'Cancelado', { icon: 'ban' }),
 		]),
 	],
 	'purchase-order': [
@@ -159,9 +159,9 @@ const RAW_DEFAULTS: Record<
 	],
 	'citizen-report': [
 		field('status', [
-			v('pendiente', 'danger', 'Pendiente', { icon: 'fas fa-exclamation-circle' }),
-			v('en_proceso', 'primary', 'En proceso', { icon: 'fas fa-gear' }),
-			v('terminado', 'success', 'Terminado', { icon: 'fas fa-check' }),
+			v('pendiente', 'danger', 'Pendiente', { icon: 'exclamation-circle' }),
+			v('en_proceso', 'primary', 'En proceso', { icon: 'gear' }),
+			v('terminado', 'success', 'Terminado', { icon: 'check' }),
 		]),
 	],
 	'pos-session': [
@@ -173,10 +173,10 @@ const RAW_DEFAULTS: Record<
 	],
 	'pos-tickets': [
 		field('state', [
-			v('borrador', 'warning', 'Borrador', { color: '#f59f00', icon: 'fas fa-file-alt' }),
-			v('confirmado', 'info', 'Confirmado', { color: '#0d6efd', icon: 'fas fa-check-circle' }),
-			v('facturado', 'success', 'Facturado', { color: '#198754', icon: 'fas fa-file-invoice-dollar' }),
-			v('cancelado', 'danger', 'Cancelado', { color: '#dc3545', icon: 'fas fa-ban' }),
+			v('borrador', 'warning', 'Borrador', { color: '#f59f00', icon: 'file-earmark-text' }),
+			v('confirmado', 'info', 'Confirmado', { color: '#0d6efd', icon: 'check-circle' }),
+			v('facturado', 'success', 'Facturado', { color: '#198754', icon: 'receipt-cutoff' }),
+			v('cancelado', 'danger', 'Cancelado', { color: '#dc3545', icon: 'ban' }),
 		]),
 	],
 	'pos-order': [
@@ -189,10 +189,10 @@ const RAW_DEFAULTS: Record<
 	],
 	vehicle: [
 		field('estado_operativo', [
-			v('disponible', 'success', 'Disponible', { icon: 'fas fa-check' }),
-			v('asignado', 'primary', 'Asignado', { icon: 'fas fa-user' }),
-			v('mantenimiento', 'warning', 'Mantenimiento', { icon: 'fas fa-wrench' }),
-			v('inactivo', 'danger', 'Inactivo', { icon: 'fas fa-ban' }),
+			v('disponible', 'success', 'Disponible', { icon: 'check' }),
+			v('asignado', 'primary', 'Asignado', { icon: 'person' }),
+			v('mantenimiento', 'warning', 'Mantenimiento', { icon: 'wrench' }),
+			v('inactivo', 'danger', 'Inactivo', { icon: 'ban' }),
 		]),
 	],
 	'delivery-package': [
@@ -218,10 +218,10 @@ const RAW_DEFAULTS: Record<
 	'planeacion-mis-tareas': [field('state', PLANNING)],
 	tickets: [
 		field('status', [
-			v('open', 'warning', 'Abierto', { icon: 'fas fa-exclamation' }),
-			v('in_progress', 'info', 'En proceso', { icon: 'fas fa-gears' }),
-			v('resolved', 'success', 'Resuelto', { icon: 'fas fa-check' }),
-			v('closed', 'neutral', 'Cerrado', { icon: 'fas fa-ban' }),
+			v('open', 'warning', 'Abierto', { icon: 'exclamation-lg' }),
+			v('in_progress', 'info', 'En proceso', { icon: 'gear-wide-connected' }),
+			v('resolved', 'success', 'Resuelto', { icon: 'check' }),
+			v('closed', 'neutral', 'Cerrado', { icon: 'ban' }),
 		]),
 	],
 	'inventory-reception': [
@@ -267,26 +267,26 @@ const RAW_DEFAULTS: Record<
 	],
 	'registro-emergencias': [
 		field('prioridad', [
-			v('alta', 'danger', 'Alta', { icon: 'fas fa-triangle-exclamation' }),
-			v('media', 'warning', 'Media', { icon: 'fas fa-circle-exclamation' }),
-			v('baja', 'success', 'Baja', { icon: 'fas fa-circle-check' }),
+			v('alta', 'danger', 'Alta', { icon: 'exclamation-triangle' }),
+			v('media', 'warning', 'Media', { icon: 'exclamation-circle' }),
+			v('baja', 'success', 'Baja', { icon: 'check-circle' }),
 		]),
 		field('resultado', [
-			v('activa', 'primary', 'Aún activa', { icon: 'fas fa-satellite-dish' }),
-			v('pendiente', 'warning', 'Pendiente', { icon: 'fas fa-clock' }),
-			v('resuelta', 'success', 'Resuelta', { icon: 'fas fa-check' }),
-			v('derivada', 'primary', 'Derivada', { icon: 'fas fa-share' }),
-			v('falsa_alarma', 'secondary', 'Falsa alarma', { icon: 'fas fa-ban' }),
-			v('informacion', 'secondary', 'Información', { icon: 'fas fa-circle-info' }),
+			v('activa', 'primary', 'Aún activa', { icon: 'broadcast-pin' }),
+			v('pendiente', 'warning', 'Pendiente', { icon: 'clock' }),
+			v('resuelta', 'success', 'Resuelta', { icon: 'check' }),
+			v('derivada', 'primary', 'Derivada', { icon: 'share' }),
+			v('falsa_alarma', 'secondary', 'Falsa alarma', { icon: 'ban' }),
+			v('informacion', 'secondary', 'Información', { icon: 'info-circle' }),
 		]),
 	],
 	'rescate-animal': [
 		field('estado', [
-			v('rescatado', 'success', 'Rescatado', { icon: 'fas fa-hand-holding-heart' }),
-			v('desaparecido', 'warning', 'Desaparecido', { icon: 'fas fa-magnifying-glass' }),
-			v('en_acogida', 'primary', 'En acogida', { icon: 'fas fa-house' }),
-			v('adoptado', 'success', 'Adoptado', { icon: 'fas fa-heart' }),
-			v('fallecido', 'danger', 'Fallecido', { icon: 'fas fa-xmark' }),
+			v('rescatado', 'success', 'Rescatado', { icon: 'box2-heart' }),
+			v('desaparecido', 'warning', 'Desaparecido', { icon: 'search' }),
+			v('en_acogida', 'primary', 'En acogida', { icon: 'house' }),
+			v('adoptado', 'success', 'Adoptado', { icon: 'heart' }),
+			v('fallecido', 'danger', 'Fallecido', { icon: 'x' }),
 		]),
 	],
 	'purchase-request': [
@@ -330,9 +330,9 @@ const RAW_DEFAULTS: Record<
 	'inventario-sanitario': [field('estado', STOCK_STATES)],
 	voluntariado: [
 		field('estado', [
-			v('alta', 'success', 'Alta', { icon: 'fas fa-check' }),
-			v('ausencia', 'warning', 'Ausencia', { icon: 'fas fa-user-clock' }),
-			v('baja', 'danger', 'Baja', { icon: 'fas fa-user-slash' }),
+			v('alta', 'success', 'Alta', { icon: 'check' }),
+			v('ausencia', 'warning', 'Ausencia', { icon: 'person-workspace' }),
+			v('baja', 'danger', 'Baja', { icon: 'person-slash' }),
 		]),
 	],
 };
@@ -691,19 +691,13 @@ function attachment_fields_for(
 async function find_persisted_config(store: ImperiumStore, resource: string) {
 	if (!store.has('configuration')) return null;
 	const model_id = model_id_for_resource(resource);
-	if (store.has('module-management')) {
-		const module_record =
-			(await store.find_where('module-management', { model_id })) ??
-			(await store.find_where('module-management', { module_name: model_id }));
-		if (module_record?._id) {
-			const configuration =
-				(await store.find_where('configuration', {
-					type: STATUS_OPTION_CONFIGURATION_TYPE,
-					module_id: String(module_record._id),
-				})) ?? null;
-			if (configuration) return as_object(configuration.value);
-		}
-	}
+	// PR #838: `module_id` guarda el model_id (antes el id de module_management).
+	const by_module =
+		(await store.find_where('configuration', {
+			type: STATUS_OPTION_CONFIGURATION_TYPE,
+			module_id: model_id,
+		})) ?? null;
+	if (by_module) return as_object(by_module.value);
 	const by_column =
 		(await store.find_where('configuration', {
 			type: STATUS_OPTION_CONFIGURATION_TYPE,

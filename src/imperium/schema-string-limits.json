@@ -292,12 +292,6 @@
         "message": "El nombre debe tener al menos dos caracteres"
       }
     },
-    "module-management": {
-      "name": {
-        "min": 3,
-        "message": "El nombre debe contener tres letras o mas"
-      }
-    },
     "municipality": {
       "name": {
         "min": 4,
@@ -924,12 +918,6 @@
       "description": {
         "max": 500,
         "message": "La descripción excede el máximo de caracteres"
-      }
-    },
-    "module-management": {
-      "description": {
-        "max": 500,
-        "message": "La descripción excede el maximo de caracteres"
       }
     },
     "municipality": {

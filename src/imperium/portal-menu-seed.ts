@@ -51,7 +51,7 @@ const PORTAL_MENUS: Array<{
 		description:
 			'Edita y publica la landing que ven los visitantes sin sesión.',
 		path: PORTAL_LANDING_PATH,
-		icon: 'fa-window-maximize',
+		icon: 'window-fullscreen',
 		order: 90,
 	},
 	{
@@ -60,7 +60,7 @@ const PORTAL_MENUS: Array<{
 		description:
 			'Personaliza el marco de las páginas que las apps abren al público.',
 		path: PUBLIC_APP_PAGES_PATH,
-		icon: 'fa-store',
+		icon: 'shop',
 		order: 91,
 	},
 	{
@@ -69,7 +69,7 @@ const PORTAL_MENUS: Array<{
 		description:
 			'Enlaces que dejan ver una vista sin sesión, y lo que nunca se comparte.',
 		path: PUBLIC_SHARES_PATH,
-		icon: 'fa-link',
+		icon: 'link-45deg',
 		order: 92,
 	},
 ];

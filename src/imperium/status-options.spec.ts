@@ -85,17 +85,8 @@ describe('list_status_option_control', () => {
 		]);
 	});
 
-	test('configs keyed by subject model_id show has_configuration even without module UUID', async () => {
+	test('configs keyed by subject model_id show has_configuration without a module table', async () => {
 		const store = memory_store({
-			'module-management': [
-				{
-					_id: 'aaaaaaaaaaaaaaaaaaaaaaaa',
-					name: 'Vehículos',
-					module_name: 'vehiculos',
-					model_id: '',
-					is_enable: true,
-				},
-			],
 			configuration: [
 				{
 					_id: 'bbbbbbbbbbbbbbbbbbbbbbbb',
@@ -129,7 +120,5 @@ describe('list_status_option_control', () => {
 		expect(with_config.length).toBe(1);
 		expect(with_config[0]?.model_id).toBe('subject-vehiculos/vehicle');
 		expect(with_config[0]?.status_options_count).toBe(1);
-		const subject_row = rows.find((row) => row.module_id === 'aaaaaaaaaaaaaaaaaaaaaaaa');
-		expect(subject_row?.has_configuration).toBe(false);
 	});
 });

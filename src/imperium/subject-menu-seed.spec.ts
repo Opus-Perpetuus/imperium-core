@@ -46,7 +46,7 @@ describe('siembra de menús de apps instaladas', () => {
 		]);
 		expect(planned[0]?.parent_ref).toBeNull();
 		expect(planned[0]?.model).toBe('');
-		expect(planned[0]?.icon).toBe('fa-ambulance');
+		expect(planned[0]?.icon).toBe('hospital');
 		expect(planned[1]?.parent_ref).toBe('control-emergencias-menu-root');
 		expect(planned[1]?.path).toBe('/asociaciones');
 	});

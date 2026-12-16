@@ -43,7 +43,7 @@ describe('catálogo subject-canal-tienda-propia', () => {
 		const info = subject_info_from_catalog(del_raiz!);
 		const planned = plan_subject_menus(info, []);
 		expect(planned.map((row) => row.name)).toEqual(['Tienda propia', ...MENU]);
-		expect(planned[0]?.icon).toBe('fa-bag-shopping');
+		expect(planned[0]?.icon).toBe('bag');
 		const sujeto = del_raiz as CatalogSubject & { permissions?: unknown; widgets?: unknown };
 		expect(sujeto.permissions).toEqual(PERMISOS_TIENDA_PROPIA);
 		expect(sujeto.widgets).toEqual(WIDGETS_TIENDA_PROPIA);

@@ -21,7 +21,7 @@ export function plan_reuniones_menu(existing: MenuRow[]): ReunionesMenuPlan {
 			name: 'Reuniones',
 			description: 'Reuniones programadas, salas permanentes y clases con enlace para invitar.',
 			path: REUNIONES_MENU_PATH,
-			icon: 'fa-video',
+			icon: 'camera-video',
 			order: 41,
 			is_active: true,
 			model: '',

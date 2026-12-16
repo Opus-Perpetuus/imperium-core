@@ -18,6 +18,7 @@ import { history_find_many_opts, history_page_limits, run_with_history_context }
 import { handle_crud } from './crud.ts';
 import { ATTACHMENT_SERVER_FIELDS } from './uploads.ts';
 import { schema_validation_for } from './state-fields.ts';
+import { catalog_modules } from './catalog-modules.ts';
 
 const MODEL_ID = 'McpAgent';
 const TOKEN_PREFIX = 'isic_';
@@ -539,20 +540,8 @@ function writable(resource: string, values: Record<string, unknown>) {
 }
 
 export async function capabilities(store: ImperiumStore, access: Access) {
-	const modules: ImperiumDoc[] = [];
-	if (store.has('module-management')) {
-		for await (const page of store.scan('module-management', {
-			where: { is_enable: true },
-			include_inactive: false,
-		})) {
-			modules.push(...page);
-		}
-	}
-	const enabled = modules.filter(
-		(mod) => mod.is_enable === true || mod.is_enable === undefined,
-	);
 	const list: ImperiumDoc[] = [];
-	for (const mod of enabled) {
+	for (const mod of catalog_modules(store)) {
 		const model_id = String(mod.model_id ?? '').trim();
 		if (!model_id || FORBIDDEN.has(model_id)) continue;
 		let resource = '';

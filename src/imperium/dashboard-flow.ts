@@ -6,7 +6,6 @@ import { build_access } from './auth.ts';
 import { is_chat_private_resource, without_chat_rows } from './chat-access.ts';
 import { is_seed_admin } from './group-access.ts';
 import {
-	access_flag,
 	build_model_denied_message,
 	context_from_actor,
 	parse_domain,
@@ -188,42 +187,13 @@ function same_model_token(left: string, right: string) {
 	return left.replace(/[^A-Za-z0-9]/g, '').toLowerCase() === right.replace(/[^A-Za-z0-9]/g, '').toLowerCase();
 }
 
-async function assert_widget_module_enabled(
+async function assert_widget_module_installed(
 	store: ImperiumStore,
 	resource: string,
 	model_id: string,
 ) {
 	if (!store.is_resource_installed(resource)) {
 		throw new Error(`El módulo del modelo '${model_id}' no está instalado.`);
-	}
-	if (!store.has('module-management')) return;
-	const exact = await store.find_many('module-management', {
-		where: { model_id, is_enable: true },
-		take: 1,
-		include_inactive: false,
-		populate: false,
-	});
-	if (exact.rows[0] && access_flag(exact.rows[0].is_enable)) return;
-	const tokens = record_rule_lookup_keys(resource, model_id);
-	let hit: ImperiumDoc | undefined;
-	let saw_enabled = false;
-	for await (const page of store.scan('module-management', {
-		where: { is_enable: true },
-		include_inactive: false,
-	})) {
-		if (!page.length) continue;
-		saw_enabled = true;
-		hit = page.find((row) => {
-			const mid = String(row.model_id ?? '');
-			const name = String(row.module_name ?? row.name ?? '');
-			return tokens.some((token) => same_model_token(mid, token) || same_model_token(name, token));
-		});
-		if (hit) break;
-	}
-	if (!saw_enabled) return;
-	const enabled = hit && access_flag(hit.is_enable) && hit.is_active !== false;
-	if (!enabled) {
-		throw new Error(`El módulo del modelo '${model_id}' está deshabilitado.`);
 	}
 }
 
@@ -327,7 +297,7 @@ export async function resolve_widget_data(
 	if (is_chat_private_resource(resource)) {
 		throw new Error(`El modelo '${model_id}' no está disponible.`);
 	}
-	await assert_widget_module_enabled(store, resource, model_id);
+	await assert_widget_module_installed(store, resource, model_id);
 	const access = actor
 		? await build_access(store, actor)
 		: { has_full_access: false, permissions_by_model: {}, user_group_ids: [] };
@@ -531,15 +501,6 @@ export function catalog_model_id(resource: string) {
 		.join('');
 }
 
-function try_resolve_widget_resource(store: ImperiumStore, raw: string) {
-	if (!raw) return '';
-	try {
-		return resolve_widget_resource(store, raw);
-	} catch {
-		return '';
-	}
-}
-
 function catalog_field_type(path: string, pg?: string, ref?: string) {
 	if (ref) return 'ObjectID';
 	if (path === 'createdAt' || path === 'updatedAt' || path.endsWith('_at') || path.endsWith('At')) {
@@ -620,18 +581,6 @@ export async function resolve_dashboard_catalog(
 	const access = actor
 		? await build_access(store, actor)
 		: { has_full_access: false, permissions_by_model: {}, user_group_names: [] as string[] };
-	const modules: ImperiumDoc[] = [];
-	if (store.has('module-management')) {
-		for await (const page of store.scan('module-management', {
-			where: { is_enable: true },
-			include_inactive: false,
-		})) {
-			modules.push(...page);
-		}
-	}
-	const enabled = modules.filter(
-		(row) => access_flag(row.is_enable) && row.is_active !== false,
-	);
 	const seen = new Set<string>();
 	const pending: Array<{ resource: string; model_id: string; module_name: string }> = [];
 	const consider = (resource: string, model_id: string, module_name: string) => {
@@ -652,24 +601,8 @@ export async function resolve_dashboard_catalog(
 		seen.add(model_id);
 		pending.push({ resource, model_id, module_name });
 	};
-	if (enabled.length) {
-		for (const row of enabled) {
-			const model_id = String(row.model_id ?? '').trim();
-			const resource = try_resolve_widget_resource(
-				store,
-				model_id || String(row.module_name ?? row.name ?? ''),
-			);
-			if (!resource) continue;
-			consider(
-				resource,
-				model_id || catalog_model_id(resource),
-				String(row.name ?? row.module_name ?? model_id ?? resource),
-			);
-		}
-	} else {
-		for (const loc of store.locs.values()) {
-			consider(loc.resource, catalog_model_id(loc.resource), loc.name);
-		}
+	for (const loc of store.locs.values()) {
+		consider(loc.resource, catalog_model_id(loc.resource), loc.name);
 	}
 	const entries = [];
 	for (const item of pending) {

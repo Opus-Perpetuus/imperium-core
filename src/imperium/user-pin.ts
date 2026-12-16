@@ -270,6 +270,14 @@ export function actor_may_present_pin(
 	return assigned.includes(actor_id);
 }
 
+async function pos_session_is_open_without_pin(store: ImperiumStore, document_id: string): Promise<boolean> {
+	if (!document_id || typeof store.find_id !== 'function' || !store.has('pos-session')) return false;
+	const session = await store.find_id('pos-session', document_id);
+	if (!session || session.is_active === false) return false;
+	const status = String(session.status ?? session.estado ?? '').trim().toLowerCase();
+	return status === 'abierta' || status === 'open';
+}
+
 export async function assert_pos_pin(
 	store: ImperiumStore,
 	req: Request,
@@ -280,7 +288,16 @@ export async function assert_pos_pin(
 ) {
 	if (!(await pos_pins_enabled(store))) return;
 	const pin = await find_session_pin(store, document_id);
-	if (!pin) return;
+	if (!pin) {
+		// #493: una caja abierta sin registro de PIN (sesión vieja, sembrada o
+		// creada sin PIN) no se entra sola: sin PIN no hay credencial que
+		// retar, así que se niega hasta que un administrador le genere uno.
+		// Cerrar o reabrir (skip_assignee_check) no da acceso a la caja y se deja.
+		if (!options?.skip_assignee_check && (await pos_session_is_open_without_pin(store, document_id))) {
+			throw new Error('Esta caja no tiene PIN y no se puede abrir ni usar sin uno. Pide a un administrador que le genere un PIN.');
+		}
+		return;
+	}
 	const uid = String(actor?._id ?? '');
 	if (!actor_may_present_pin(pin, uid, options)) {
 		throw new Error('Este PIN no esta asignado a tu usuario.');

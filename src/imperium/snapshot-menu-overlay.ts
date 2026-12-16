@@ -205,7 +205,7 @@ function menus_from_snapshot(
 				menu_ref: ref,
 				name: item.label || leaf?.pageId || path.slice(1),
 				path: path || undefined,
-				icon: item.icon || leaf?.icon || (path ? 'fa-circle' : 'fa-folder'),
+				icon: item.icon || leaf?.icon || (path ? 'circle' : 'folder'),
 				parent_ref,
 				resources: path
 					? resources_for(
@@ -241,7 +241,7 @@ function menus_from_snapshot(
 				snap.permissions?.find((perm) => perm.id === leaf.permission)?.label ??
 				leaf.pageId,
 			path,
-			icon: leaf.icon || 'fa-circle',
+			icon: leaf.icon || 'circle',
 			parent_ref: sub.menu_ref,
 			resources: resources_for(sub.slug, leaf.permission, path, leaves, write),
 		});

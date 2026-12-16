@@ -1,0 +1,403 @@
+Coronium — set general de íconos de Imperium
+============================================
+
+Cada ícono parte de una librería libre (abajo, con su licencia) y fue
+normalizado a la retícula Coronium (lienzo 64, keylines, un solo radio,
+retícula de 1 u); es una obra derivada modificada. Font Awesome no aporta
+ningún dibujo: de FA solo se usan nombres, alias y términos de búsqueda.
+Lucide (ISC) se usa solo como índice de nombres y metáforas.
+
+
+──── Bootstrap Icons 1.13.2 — MIT — https://icons.getbootstrap.com/
+Íconos (662): 0-circle ← 0-circle, 0-square ← 0-square, 1-circle ← 1-circle, 1-square ← 1-square, 123 ← 123, 2-circle ← 2-circle, 2-square ← 2-square, 3-circle ← 3-circle, 3-square ← 3-square, 4-circle ← 4-circle, 4-square ← 4-square, 5-circle ← 5-circle, 5-square ← 5-square, 6-circle ← 6-circle, 6-square ← 6-square, 7-circle ← 7-circle, 7-square ← 7-square, 8-circle ← 8-circle, 8-square ← 8-square, 9-circle ← 9-circle, 9-square ← 9-square, airplane ← airplane, airplane-engines ← airplane-engines, alarm ← alarm, align-bottom ← align-bottom, align-top ← align-top, alipay ← alipay, alphabet ← alphabet, alphabet-uppercase ← alphabet-uppercase, alt ← alt, amazon ← amazon, android2 ← android2, apple ← apple, archive ← archive, arrow-clockwise ← arrow-clockwise, arrow-counterclockwise ← arrow-counterclockwise, arrow-down ← arrow-down, arrow-down-circle ← arrow-down-circle, arrow-down-left ← arrow-down-left, arrow-down-left-square ← arrow-down-left-square, arrow-down-right ← arrow-down-right, arrow-down-right-square ← arrow-down-right-square, arrow-down-square ← arrow-down-square, arrow-down-up ← arrow-down-up, arrow-left ← arrow-left, arrow-left-circle ← arrow-left-circle, arrow-left-right ← arrow-left-right, arrow-repeat ← arrow-repeat, arrow-right ← arrow-right, arrow-right-circle ← arrow-right-circle, arrow-up ← arrow-up, arrow-up-circle ← arrow-up-circle, arrow-up-left ← arrow-up-left, arrow-up-left-square ← arrow-up-left-square, arrow-up-right ← arrow-up-right, arrow-up-right-square ← arrow-up-right-square, arrow-up-square ← arrow-up-square, arrows ← arrows, arrows-angle-contract ← arrows-angle-contract, arrows-fullscreen ← arrows-fullscreen, arrows-move ← arrows-move, asterisk ← asterisk, at ← at, award ← award, back ← back, backpack ← backpack, backspace ← backspace, bag ← bag, balloon ← balloon, ban ← ban, bandaid ← bandaid, bank ← bank, bank2 ← bank2, bar-chart ← bar-chart, bar-chart-line ← bar-chart-line, bar-chart-steps ← bar-chart-steps, basket ← basket, battery ← battery, battery-full ← battery-full, battery-half ← battery-half, battery-low ← battery-low, beaker ← beaker, behance ← behance, bell ← bell, bell-slash ← bell-slash, bicycle ← bicycle, binoculars ← binoculars, bluesky ← bluesky, bluetooth ← bluetooth, book ← book, book-half ← book-half, bookmark ← bookmark, bookmark-plus ← bookmark-plus, boombox ← boombox, bootstrap ← bootstrap, border-all ← border-all, border-bottom ← border-bottom, border-center ← border-center, border-inner ← border-inner, border-left ← border-left, border-outer ← border-outer, border-right ← border-right, border-style ← border-style, border-top ← border-top, box ← box, box-arrow-down ← box-arrow-down, box-arrow-in-right ← box-arrow-in-right, box-arrow-right ← box-arrow-right, box-arrow-up ← box-arrow-up, box-arrow-up-right ← box-arrow-up-right, box-seam ← box-seam, box2-heart ← box2-heart, boxes ← boxes, braces ← braces, briefcase ← briefcase, brightness-low ← brightness-low, broadcast ← broadcast, broadcast-pin ← broadcast-pin, brush ← brush, bucket ← bucket, bug ← bug, building ← building, building-lock ← building-lock, buildings ← buildings, bullseye ← bullseye, bus-front ← bus-front, c-circle ← c-circle, c-square ← c-square, cake ← cake, calculator ← calculator, calendar ← calendar, calendar-check ← calendar-check, calendar-day ← calendar-day, calendar-heart ← calendar-heart, calendar-minus ← calendar-minus, calendar-plus ← calendar-plus, calendar-range ← calendar-range, calendar-week ← calendar-week, calendar-x ← calendar-x, calendar3 ← calendar3, camera ← camera, camera-video ← camera-video, camera-video-off ← camera-video-off, capsule ← capsule, capsule-pill ← capsule-pill, car-front ← car-front, card-checklist ← card-checklist, card-list ← card-list, caret-down ← caret-down, caret-down-square ← caret-down-square, caret-left ← caret-left, caret-left-square ← caret-left-square, caret-right ← caret-right, caret-right-square ← caret-right-square, caret-up ← caret-up, caret-up-square ← caret-up-square, cart ← cart, cart-plus ← cart-plus, cash ← cash, cash-coin ← cash-coin, cash-stack ← cash-stack, cassette ← cassette, cc-square ← cc-square, chat ← chat, chat-dots ← chat-dots, chat-left-text ← chat-left-text, check ← check-lg, check-all ← check-all, check-circle ← check-circle, check-square ← check-square, check2-square ← check2-square, chevron-double-down ← chevron-double-down, chevron-double-left ← chevron-double-left, chevron-double-right ← chevron-double-right, chevron-double-up ← chevron-double-up, chevron-down ← chevron-down, chevron-left ← chevron-left, chevron-right ← chevron-right, chevron-up ← chevron-up, circle ← circle, circle-half ← circle-half, claude ← claude, clipboard ← clipboard, clipboard-check ← clipboard-check, clipboard2-pulse ← clipboard2-pulse, clock ← clock, clock-history ← clock-history, cloud ← cloud, cloud-arrow-down ← cloud-arrow-down, cloud-arrow-up ← cloud-arrow-up, cloud-check ← cloud-check, cloud-drizzle ← cloud-drizzle, cloud-fog ← cloud-fog, cloud-hail ← cloud-hail, cloud-minus ← cloud-minus, cloud-moon ← cloud-moon, cloud-plus ← cloud-plus, cloud-rain ← cloud-rain, cloud-slash ← cloud-slash, cloud-sleet ← cloud-sleet, cloud-snow ← cloud-snow, cloud-sun ← cloud-sun, clouds ← clouds, code ← code, code-slash ← code-slash, code-square ← code-square, coin ← coin, collection ← collection, command ← command, compass ← compass, controller ← controller, cookie ← cookie, copy ← copy, cpu ← cpu, credit-card ← credit-card, credit-card-2-front ← credit-card-2-front, crop ← crop, crosshair ← crosshair, crosshair2 ← crosshair2, css ← css, cup ← cup, cup-hot ← cup-hot, cup-straw ← cup-straw, currency-dollar ← currency-dollar, cursor ← cursor, dash ← dash-lg, dash-circle ← dash-circle, dash-square ← dash-square, database ← database, device-hdd ← device-hdd, diagram-3 ← diagram-3, diamond ← diamond, diamond-half ← diamond-half, dice-5 ← dice-5, disc ← disc, discord ← discord, display ← display, door-closed ← door-closed, door-open ← door-open, dot ← dot, download ← download, dribbble ← dribbble, dropbox ← dropbox, droplet ← droplet, ear ← ear, egg ← egg, egg-fried ← egg-fried, eject ← eject, emoji-smile ← emoji-smile, envelope ← envelope, envelope-check ← envelope-check, envelope-heart ← envelope-heart, envelope-open ← envelope-open, envelope-paper ← envelope-paper, eraser ← eraser, ethernet ← ethernet, exclamation-circle ← exclamation-circle, exclamation-lg ← exclamation-lg, exclamation-square ← exclamation-square, exclamation-triangle ← exclamation-triangle, eye ← eye, eye-slash ← eye-slash, eyeglasses ← eyeglasses, facebook ← facebook, fan ← fan, fast-forward ← fast-forward, feather ← feather, file ← file, file-binary ← file-binary, file-check ← file-check, file-earmark ← file-earmark, file-earmark-arrow-down ← file-earmark-arrow-down, file-earmark-arrow-up ← file-earmark-arrow-up, file-earmark-check ← file-earmark-check, file-earmark-code ← file-earmark-code, file-earmark-excel ← file-earmark-excel, file-earmark-image ← file-earmark-image, file-earmark-medical ← file-earmark-medical, file-earmark-music ← file-earmark-music, file-earmark-pdf ← file-earmark-pdf, file-earmark-play ← file-earmark-play, file-earmark-richtext ← file-earmark-richtext, file-earmark-ruled ← file-earmark-ruled, file-earmark-text ← file-earmark-text, file-earmark-word ← file-earmark-word, file-earmark-zip ← file-earmark-zip, file-lock ← file-lock, file-medical ← file-medical, file-minus ← file-minus, file-music ← file-music, file-plus ← file-plus, file-ppt ← file-ppt, file-spreadsheet ← file-spreadsheet, file-zip ← file-zip, files ← files, filetype-csv ← filetype-csv, film ← film, fingerprint ← fingerprint, fire ← fire, flag ← flag, flask ← flask, floppy ← floppy, folder ← folder, folder-check ← folder-check, folder-minus ← folder-minus, folder-plus ← folder-plus, folder2-open ← folder2-open, fonts ← fonts, fork-knife ← fork-knife, forward ← forward, front ← front, fuel-pump ← fuel-pump, fullscreen-exit ← fullscreen-exit, funnel ← funnel, gear ← gear, gear-wide-connected ← gear-wide-connected, gem ← gem, gender-male ← gender-male, geo-alt ← geo-alt, gift ← gift, git ← git, github ← github, gitlab ← gitlab, globe ← globe, globe-americas ← globe-americas, google ← google, google-play ← google-play, graph-down-arrow ← graph-down-arrow, graph-up ← graph-up, graph-up-arrow ← graph-up-arrow, grid ← grid, grid-3x3 ← grid-3x3, grid-3x3-gap ← grid-3x3-gap, grip-horizontal ← grip-horizontal, grip-vertical ← grip-vertical, h-circle ← h-circle, h-square ← h-square, hammer ← hammer, hand-index ← hand-index, hand-index-thumb ← hand-index-thumb, hand-thumbs-down ← hand-thumbs-down, hand-thumbs-up ← hand-thumbs-up, hash ← hash, headphones ← headphones, headset ← headset, heart ← heart, heart-half ← heart-half, heart-pulse ← heart-pulse, hearts ← hearts, heptagon ← heptagon, hexagon ← hexagon, highlighter ← highlighter, hospital ← hospital, hourglass ← hourglass, hourglass-split ← hourglass-split, house ← house, house-door ← house-door, house-heart ← house-heart, house-lock ← house-lock, hurricane ← hurricane, image ← image, images ← images, inbox ← inbox, inboxes ← inboxes, indent ← indent, infinity ← infinity, info-circle ← info-circle, info-lg ← info-lg, info-square ← info-square, instagram ← instagram, journal-bookmark ← journal-bookmark, journal-text ← journal-text, joystick ← joystick, justify ← justify, kanban ← kanban, key ← key, keyboard ← keyboard, lamp ← lamp, laptop ← laptop, layers ← layers, layout-sidebar ← layout-sidebar, layout-sidebar-inset ← layout-sidebar-inset, layout-three-columns ← layout-three-columns, leaf ← leaf, lightbulb ← lightbulb, lightning ← lightning, line ← line, link-45deg ← link-45deg, linkedin ← linkedin, list ← list, list-check ← list-check, list-ol ← list-ol, list-ul ← list-ul, lock ← lock, lungs ← lungs, magic ← magic, magnet ← magnet, mailbox ← mailbox, mailbox-flag ← mailbox-flag, map ← map, markdown ← markdown, mask ← mask, mastodon ← mastodon, medium ← medium, megaphone ← megaphone, memory ← memory, messenger ← messenger, meta ← meta, mic ← mic, mic-mute ← mic-mute, microsoft ← microsoft, moon ← moon, moon-stars ← moon-stars, mortarboard ← mortarboard, mouse ← mouse, music-note ← music-note, music-note-beamed ← music-note-beamed, newspaper ← newspaper, octagon ← octagon, openai ← openai, option ← option, outlet ← outlet, p-circle ← p-circle, p-square ← p-square, palette ← palette, paperclip ← paperclip, paragraph ← paragraph, passport ← passport, pause ← pause, pause-circle ← pause-circle, paypal ← paypal, pc-display-horizontal ← pc-display-horizontal, peace ← peace, pen ← pen, pencil ← pencil, pencil-square ← pencil-square, pentagon ← pentagon, people ← people, percent ← percent, person ← person, person-arms-up ← person-arms-up, person-badge ← person-badge, person-check ← person-check, person-circle ← person-circle, person-dash ← person-dash, person-gear ← person-gear, person-lock ← person-lock, person-plus ← person-plus, person-rolodex ← person-rolodex, person-slash ← person-slash, person-square ← person-square, person-standing ← person-standing, person-standing-dress ← person-standing-dress, person-vcard ← person-vcard, person-video3 ← person-video3, person-walking ← person-walking, person-wheelchair ← person-wheelchair, person-workspace ← person-workspace, person-x ← person-x, phone ← phone, phone-flip ← phone-flip, pie-chart ← pie-chart, piggy-bank ← piggy-bank, pin ← pin, pin-angle ← pin-angle, pin-map ← pin-map, pinterest ← pinterest, play ← play, play-circle ← play-circle, playstation ← playstation, plug ← plug, plus ← plus-lg, plus-circle ← plus-circle, plus-square ← plus-square, postage ← postage, power ← power, prescription ← prescription, printer ← printer, projector ← projector, puzzle ← puzzle, qr-code ← qr-code, question-circle ← question-circle, question-lg ← question-lg, question-square ← question-square, quora ← quora, quote ← quote, r-circle ← r-circle, r-square ← r-square, radar ← radar, radioactive ← radioactive, rainbow ← rainbow, receipt ← receipt, receipt-cutoff ← receipt-cutoff, record-circle ← record-circle, recycle ← recycle, reddit ← reddit, repeat ← repeat, repeat-1 ← repeat-1, reply ← reply, reply-all ← reply-all, rewind ← rewind, robot ← robot, rocket ← rocket, router ← router, rss ← rss, rulers ← rulers, scissors ← scissors, scooter ← scooter, screwdriver ← screwdriver, sd-card ← sd-card, search ← search, send ← send, server ← server, share ← share, shield ← shield, shield-check ← shield-check, shield-exclamation ← shield-exclamation, shield-minus ← shield-minus, shield-plus ← shield-plus, shield-shaded ← shield-shaded, shield-slash ← shield-slash, shop ← shop, shuffle ← shuffle, signal ← signal, signpost-split ← signpost-split, sim ← sim, skype ← skype, slack ← slack, slash ← slash, sliders ← sliders, snapchat ← snapchat, snow ← snow, sort-alpha-down ← sort-alpha-down, sort-alpha-down-alt ← sort-alpha-down-alt, sort-alpha-up ← sort-alpha-up, sort-alpha-up-alt ← sort-alpha-up-alt, sort-down ← sort-down, sort-down-alt ← sort-down-alt, sort-numeric-down ← sort-numeric-down, sort-numeric-down-alt ← sort-numeric-down-alt, sort-numeric-up ← sort-numeric-up, sort-numeric-up-alt ← sort-numeric-up-alt, sort-up ← sort-up, sort-up-alt ← sort-up-alt, speaker ← speaker, speedometer ← speedometer, speedometer2 ← speedometer2, spellcheck ← spellcheck, spotify ← spotify, square ← square, square-half ← square-half, stack-overflow ← stack-overflow, star ← star, star-half ← star-half, stars ← stars, steam ← steam, sticky ← sticky, stop ← stop, stop-circle ← stop-circle, stoplights ← stoplights, stopwatch ← stopwatch, strava ← strava, stripe ← stripe, subscript ← subscript, substack ← substack, suitcase ← suitcase, sun ← sun, sunglasses ← sunglasses, sunrise ← sunrise, sunset ← sunset, superscript ← superscript, table ← table, tablet ← tablet, tag ← tag, tags ← tags, taxi-front ← taxi-front, telegram ← telegram, telephone ← telephone, telephone-outbound ← telephone-outbound, telephone-x ← telephone-x, terminal ← terminal, text-center ← text-center, text-left ← text-left, text-right ← text-right, thermometer ← thermometer, thermometer-half ← thermometer-half, threads ← threads, three-dots ← three-dots, three-dots-vertical ← three-dots-vertical, ticket ← ticket, ticket-perforated ← ticket-perforated, tiktok ← tiktok, toggle-off ← toggle-off, toggle-on ← toggle-on, tools ← tools, tornado ← tornado, train-front ← train-front, translate ← translate, trash ← trash, trash2 ← trash2, trash3 ← trash3, tree ← tree, trello ← trello, triangle ← triangle, trophy ← trophy, truck ← truck, truck-flatbed ← truck-flatbed, truck-front ← truck-front, tux ← tux, tv ← tv, twitch ← twitch, twitter ← twitter, twitter-x ← twitter-x, type ← type, type-bold ← type-bold, type-h1 ← type-h1, type-italic ← type-italic, type-strikethrough ← type-strikethrough, type-underline ← type-underline, typescript ← typescript, ubuntu ← ubuntu, umbrella ← umbrella, unindent ← unindent, union ← union, unity ← unity, universal-access ← universal-access, unlock ← unlock, upc ← upc, upload ← upload, usb ← usb, usb-drive ← usb-drive, vector-pen ← vector-pen, view-list ← view-list, vimeo ← vimeo, virus ← virus, voicemail ← voicemail, volume-down ← volume-down, volume-mute ← volume-mute, volume-off ← volume-off, volume-up ← volume-up, wallet2 ← wallet2, watch ← watch, water ← water, wechat ← wechat, whatsapp ← whatsapp, wifi ← wifi, wind ← wind, window ← window, window-dash ← window-dash, window-fullscreen ← window-fullscreen, windows ← windows, wordpress ← wordpress, wrench ← wrench, x ← x-lg, x-circle ← x-circle, x-square ← x-square, xbox ← xbox, yelp ← yelp, yin-yang ← yin-yang, youtube ← youtube, zoom-in ← zoom-in, zoom-out ← zoom-out
+
+The MIT License (MIT)
+
+Copyright (c) 2019-2024 The Bootstrap Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+──── Tabler Icons (filled) 3.59.0 — MIT — https://tabler.io/icons
+Íconos (197): accessible ← accessible, ad ← ad, alarm-minus ← alarm-minus, alarm-plus ← alarm-plus, alarm-snooze ← alarm-snooze, album ← album, alien ← alien, analyze ← analyze, aperture ← aperture, avocado ← avocado, baby-carriage ← baby-carriage, badge ← badge, banana ← banana, bandage ← bandage, bat ← bat, bath ← bath, battery-4 ← battery-4, bed ← bed, beer ← beer, bell-plus ← bell-plus, blender ← blender, blob ← blob, bolt ← bolt, bomb ← bomb, bone ← bone, bong ← bong, boom ← boom, bottle ← bottle, bow ← bow, bowl ← bowl, bowl-chopsticks ← bowl-chopsticks, bowl-spoon ← bowl-spoon, bread ← bread, brightness ← brightness, browser ← browser, bubble ← bubble, bus ← bus, butterfly ← butterfly, cactus ← cactus, camera-rotate ← camera-rotate, campfire ← campfire, candle ← candle, cannabis ← cannabis, car ← car, caravan ← caravan, cards ← cards, chart-pie ← chart-pie, chess ← chess, chess-bishop ← chess-bishop, chess-king ← chess-king, chess-knight ← chess-knight, chess-queen ← chess-queen, chess-rook ← chess-rook, circle-arrow-down-left ← circle-arrow-down-left, circle-arrow-down-right ← circle-arrow-down-right, circle-arrow-up-left ← circle-arrow-up-left, circle-arrow-up-right ← circle-arrow-up-right, circle-caret-down ← circle-caret-down, circle-caret-left ← circle-caret-left, circle-caret-right ← circle-caret-right, circle-caret-up ← circle-caret-up, circle-check ← circle-check, circle-chevron-down ← circle-chevron-down, circle-chevron-left ← circle-chevron-left, circle-chevron-right ← circle-chevron-right, circle-chevron-up ← circle-chevron-up, circle-chevrons-down ← circle-chevrons-down, circle-dot ← circle-dot, circle-heart ← circle-heart, circle-letter-f ← circle-letter-f, circle-letter-o ← circle-letter-o, circle-plus ← circle-plus, circle-x ← circle-x, circles ← circles, click ← click, clipboard-list ← clipboard-list, clover ← clover, columns-3 ← columns-3, container ← container, copyright ← copyright, creative-commons ← creative-commons, creative-commons-by ← creative-commons-by, creative-commons-nc ← creative-commons-nc, creative-commons-nd ← creative-commons-nd, creative-commons-sa ← creative-commons-sa, creative-commons-zero ← creative-commons-zero, dental ← dental, dialpad ← dialpad, diamonds ← diamonds, dice ← dice, directions ← directions, dots ← dots, elevator ← elevator, engine ← engine, escalator ← escalator, exchange ← exchange, face-mask ← face-mask, fence ← fence, ferry ← ferry, file-chart ← file-chart, file-vector ← file-vector, filters ← filters, flame ← flame, flower ← flower, folders ← folders, function ← function, gauge ← gauge, gift-card ← gift-card, glass ← glass, golf ← golf, gps ← gps, graph ← graph, heart-broken ← heart-broken, helicopter ← helicopter, help ← help, hexagon-minus ← hexagon-minus, hexagon-plus ← hexagon-plus, horseshoe ← horseshoe, icons ← icons, id ← id, label ← label, lens-concave ← lens-concave, library ← library, location ← location, mail ← mail, man ← man, melon ← melon, message ← message, message-dots ← message-dots, messages ← messages, meteor ← meteor, microphone ← microphone, microscope ← microscope, microwave ← microwave, mountain ← mountain, mug ← mug, mushroom ← mushroom, nfc ← nfc, notes ← notes, octagon-minus ← octagon-minus, octagon-plus ← octagon-plus, paint ← paint, parking ← parking, parking-circle ← parking-circle, paw ← paw, photo ← photo, piano ← piano, picture-in-picture ← picture-in-picture, pig ← pig, pizza ← pizza, plane ← plane, plane-arrival ← plane-arrival, poo ← poo, presentation ← presentation, rectangle ← rectangle, rectangle-vertical ← rectangle-vertical, registered ← registered, ruler ← ruler, salad ← salad, satellite ← satellite, scale ← scale, school ← school, section ← section, settings-2 ← settings-2, shadow ← shadow, shirt ← shirt, slice ← slice, spade ← spade, sparkle ← sparkle, sparkles ← sparkles, spider ← spider, square-arrow-down ← square-arrow-down, square-arrow-left ← square-arrow-left, square-arrow-right ← square-arrow-right, square-arrow-up ← square-arrow-up, square-chevron-down ← square-chevron-down, square-chevron-left ← square-chevron-left, square-chevron-right ← square-chevron-right, square-chevron-up ← square-chevron-up, square-x ← square-x, steering-wheel ← steering-wheel, subtitles ← subtitles, temperature ← temperature, tower ← tower, train ← train, treasure-chest ← treasure-chest, ufo ← ufo, user-square ← user-square, vault ← vault, video ← video, video-plus ← video-plus, viewfinder ← viewfinder, wand ← wand, wheel ← wheel, windsock ← windsock, woman ← woman, zoom ← zoom
+
+MIT License
+
+Copyright (c) 2020-2026 Paweł Kuna
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+──── Lucide (índice de metáforas) 1.92.0 — ISC — https://lucide.dev/
+Íconos (0): —
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+──── Phosphor (fill) 2.1.1 — MIT — https://phosphoricons.com/
+Íconos (300): acorn ← acorn, airplay ← airplay, align-center-horizontal ← align-center-horizontal, align-center-vertical ← align-center-vertical, align-left ← align-left, align-right ← align-right, ambulance ← ambulance, anchor ← anchor, angle ← angle, angular-logo ← angular-logo, armchair ← armchair, arrow-circle-down ← arrow-circle-down, arrow-circle-left ← arrow-circle-left, arrow-circle-up ← arrow-circle-up, arrows-left-right ← arrows-left-right, asclepius ← asclepius, atom ← atom, axe ← axe, baby ← baby, barcode ← barcode, barn ← barn, barricade ← barricade, baseball ← baseball, basketball ← basketball, battery-empty ← battery-empty, beer-stein ← beer-stein, belt ← belt, bezier-curve ← bezier-curve, binary ← binary, biohazard ← biohazard, bird ← bird, blueprint ← blueprint, boat ← boat, book-open ← book-open, books ← books, boot ← boot, bowl-food ← bowl-food, bowling-ball ← bowling-ball, boxing-glove ← boxing-glove, brackets-curly ← brackets-curly, brackets-round ← brackets-round, brackets-square ← brackets-square, brain ← brain, bread-phosphor ← bread, bridge ← bridge, broom ← broom, browsers ← browsers, bulldozer ← bulldozer, cable-car ← cable-car, calendar-star ← calendar-star, camera-slash ← camera-slash, car-battery ← car-battery, carrot ← carrot, cash-register ← cash-register, cassette-tape ← cassette-tape, cat ← cat, certificate ← certificate, chair ← chair, chalkboard ← chalkboard, champagne ← champagne, charging-station ← charging-station, chart-line-down ← chart-line-down, chart-line-up ← chart-line-up, chart-scatter ← chart-scatter, chats ← chats, cheese ← cheese, cherries ← cherries, church ← church, cigarette ← cigarette, circle-dashed ← circle-dashed, city ← city, closed-captioning ← closed-captioning, club ← club, code-simple ← code-simple, coffee ← coffee, coffee-bean ← coffee-bean, coin-vertical ← coin-vertical, control ← control, couch ← couch, cow ← cow, cowboy-hat ← cowboy-hat, cricket ← cricket, cross ← cross, crown ← crown, cube ← cube, desk ← desk, desktop ← desktop, detective ← detective, dice-five ← dice-five, dice-four ← dice-four, dice-one ← dice-one, dice-six ← dice-six, dice-three ← dice-three, dice-two ← dice-two, divide ← divide, dna ← dna, dog ← dog, door ← door, dress ← dress, dresser ← dresser, drone ← drone, drop ← drop, empty ← empty, equals ← equals, export ← export, eye-closed ← eye-closed, eyes ← eyes, farm ← farm, file-css ← file-css, file-dashed ← file-dashed, file-doc ← file-doc, file-html ← file-html, file-jpg ← file-jpg, file-js ← file-js, file-magnifying-glass ← file-magnifying-glass, file-md ← file-md, file-png ← file-png, file-svg ← file-svg, file-txt ← file-txt, file-xls ← file-xls, fire-extinguisher ← fire-extinguisher, first-aid ← first-aid, fish ← fish, flag-checkered ← flag-checkered, flag-pennant ← flag-pennant, flashlight ← flashlight, floppy-disk ← floppy-disk, flower-tulip ← flower-tulip, folder-user ← folder-user, football ← football, football-helmet ← football-helmet, footprints ← footprints, garage ← garage, gas-pump ← gas-pump, gavel ← gavel, ghost ← ghost, gif ← gif, git-branch ← git-branch, git-diff ← git-diff, git-merge ← git-merge, globe-stand ← globe-stand, goggles ← goggles, goodreads-logo ← goodreads-logo, google-drive-logo ← google-drive-logo, graduation-cap ← graduation-cap, grains ← grains, greater-than ← greater-than, guitar ← guitar, hamburger ← hamburger, hand ← hand, hand-fist ← hand-fist, hand-heart ← hand-heart, hand-peace ← hand-peace, hands-clapping ← hands-clapping, hands-praying ← hands-praying, handshake ← handshake, hard-hat ← hard-hat, high-definition ← high-definition, hockey ← hockey, horse ← horse, ice-cream ← ice-cream, image-broken ← image-broken, intersection ← intersection, island ← island, jar ← jar, knife ← knife, lasso ← lasso, lastfm-logo ← lastfm-logo, lectern ← lectern, less-than ← less-than, lighthouse ← lighthouse, link-break ← link-break, link-simple ← link-simple, linktree-logo ← linktree-logo, magnifying-glass ← magnifying-glass, matrix-logo ← matrix-logo, money ← money, monitor ← monitor, moped ← moped, mosque ← mosque, motorcycle ← motorcycle, mountains ← mountains, note ← note, notebook ← notebook, number-eight ← number-eight, number-five ← number-five, number-one ← number-one, number-seven ← number-seven, number-three ← number-three, number-two ← number-two, number-zero ← number-zero, oven ← oven, package-phosphor ← package, paint-roller ← paint-roller, panorama ← panorama, pants ← pants, paper-plane ← paper-plane, park ← park, password ← password, paw-print ← paw-print, pen-nib ← pen-nib, pencil-line ← pencil-line, pencil-slash ← pencil-slash, pepper ← pepper, person-simple ← person-simple, phone-plus ← phone-plus, pi ← pi, pipe ← pipe, pizza-phosphor ← pizza, planet ← planet, plant ← plant, play-pause ← play-pause, plus-minus ← plus-minus, poker-chip ← poker-chip, popcorn ← popcorn, popsicle ← popsicle, pulse ← pulse, puzzle-piece ← puzzle-piece, quotes ← quotes, rabbit ← rabbit, racquet ← racquet, radio ← radio, road-horizon ← road-horizon, rocket-launch ← rocket-launch, rows ← rows, rug ← rug, sailboat ← sailboat, scales ← scales, screencast ← screencast, scribble ← scribble, scroll ← scroll, seal ← seal, seal-question ← seal-question, seat ← seat, shapes ← shapes, shovel ← shovel, shower ← shower, shrimp ← shrimp, sidebar ← sidebar, sigma ← sigma, signature ← signature, sim-card ← sim-card, siren ← siren, sketch-logo ← sketch-logo, skull ← skull, sneaker ← sneaker, snowflake ← snowflake, soccer-ball ← soccer-ball, solar-panel ← solar-panel, spinner ← spinner, spiral ← spiral, stairs ← stairs, stamp ← stamp, standard-definition ← standard-definition, star-and-crescent ← star-and-crescent, star-of-david ← star-of-david, stethoscope ← stethoscope, sticker ← sticker, stool ← stool, subtitles-slash ← subtitles-slash, subway ← subway, suitcase-rolling ← suitcase-rolling, swap ← swap, swimming-pool ← swimming-pool, sword ← sword, synagogue ← synagogue, syringe ← syringe, taxi ← taxi, tennis-ball ← tennis-ball, tent ← tent, tidal-logo ← tidal-logo, tilde ← tilde, timer ← timer, tire ← tire, toilet ← toilet, toilet-paper ← toilet-paper, toolbox ← toolbox, tooth ← tooth, tractor ← tractor, trademark ← trademark, traffic-cone ← traffic-cone, tree-palm ← tree-palm, truck-phosphor ← truck, umbrella-simple ← umbrella-simple, user-circle ← user-circle, user-circle-minus ← user-circle-minus, user-circle-plus ← user-circle-plus, van ← van, volleyball ← volleyball, warehouse ← warehouse, washing-machine ← washing-machine, wave-sine ← wave-sine, wave-square ← wave-square, wave-triangle ← wave-triangle, waveform ← waveform, waves ← waves, wheelchair ← wheelchair, wifi-slash ← wifi-slash, wine ← wine, yarn ← yarn
+
+MIT License
+
+Copyright (c) 2023 Phosphor Icons
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+──── Remix Icon (fill) 4.9.1 — Remix Icon License v1.0 — https://remixicon.com/
+Íconos (124): accessibility ← accessibility, add ← add, ai ← ai, alert ← alert, app-store ← app-store, arrow-down-long ← arrow-down-long, arrow-left-long ← arrow-left-long, arrow-right-long ← arrow-right-long, arrow-up-long ← arrow-up-long, bilibili ← bilibili, bill ← bill, blaze ← blaze, blogger ← blogger, bring-forward ← bring-forward, btc ← btc, centos ← centos, chrome ← chrome, clapperboard ← clapperboard, codepen ← codepen, community ← community, computer ← computer, contract ← contract, copilot ← copilot, criminal ← criminal, css3 ← css3, device ← device, direction ← direction, disqus ← disqus, draft ← draft, draw ← draw, drizzle ← drizzle, earth ← earth, edge ← edge, emotion ← emotion, evernote ← evernote, fediverse ← fediverse, figma ← figma, file-gif ← file-gif, file-shield ← file-shield, file-user ← file-user, firefox ← firefox, firefox-browser ← firefox-browser, flickr ← flickr, flood ← flood, flutter ← flutter, focus ← focus, folder-image ← folder-image, folder-music ← folder-music, gallery ← gallery, game ← game, gamepad ← gamepad, gemini ← gemini, genderless ← genderless, gitee ← gitee, glasses ← glasses, golf-ball ← golf-ball, government ← government, group ← group, hashtag ← hashtag, hotel ← hotel, html5 ← html5, image-circle ← image-circle, invision ← invision, java ← java, kakao-talk ← kakao-talk, keynote ← keynote, landscape ← landscape, line-height ← line-height, list-radio ← list-radio, loader ← loader, luggage-cart ← luggage-cart, men ← men, music ← music, notion ← notion, number-4 ← number-4, number-6 ← number-6, number-9 ← number-9, oil ← oil, omega ← omega, opera ← opera, overline ← overline, pantone ← pantone, patreon ← patreon, php ← php, pix ← pix, pixelfed ← pixelfed, product-hunt ← product-hunt, qq ← qq, ram ← ram, route ← route, safari ← safari, send-backward ← send-backward, sensor ← sensor, service ← service, shape ← shape, share-circle ← share-circle, shield-cross ← shield-cross, shield-keyhole ← shield-keyhole, shield-user ← shield-user, ship ← ship, soundcloud ← soundcloud, space ← space, speak ← speak, square-root ← square-root, sticky-note ← sticky-note, strikethrough ← strikethrough, svelte ← svelte, tailwind-css ← tailwind-css, tape ← tape, text ← text, toggle ← toggle, traffic-light ← traffic-light, tumblr ← tumblr, unsplash ← unsplash, upwork ← upwork, vk ← vk, vuejs ← vuejs, webhook ← webhook, weibo ← weibo, weight ← weight, women ← women, xing ← xing, xrp ← xrp, zhihu ← zhihu
+
+Remix Icon License v1.0
+Version 1.0 – January 2026
+Copyright (c) 2017–2026 Remix Design
+
+   This License governs the use of the Remix Icon library, including all icons,
+   SVG files, font files, and related assets (collectively, the "Icons").
+
+1. Grant of License
+
+   Subject to the terms and conditions of this License, Remix Design grants you
+   a worldwide, royalty-free, non-exclusive license to use, copy, modify,
+   merge, and distribute the Icons, as permitted below.
+
+2. Permitted Uses
+
+   You are permitted to:
+
+   2.1 Commercial and Non-Commercial Use
+       Use the Icons in personal, commercial, and client projects, including
+       but not limited to:
+       - Websites, web applications, and mobile applications
+       - Software products and SaaS platforms
+       - User interface designs, design systems, and UI kits
+       - Presentations, documentation, and marketing materials
+       - Physical or digital products where the Icons are decorative or
+       functional elements
+
+   2.2 Modification and Derivative Works
+       - Modify, adapt, or customize the Icons
+       - Change colors, sizes, stroke styles, or other visual attributes
+       to fit your project needs
+
+   2.3 Distribution as Part of a Larger Work
+       Include the Icons (modified or unmodified) as part of a larger product,
+       provided that:
+       - The Icons are functional or decorative components of the product, and
+       - The Icons are not marketed or sold as the primary value of the product
+
+   2.4 Attribution (Optional)
+       Attribution to Remix Icon is appreciated but not required.
+       Suggested attribution:
+       "Icons by Remix Icon (https://remixicon.com)"
+
+3. Restrictions
+
+   3.1 Prohibited: Standalone Icon Sales
+       You may NOT:
+       - Sell, sublicense, or distribute the Icons as a standalone product
+       - Package the Icons as an independent icon pack, icon library, or
+       icon font for sale
+       - Offer the Icons as a downloadable asset collection where the Icons
+       themselves constitute the primary product value
+
+       Clarification:
+       A product is considered a prohibited standalone icon sale if:
+       - The Icons are the primary advertised feature, or
+       - Removing the Icons would eliminate the core value of the product
+
+       Examples:
+       - Prohibited: "Premium Icon Pack – 2,000+ Icons for $29"
+       - Prohibited: "Extended Remix Icon Library (Paid)"
+       - Permitted: Website or app templates that include Icons as UI elements
+       - Permitted: Design systems or UI kits where Icons are a minor component
+
+   3.2 Prohibited: Competing Icon Libraries
+       You may NOT use the Icons to create, distribute, or sell a competing
+       icon library or icon set, even if the Icons are modified with only
+       minor or superficial changes (such as color, size, stroke width,
+       corner radius, or layout).
+
+   3.3 Prohibited: Logo, Trademark, and Brand Identity Use
+       You may NOT use the Icons, whether modified or unmodified, as:
+       - A logo, trademark, or brand identifier
+       - The primary visual identity of a company, product, or service
+
+       This includes, but is not limited to:
+       - Creating a logo by applying simple modifications such as color changes,
+       rotation, combination, or layout
+       - Using an Icon as a brand mark, app icon, or identity symbol where the
+       Icon itself represents the brand
+
+       Rationale:
+       Remix Icon is designed for functional and informational use. Using the
+       Icons as brand identifiers may impair their recognizability and neutrality
+       in other functional contexts.
+
+4. Brand Icons and Trademarks
+
+   Some Icons represent third-party brands or services.
+
+   4.1 Permitted Use of Brand Icons
+       You may use brand icons solely to represent or link to the corresponding
+       brand, product, or service.
+       Examples:
+       - Using a GitHub icon to link to a GitHub repository
+       - Displaying social media icons in a website footer
+
+   4.2 Prohibited Use of Brand Icons
+       You may NOT:
+       - Use brand icons as your own logo or trademark
+       - Modify brand icons to create a new brand identity
+       - Use brand icons in a way that implies endorsement or affiliation
+       by the brand owner
+       - Use brand icons for purposes unrelated to the represented brand
+
+   4.3 Trademark Responsibility
+       All brand icons are subject to the trademark rights of their respective
+       owners. This License does not grant any trademark rights.
+       Users are responsible for ensuring that their use of brand icons complies
+       with applicable trademark laws.
+
+5. Copyright and License Notice
+
+   When distributing the complete Icon library or substantial portions thereof:
+
+   - You must retain existing copyright notices in source files
+   - You should include a copy of this License or a link to it
+
+   For individual use of Icons within projects (e.g., compiled apps, websites,
+   presentations), no copyright notice is required.
+
+6. No Trademark Rights
+
+   This License does not grant permission to use:
+
+   - The "Remix Icon" name, logo, or trademarks
+   - Any trademarks represented by brand icons
+
+   You may refer to Remix Icon by name solely for attribution purposes.
+
+7. Disclaimer of Warranty
+
+   THE ICONS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+8. Limitation of Liability
+
+   IN NO EVENT SHALL REMIX DESIGN BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING
+   FROM, OUT OF, OR IN CONNECTION WITH THE ICONS OR THEIR USE.
+
+9. License Compatibility
+
+   You may integrate the Icons into projects under permissive licenses
+   (such as MIT, BSD, or Apache 2.0), provided that:
+
+   - The Icons themselves remain governed by this License
+   - The restrictions in Section 3 continue to apply
+
+   This License may be incompatible with licenses that require unrestricted
+   redistribution of assets as standalone products or mandatory application
+   of strong copyleft or share-alike terms.
+
+10. Termination
+
+   Your rights under this License terminate automatically if you breach its
+   terms.
+
+   Upon termination:
+
+   - You must cease any distribution that violates this License
+   - You may continue to use the Icons in projects already distributed
+   prior to termination
+   - End users who received such projects are not affected
+
+11. License Versioning
+
+   Remix Design may publish revised versions of this License.
+
+   You may choose to use the Icons under:
+
+   - The version of this License under which you received them, or
+   - Any later version published by Remix Design
+
+   Once chosen, that version may be used indefinitely.
+
+How to Apply This License
+
+   Include the following notice in your documentation when appropriate:
+
+   "This project uses icons from Remix Icon (https://remixicon.com),
+   licensed under the Remix Icon License v1.0."
+
+   When distributing the complete Icon library or substantial portions of it,
+   include a copy of this License.
+
+
+──── Iconoir (solid) 7.12.2 — MIT — https://iconoir.com/
+Íconos (12): bitcoin-circle ← bitcoin-circle, bookmark-circle ← bookmark-circle, calendar-arrow-down ← calendar-arrow-down, calendar-arrow-up ← calendar-arrow-up, dollar-circle ← dollar-circle, euro-square ← euro-square, litecoin-circle ← litecoin-circle, message-text ← message-text, phone-xmark ← phone-xmark, post ← post, radiation ← radiation, yen-square ← yen-square
+
+MIT License
+
+Copyright (c) 2021 Luca Burgio
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+──── Fluent UI System Icons (filled) 1.1.348 — MIT — https://github.com/microsoft/fluentui-system-icons
+Íconos (79): align-end-horizontal ← align-end-horizontal, align-end-vertical ← align-end-vertical, align-start-vertical ← align-start-vertical, arrow-turn-down-left ← arrow-turn-down-left, arrow-turn-down-right ← arrow-turn-down-right, arrow-turn-left-down ← arrow-turn-left-down, arrow-turn-left-up ← arrow-turn-left-up, arrow-turn-right ← arrow-turn-right, beach ← beach, bench ← bench, bin-recycle ← bin-recycle, board ← board, border-none ← border-none, brain-circuit ← brain-circuit, branch ← branch, calendar-arrow-right ← calendar-arrow-right, calendar-clock ← calendar-clock, call ← call, circle-small ← circle-small, clipboard-clock ← clipboard-clock, clothes-hanger ← clothes-hanger, column ← column, comma ← comma, comment ← comment, comment-quote ← comment-quote, comment-text ← comment-text, communication ← communication, cut ← cut, delete ← delete, desktop-arrow-down ← desktop-arrow-down, diagram ← diagram, doctor ← doctor, dumbbell ← dumbbell, emoji ← emoji, fax ← fax, fireplace ← fireplace, folder-arrow-left ← folder-arrow-left, folder-arrow-right ← folder-arrow-right, folder-arrow-up ← folder-arrow-up, food ← food, frame ← frame, gesture ← gesture, globe-off ← globe-off, guardian ← guardian, hand-point ← hand-point, hand-wave ← hand-wave, highway ← highway, image-stack ← image-stack, layer ← layer, location-arrow ← location-arrow, location-arrow-up ← location-arrow-up, merge ← merge, midi ← midi, new ← new, open ← open, person-running ← person-running, phone-arrow-right ← phone-arrow-right, poll ← poll, print ← print, refrigerator ← refrigerator, remote ← remote, rhombus ← rhombus, ribbon ← ribbon, slash-forward ← slash-forward, snooze ← snooze, sport ← sport, status ← status, symbols ← symbols, system ← system, table-cells-merge ← table-cells-merge, table-cells-split ← table-cells-split, table-picnic ← table-picnic, teddy ← teddy, thinking ← thinking, timeline ← timeline, transmission ← transmission, tree-deciduous ← tree-deciduous, vote ← vote, walkie-talkie ← walkie-talkie
+
+MIT License — Copyright (c) 2020 Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+──── IBM Carbon 11.93.0 — Apache-2.0 — https://carbondesignsystem.com/elements/icons/library/
+Íconos (82): account ← account, analytics ← analytics, application ← application, area ← area, arrival ← arrival, augmented-reality ← augmented-reality, bar ← bar, battery-quarter ← battery-quarter, bee ← bee, blockchain ← blockchain, blog ← blog, buoy ← buoy, c ← c, campsite ← campsite, chart-bullet ← chart-bullet, chart-candlestick ← chart-candlestick, chart-network ← chart-network, chart-radar ← chart-radar, chart-waterfall ← chart-waterfall, clean ← clean, comments ← comments, compare ← compare, connect ← connect, connection ← connection, construction ← construction, continue ← continue, corn ← corn, corner ← corner, coronavirus ← coronavirus, cost ← cost, cough ← cough, delivery ← delivery, dependency ← dependency, documentation ← documentation, drone-front ← drone-front, drought ← drought, education ← education, explore ← explore, face-dizzy ← face-dizzy, face-neutral ← face-neutral, favorite ← favorite, finance ← finance, fog ← fog, fork ← fork, friendship ← friendship, game-console ← game-console, gateway ← gateway, growth ← growth, helmet ← helmet, industry ← industry, kubernetes ← kubernetes, launch ← launch, light ← light, list-dropdown ← list-dropdown, list-tree ← list-tree, loop ← loop, medication ← medication, meter ← meter, mobile ← mobile, monument ← monument, mp3 ← mp3, object ← object, pest ← pest, police ← police, purchase ← purchase, reflect-horizontal ← reflect-horizontal, reflect-vertical ← reflect-vertical, rotate ← rotate, rule ← rule, scalpel ← scalpel, screen ← screen, security ← security, shuttle ← shuttle, smoke ← smoke, split ← split, strawberry ← strawberry, tank ← tank, thunderstorm ← thunderstorm, transgender ← transgender, trash-can ← trash-can, wheat ← wheat, worship ← worship
+
+Apache License 2.0 — Copyright IBM Corp. Texto completo: https://www.apache.org/licenses/LICENSE-2.0
+
+
+──── Heroicons (solid) 2.2.0 — MIT — https://heroicons.com/
+Íconos (14): bolt-slash ← bolt-slash, bookmark-slash ← bookmark-slash, eye-dropper ← eye-dropper, face-frown ← face-frown, face-smile ← face-smile, folder-arrow-down ← folder-arrow-down, h1 ← h1, h2 ← h2, h3 ← h3, phone-arrow-down-left ← phone-arrow-down-left, phone-arrow-up-right ← phone-arrow-up-right, signal-slash ← signal-slash, table-cells ← table-cells, user-group ← user-group
+
+MIT License
+
+Copyright (c) Tailwind Labs, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+──── Imperium — marca propia
+Íconos (1): imperium ← frontend/src/assets/images/IMPERIUMsic_crown_logo.svg (corona oficial de instaladores y apps; solo escala uniforme y traslación a la retícula, sin cambiar la silueta)
+
+
+──── Codice Progressio — marca propia
+Íconos (1): codice-progressio ← frontend/src/app/components/ux/codice-progressio-logo/codice-progressio-logo.component.ts (logo oficial, contorno exacto de su ICON_PATH; solo escala uniforme y traslación a la retícula, sin cambiar la silueta)

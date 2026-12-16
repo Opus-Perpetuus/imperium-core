@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { run_batch_import } from './batch-import.ts';
+import { apply_schema_setters, assert_required_fields, required_fields_for } from './required-fields.ts';
 
 const existing = [
 	{ _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', name: 'Ana', email: 'ana@x.mx' },
@@ -70,5 +71,61 @@ describe('importación en lote: simulación (#458)', () => {
 		expect(ops(dry)).toEqual(ops(real));
 		expect(dry.errors.map((e: any) => e.row)).toEqual(real.errors.map((e: any) => e.row));
 		expect(real.summary).toMatchObject({ created: 1, updated: 2 });
+	});
+});
+
+describe('importación en lote: la simulación avisa altas sin nombre (#506)', () => {
+	const product_store = {
+		field_refs: () => ({}),
+		column_names: () => new Set(['codigo']),
+		find_id: async () => null,
+		find_many: async (_r: string, opts: { where: Record<string, unknown> }) => {
+			const [[field, value]] = Object.entries(opts.where);
+			return { rows: field === 'codigo' && value === 'AH0119' ? [{ _id: 'cccccccccccccccccccccccc', codigo: 'AH0119', name: 'Llave' }] : [] };
+		},
+	};
+	const validate_create = (doc: Record<string, unknown>) => {
+		apply_schema_setters('products', doc);
+		assert_required_fields('products', doc, required_fields_for('products'));
+	};
+	// Como PRODUCTOS_NP.xlsx: la columna «name» vacía; actualizar sí, dar de alta no.
+	const product_rows = [
+		{ codigo: 'AH0119', precio: 10 },
+		{ codigo: 'EH0939', precio: 16.37 },
+		{ codigo: 'SH0921', name: '  ', precio: 19.75 },
+		{ codigo: 'ZZ0001', name: 'Nuevo con nombre', precio: 1 },
+	];
+	const base = {
+		store: product_store as never,
+		resource: 'products',
+		rows: product_rows,
+		match_field: null,
+		validate_create,
+		persist_create: async (doc: Record<string, unknown>) => {
+			validate_create(doc);
+			return { ...doc, _id: 'nuevo' };
+		},
+		persist_update: async (id: string, doc: Record<string, unknown>) => ({ ...doc, _id: id }),
+	};
+
+	test('fila nueva sin nombre sale en Error con «Debes definir un nombre», igual que al cargar', async () => {
+		const dry = (await run_batch_import({ ...base, dry_run: true })) as Record<string, any>;
+		expect(dry.success.map((r: any) => [r.row, r.operation])).toEqual([
+			[1, 'update'],
+			[4, 'create'],
+		]);
+		expect(dry.errors.map((e: any) => [e.row, e.errors])).toEqual([
+			[2, ['Debes definir un nombre']],
+			[3, ['Debes definir un nombre']],
+		]);
+		expect(dry.summary).toMatchObject({ created: 1, updated: 1, failed: 2 });
+		const real = (await run_batch_import(base)) as Record<string, any>;
+		expect(real.errors.map((e: any) => e.row)).toEqual(dry.errors.map((e: any) => e.row));
+	});
+
+	test('sin validate_create la simulación se comporta como antes', async () => {
+		const { validate_create: _omit, ...sin } = base;
+		const dry = (await run_batch_import({ ...sin, dry_run: true })) as Record<string, any>;
+		expect(dry.errors).toEqual([]);
 	});
 });

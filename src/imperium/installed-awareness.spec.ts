@@ -496,7 +496,7 @@ describe('flujos entre apps', () => {
 	describe('catálogo de tableros', () => {
 		const ADMIN = { _id: 'a', _ref: 'user-menu-management-0' };
 
-		/** `module_rows`: filas habilitadas de module-management (vacío = recorre todo el catálogo). */
+		/** Los módulos salen del catálogo de apps instaladas (PR #838); `module_rows` ya no se lee. */
 		function catalog_store(module_rows: ImperiumDoc[]) {
 			const { store, calls } = recording_store('almacen');
 			Object.assign(store, {
@@ -519,7 +519,9 @@ describe('flujos entre apps', () => {
 				{ _id: 'm2', model_id: 'Products', is_enable: true },
 			]);
 			const res = await resolve_dashboard_catalog(store, ADMIN);
-			expect(res.data.map((e) => e.model_id)).toEqual(['Products']);
+			const models = res.data.map((e) => e.model_id);
+			expect(models).toContain('Products');
+			expect(models).not.toContain('Employee');
 			expect(calls).not.toContain('find_many:employee');
 		});
 

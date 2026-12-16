@@ -64,6 +64,7 @@ describe('extras públicos', () => {
 			'get_model_record_by_id',
 			'get_model_fields',
 			'get_model_fields_detailed',
+			'get_report_models',
 			'get_first_record',
 			'validate_template',
 			'get_pdf_direct_target',

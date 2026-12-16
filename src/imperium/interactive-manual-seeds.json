@@ -1338,39 +1338,71 @@
       {
         "order": 1,
         "step_id": "opciones-estado-breadcrumb-paso-1",
-        "title": "Espera a que cargue la pantalla",
-        "body": "La lista trae un renglón por módulo (colección) con sus campos de estado; entre ellos el módulo de prueba.",
+        "title": "Haz clic en «Buscar»",
+        "body": "La lista trae un renglón por cada módulo del catálogo de apps instaladas (#838: ya no sale de la tabla module_management), así que son varias páginas; la lupa abre el buscador.",
         "route": "/internal/status-option-control",
         "route_kind": "inicio",
-        "action_hint": "observe",
+        "anchor_attr": "header-actions-buscar",
+        "action_hint": "click",
         "placement": "auto"
       },
       {
         "order": 2,
         "step_id": "opciones-estado-breadcrumb-paso-2",
+        "title": "Escribe en «Buscar...»",
+        "body": "Busca el módulo Pedidos por su nombre.",
+        "route": "/internal/status-option-control",
+        "route_kind": "heredada",
+        "anchor_attr": "header-actions-buscar-campo",
+        "action_hint": "input",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "opciones-estado-breadcrumb-paso-3",
+        "title": "Presiona Enter",
+        "body": "Enter filtra la lista; queda el renglón de Pedidos con sus campos de estado.",
+        "route": "/internal/status-option-control",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "opciones-estado-breadcrumb-paso-4",
+        "title": "Presiona Escape",
+        "body": "Escape cierra el buscador (el filtro se queda) para poder tocar el renglón.",
+        "route": "/internal/status-option-control",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "opciones-estado-breadcrumb-paso-5",
         "title": "Revisa esta parte de la pantalla",
         "body": "En la lista raíz el breadcrumb tiene un solo tramo, el de la lista.",
         "route": "/internal/status-option-control",
-        "route_kind": "confirmada",
+        "route_kind": "heredada",
         "anchor_attr": "breadcrumb-actual",
         "filter_text": "Controles de opciones de estado",
         "action_hint": "observe",
         "placement": "auto"
       },
       {
-        "order": 3,
-        "step_id": "opciones-estado-breadcrumb-paso-3",
+        "order": 6,
+        "step_id": "opciones-estado-breadcrumb-paso-6",
         "title": "Haz clic en el control señalado",
         "body": "Clic en el módulo. La misma lista pasa a mostrar sus opciones de estado (subregistros) y la URL lleva ?module=<id>.",
         "route": "/internal/status-option-control",
-        "route_kind": "confirmada",
+        "route_kind": "heredada",
         "anchor_attr": "view-list-row",
         "action_hint": "click",
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "opciones-estado-breadcrumb-paso-4",
+        "order": 7,
+        "step_id": "opciones-estado-breadcrumb-paso-7",
         "title": "Revisa esta parte de la pantalla",
         "body": "El breadcrumb termina en «Opciones de estado».",
         "route": "/internal/status-option-control",
@@ -1381,8 +1413,8 @@
         "placement": "auto"
       },
       {
-        "order": 5,
-        "step_id": "opciones-estado-breadcrumb-paso-5",
+        "order": 8,
+        "step_id": "opciones-estado-breadcrumb-paso-8",
         "title": "Revisa esta parte de la pantalla",
         "body": "Antes de «Opciones de estado» va el nombre del módulo elegido, como enlace.",
         "route": "/internal/status-option-control",
@@ -1392,8 +1424,8 @@
         "placement": "auto"
       },
       {
-        "order": 6,
-        "step_id": "opciones-estado-breadcrumb-paso-6",
+        "order": 9,
+        "step_id": "opciones-estado-breadcrumb-paso-9",
         "title": "Revisa esta parte de la pantalla",
         "body": "El primer tramo es un enlace a la lista de todos los módulos.",
         "route": "/internal/status-option-control",
@@ -1404,8 +1436,8 @@
         "placement": "auto"
       },
       {
-        "order": 7,
-        "step_id": "opciones-estado-breadcrumb-paso-7",
+        "order": 10,
+        "step_id": "opciones-estado-breadcrumb-paso-10",
         "title": "Haz clic en el control señalado",
         "body": "Clic en el primer tramo regresa a la lista de todos los módulos.",
         "route": "/internal/status-option-control",
@@ -1416,8 +1448,8 @@
         "placement": "auto"
       },
       {
-        "order": 8,
-        "step_id": "opciones-estado-breadcrumb-paso-8",
+        "order": 11,
+        "step_id": "opciones-estado-breadcrumb-paso-11",
         "title": "Revisa esta parte de la pantalla",
         "body": "El breadcrumb vuelve a un solo tramo.",
         "route": "/internal/status-option-control",
@@ -1640,7 +1672,7 @@
         "order": 4,
         "step_id": "reindexar-pedidos-paso-4",
         "title": "Espera a que cargue la pantalla",
-        "body": "Los pedidos siguen respondiendo justo después del reindexado.",
+        "body": "Los pedidos siguen respondiendo justo después del reindexado (seed pedidos-ventas deja pedidos QA-IA, aunque la BD no tenga ninguno).",
         "route": "/internal/postgres-table-tracker",
         "route_kind": "heredada",
         "action_hint": "observe",
@@ -4023,7 +4055,7 @@
   {
     "_ref": "interactive-manual-flow-pos-pos-celular-barra-estado",
     "name": "POS en celular con la APK sin encabezado debajo de la barra de estado",
-    "description": "(#438) En el celular con la APK (de borde a borde, SM-A366E), el encabezado del POS (logo y botones) queda siempre debajo de la barra de estado de Android y dentro de la pantalla: en la caja vacía, con un pedido largo (la caja se desplaza pero el encabezado se queda fijo arriba), al tocar la tira de productos, al cobrar y al cerrar el cobro. La selección de sesión y el cobro respetan las dos barras del sistema. Se prueba con la barra de 24, 37 y 40 px.",
+    "description": "(#438, KSDY-54) En el celular con la APK (de borde a borde, SM-A366E), el encabezado del POS (logo y botones) queda siempre debajo de la barra de estado de Android y dentro de la pantalla: en la caja vacía, con un pedido largo (la caja se desplaza pero el encabezado se queda fijo arriba), al tocar la tira de productos, al cobrar y al cerrar el cobro. La selección de sesión y el cobro respetan las dos barras del sistema. Se prueba con la barra de 24, 37 y 40 px y, con --zona-segura, en celulares ",
     "icon": "fa-cash-register",
     "module_model_id": "PosSession",
     "is_default_for_module": true,
@@ -4108,6 +4140,16 @@
       {
         "order": 8,
         "step_id": "pos-celular-barra-estado-paso-8",
+        "title": "Espera a que cargue la pantalla",
+        "body": "(KSDY-54) La fila de arriba (marca, QR, mensajes, perfil y POS) va en UN renglón; si no cabe se desliza en horizontal y cada botón queda debajo de la barra de estado y fuera de la barra lateral de botones en horizontal.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 9,
+        "step_id": "pos-celular-barra-estado-paso-9",
         "title": "Haz clic en el control señalado",
         "body": "Toca la tira de productos (una fila al pie, dentro de la caja). Antes la tira quedaba fuera de la caja y tocarla desplazaba el POS 202 px hacia arriba.",
         "route": "/internal/pos",
@@ -4117,8 +4159,8 @@
         "placement": "auto"
       },
       {
-        "order": 9,
-        "step_id": "pos-celular-barra-estado-paso-9",
+        "order": 10,
+        "step_id": "pos-celular-barra-estado-paso-10",
         "title": "Revisa esta parte de la pantalla",
         "body": "El encabezado sigue en su lugar después de tocar la tira, con el pedido en progreso.",
         "route": "/internal/pos",
@@ -4128,8 +4170,8 @@
         "placement": "auto"
       },
       {
-        "order": 10,
-        "step_id": "pos-celular-barra-estado-paso-10",
+        "order": 11,
+        "step_id": "pos-celular-barra-estado-paso-11",
         "title": "Revisa esta parte de la pantalla",
         "body": "El botón de menú de la caja sigue a la derecha, dentro de la pantalla, con el pedido en progreso.",
         "route": "/internal/pos",
@@ -4139,8 +4181,18 @@
         "placement": "auto"
       },
       {
-        "order": 11,
-        "step_id": "pos-celular-barra-estado-paso-11",
+        "order": 12,
+        "step_id": "pos-celular-barra-estado-paso-12",
+        "title": "Espera a que cargue la pantalla",
+        "body": "(KSDY-54) «Cobrar ahora», «Cobrar servicio» y «Artículos» quedan enteros encima de la barra de navegación (gestos o botones) y dentro de la pantalla a lo ancho: el pie del pedido se queda pegado abajo de la caja aunque el pedido sea largo.",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 13,
+        "step_id": "pos-celular-barra-estado-paso-13",
         "title": "Haz clic en «Cobrar ahora»",
         "body": "El cobro a pantalla completa deja «Cerrar» debajo de la barra de estado.",
         "route": "/internal/pos",
@@ -4150,8 +4202,8 @@
         "placement": "auto"
       },
       {
-        "order": 12,
-        "step_id": "pos-celular-barra-estado-paso-12",
+        "order": 14,
+        "step_id": "pos-celular-barra-estado-paso-14",
         "title": "Revisa esta parte de la pantalla",
         "body": "Revisa esta parte de la pantalla.",
         "route": "/internal/pos",
@@ -4161,8 +4213,8 @@
         "placement": "auto"
       },
       {
-        "order": 13,
-        "step_id": "pos-celular-barra-estado-paso-13",
+        "order": 15,
+        "step_id": "pos-celular-barra-estado-paso-15",
         "title": "Haz clic en «Cerrar»",
         "body": "Haz clic en «Cerrar».",
         "route": "/internal/pos",
@@ -4172,8 +4224,8 @@
         "placement": "auto"
       },
       {
-        "order": 14,
-        "step_id": "pos-celular-barra-estado-paso-14",
+        "order": 16,
+        "step_id": "pos-celular-barra-estado-paso-16",
         "title": "Presiona Escape",
         "body": "Cierra la hoja de búsqueda de cliente que deja abierta el cobro en celular.",
         "route": "/internal/pos",
@@ -4182,8 +4234,8 @@
         "placement": "auto"
       },
       {
-        "order": 15,
-        "step_id": "pos-celular-barra-estado-paso-15",
+        "order": 17,
+        "step_id": "pos-celular-barra-estado-paso-17",
         "title": "Revisa esta parte de la pantalla",
         "body": "Al cerrar el cobro el encabezado sigue completo.",
         "route": "/internal/pos",
@@ -4193,8 +4245,8 @@
         "placement": "auto"
       },
       {
-        "order": 16,
-        "step_id": "pos-celular-barra-estado-paso-16",
+        "order": 18,
+        "step_id": "pos-celular-barra-estado-paso-18",
         "title": "Revisa esta parte de la pantalla",
         "body": "Al cerrar el cobro el botón de menú de la caja sigue a la derecha, dentro de la pantalla.",
         "route": "/internal/pos",
@@ -4500,7 +4552,7 @@
   {
     "_ref": "interactive-manual-flow-pos-pos-escaner-camara-beep",
     "name": "Escanear con lector o cámara agrega al ticket, con beep apagable",
-    "description": "El POS tiene la cámara siempre activa (vista pequeña en una esquina en escritorio/web; sin vista en la APK) y escucha el lector láser/BT/USB tipo teclado. Escanear un código agrega el artículo al ticket y escanearlo otra vez suma uno más; suena un beep (grave si no lo encuentra) que se apaga en Ajustes de escaneo y se recuerda en el equipo. La vista de cámara no capta foco ni clics: el lector y la escritura siguen en el campo activo.",
+    "description": "El POS tiene la cámara siempre activa (recuadro flotante pequeño en una esquina, también en la APK, que se arrastra con el dedo o el mouse a cualquier punto, o se minimiza) y escucha el lector láser/BT/USB tipo teclado. Escanear un código agrega el artículo al ticket y escanearlo otra vez suma uno más; suena un beep (grave si no lo encuentra) que se apaga en Ajustes de escaneo y se recuerda en el equipo. El recuadro es fijo (no cambia el layout), nunca sale de la pantalla (se acota a la ventana ",
     "icon": "fa-cash-register",
     "module_model_id": "PosSession",
     "is_default_for_module": true,
@@ -4564,7 +4616,7 @@
         "order": 6,
         "step_id": "pos-escaner-camara-beep-paso-6",
         "title": "Revisa esta parte de la pantalla",
-        "body": "Vista pequeña de la cámara en la esquina inferior izquierda; no se encima con «Cobrar». Sin cámara (o sin permiso) queda solo un botón chico para reintentar.",
+        "body": "Recuadro flotante con lo que ve la cámara (abajo a la izquierda en escritorio, arriba a la derecha en celular); no se encima con «Cobrar». Se arrastra con el dedo o el mouse a cualquier punto de la pantalla (sin salirse de ella) y queda donde lo dejes. Con la cámara apagada no se dibuja; sin cámara o sin permiso queda solo un botón chico para reintentar.",
         "route": "/internal/pos",
         "route_kind": "heredada",
         "anchor_attr": "pos-camara-vista",
@@ -5197,17 +5249,50 @@
       {
         "order": 2,
         "step_id": "disenador-reportes-paso-2",
+        "title": "Escribe en «Contacto»",
+        "body": "«Datos de (modelo)» lista TODOS los modelos del sistema que puedes leer (núcleo y apps, p. ej. Contactos) y filtra al escribir (#838)",
+        "route": "/internal/reports/new",
+        "route_kind": "confirmada",
+        "anchor_attr": "report-designer-model",
+        "action_hint": "input",
+        "placement": "auto",
+        "expected_value": "Contacto"
+      },
+      {
+        "order": 3,
+        "step_id": "disenador-reportes-paso-3",
+        "title": "Presiona Escape",
+        "body": "Escape cierra la lista de modelos para seguir con la hoja.",
+        "route": "/internal/reports/new",
+        "route_kind": "confirmada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "disenador-reportes-paso-4",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Con la hoja vacía aparece «¿Cómo quieres empezar?»: sus botones (Ficha de un registro, Lista de registros, Etiqueta con QR) se leen en cualquier tema, claro u oscuro (#515)",
+        "route": "/internal/reports/new",
+        "route_kind": "heredada",
+        "anchor_attr": "report-designer-starter",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "disenador-reportes-paso-5",
         "title": "Haz clic en «Campos»",
         "body": "Campos del modelo que puedes insertar en el texto del reporte",
         "route": "/internal/reports/new",
-        "route_kind": "confirmada",
+        "route_kind": "heredada",
         "anchor_attr": "report-designer-tab-fields",
         "action_hint": "click",
         "placement": "auto"
       },
       {
-        "order": 3,
-        "step_id": "disenador-reportes-paso-3",
+        "order": 6,
+        "step_id": "disenador-reportes-paso-6",
         "title": "Haz clic en «Bloques»",
         "body": "Bloques listos (tablas, encabezados, firmas) para armar la hoja",
         "route": "/internal/reports/new",
@@ -5217,8 +5302,8 @@
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "disenador-reportes-paso-4",
+        "order": 7,
+        "step_id": "disenador-reportes-paso-7",
         "title": "Haz clic en el control señalado",
         "body": "Clic en un bloque (Párrafo) para agregarlo a la hoja; el panel se ve y recibe el toque también con el celular acostado",
         "route": "/internal/reports/new",
@@ -5228,8 +5313,8 @@
         "placement": "auto"
       },
       {
-        "order": 5,
-        "step_id": "disenador-reportes-paso-5",
+        "order": 8,
+        "step_id": "disenador-reportes-paso-8",
         "title": "Haz clic en «Hoja»",
         "body": "Tamaño, orientación y márgenes de la hoja",
         "route": "/internal/reports/new",
@@ -5239,8 +5324,8 @@
         "placement": "auto"
       },
       {
-        "order": 6,
-        "step_id": "disenador-reportes-paso-6",
+        "order": 9,
+        "step_id": "disenador-reportes-paso-9",
         "title": "Haz clic en el control señalado",
         "body": "La vista previa muestra el reporte con datos de ejemplo",
         "route": "/internal/reports/new",
@@ -5250,14 +5335,66 @@
         "placement": "auto"
       },
       {
-        "order": 7,
-        "step_id": "disenador-reportes-paso-7",
+        "order": 10,
+        "step_id": "disenador-reportes-paso-10",
         "title": "Haz clic en el control señalado",
         "body": "Regresa al modo diseño para seguir editando",
         "route": "/internal/reports/new",
         "route_kind": "heredada",
         "anchor_attr": "report-designer-mode-design",
         "action_hint": "click",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-restaurante-restaurante-mesas",
+    "name": "Restaurante: lista de mesas con paginador y estado",
+    "description": "En Restaurante → Mesas, las mesas salen en un view-list con el paginador 25/50/100 en el header. Es la base del plano: cada mesa libre se ve libre y la ocupada trae su estado de cuenta y de servicio (Odoo #497).",
+    "icon": "fa-book-open",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "restaurante-mesas-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "La lista de mesas es un view-list con el paginador en el header, aunque no haya mesas todavía.",
+        "route": "/internal/rest-table",
+        "route_kind": "inicio",
+        "anchor_attr": "view-list-paginador",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "restaurante-mesas-paso-2",
+        "title": "Revisa «Por página»",
+        "body": "El paginador ofrece elegir cuántas mesas ver por página (25, 50 o 100).",
+        "route": "/internal/rest-table",
+        "route_kind": "confirmada",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
+    "_ref": "interactive-manual-flow-restaurante-restaurante-pedidos-entrantes",
+    "name": "Restaurante: bandeja de pedidos entrantes",
+    "description": "En Restaurante → Pedidos entrantes llegan los pedidos del QR, autoservicio, para llevar y a domicilio. La bandeja es un view-list con paginador; cada pedido se acepta (pasa a la comanda de su cuenta) o se rechaza con motivo (Odoo #497).",
+    "icon": "fa-book-open",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "restaurante-pedidos-entrantes-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "La bandeja es un view-list con el paginador en el header.",
+        "route": "/internal/rest-public-order",
+        "route_kind": "inicio",
+        "anchor_attr": "view-list-paginador",
+        "action_hint": "observe",
         "placement": "auto"
       }
     ]

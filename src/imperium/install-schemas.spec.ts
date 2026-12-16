@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { fetch_subject_schemas } from './install-schemas.ts';
+import { without_retired_tables } from './subject-schema.ts';
 
 const bundle = (id: string) => ({ technicalId: id, version: 1, tables: [] });
 
@@ -32,5 +33,30 @@ describe('install-schemas: pedir /schema a las apps del catálogo', () => {
 		expect(results[1]).toMatchObject({ ok: false, error: 'unreachable' });
 		expect(results[3]).toMatchObject({ ok: false, error: 'unreachable' });
 		expect(results[0]).toMatchObject({ bundle: bundle('subject-almacen') });
+	});
+});
+
+describe('install-schemas no recrea tablas retiradas (#838)', () => {
+	test('una imagen vieja que aún declara module_management no la vuelve a crear', () => {
+		const viejo = {
+			technicalId: 'subject-configuracion',
+			version: 3,
+			tables: [
+				{ name: 'module_management', columns: [{ name: 'id', type: 'text', primaryKey: true }] },
+				{
+					name: 'configuration',
+					columns: [
+						{ name: 'id', type: 'text', primaryKey: true },
+						{ name: 'module_id', type: 'text', references: { table: 'module_management' } },
+					],
+				},
+			],
+		} as unknown as Parameters<typeof without_retired_tables>[0];
+		const limpio = without_retired_tables(viejo);
+		expect(limpio.tables.map((t) => t.name)).toEqual(['configuration']);
+		expect(limpio.tables[0]!.columns[1]).toEqual({ name: 'module_id', type: 'text' });
+		expect(viejo.tables).toHaveLength(2);
+		const nuevo = bundle('subject-configuracion');
+		expect(without_retired_tables(nuevo as never)).toBe(nuevo as never);
 	});
 });
