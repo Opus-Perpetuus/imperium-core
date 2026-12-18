@@ -113,10 +113,13 @@ describe('subject-runtime', () => {
 			(
 				JSON.parse(
 					readFileSync(new URL('../../../repos.lock.json', import.meta.url), 'utf8'),
-				) as { subjects: Array<{ slug: string }> }
-			).subjects.map((s) => s.slug),
+				) as { subjects: Array<{ slug: string; ref: string }> }
+			).subjects
+				.filter((s) => !/^0+$/.test(s.ref))
+				.map((s) => s.slug),
 		);
-		// Los canales corren dentro del núcleo; su servicio entra al compose cuando se publique la imagen.
+		// Los canales corren dentro del núcleo; su servicio entra al compose cuando se publique la imagen
+		// (pin real en el lock; el pin en ceros es marcador).
 		const sin_imagen = (slug: string) =>
 			!locked.has(slug) && (slug === 'canales' || slug.startsWith('canal-'));
 		const missing: string[] = [];
