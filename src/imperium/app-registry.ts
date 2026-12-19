@@ -12,6 +12,7 @@ import type { ImperiumStore } from './store.ts';
 import { coerce_flag, read_config_value } from './subject-versions.ts';
 import { sql_app_registry, type AppRegistryRepository } from './app-registry-store.ts';
 import {
+	installed_or_live_manifest_reader,
 	read_installed_image_manifest,
 	sync_slug_manifest,
 	type ManifestReader,
@@ -174,7 +175,6 @@ export async function handle_app_registry_http(
 			user,
 			store,
 			access,
-			read_manifest: read_installed_image_manifest,
 			run_install: async (input) => {
 				const result = await run_subject_docker('install', input);
 				return {
@@ -285,7 +285,7 @@ export async function dispatch_app_registry(
 			const outcome = await sync_slug_manifest(
 				repo,
 				route.slug,
-				deps.read_manifest ?? read_installed_image_manifest,
+				deps.read_manifest ?? default_manifest_reader(deps),
 				actor,
 			);
 			return registry_json(outcome.status, {
@@ -363,6 +363,15 @@ function locale_chain(req: Request, user: ImperiumDoc | null): string[] {
 		.map((part) => part.split(';')[0]?.trim() ?? '')
 		.filter(Boolean);
 	return [...(pref ? [pref] : []), ...from_header];
+}
+
+function default_manifest_reader(deps: RegistryDispatch): ManifestReader {
+	return installed_or_live_manifest_reader(async (slug) => {
+		const app = baseline_catalog(deps).find((item) => item.slug === slug);
+		if (!app) return null;
+		const { subject_base_url } = await import('./subjects-admin.ts');
+		return subject_base_url(app.technical_id);
+	});
 }
 
 function baseline_catalog(deps: RegistryDispatch): CatalogApp[] {

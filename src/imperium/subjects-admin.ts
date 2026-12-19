@@ -1744,8 +1744,18 @@ async function finish_subject_lifecycle(
 		installed && !docker.skipped ? docker.image : null,
 	);
 	store.mark_subject_installed(technical_id, installed);
-	if (installed && docker.ok && !docker.skipped) {
-		await sync_registry_after_lifecycle(store, sql, sub, docker.image || image, job);
+	if (installed && docker.ok) {
+		const applied = docker.image || image;
+		await sync_registry_after_lifecycle(
+			store,
+			sql,
+			sub,
+			applied,
+			job,
+			docker.skipped
+				? live_manifest_reader(subject_base_url(technical_id), applied, { attempts: 1 })
+				: undefined,
+		);
 	}
 	// Sin esperar al próximo arranque: el empleado predeterminado del admin.
 	if (installed && technical_id === 'subject-rh') await store.seed_default_employee();

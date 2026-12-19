@@ -346,6 +346,7 @@ function coalesce<T>(next: T | null | undefined, prev: T | null): T | null {
 function fake_sql(initial: Array<[string, boolean, string?]>) {
 	const rows = new Map<string, Row>();
 	const registry = new Map<string, RegistryMem>();
+	const snapshots = new Map<string, unknown>();
 	const writes: Array<{ technical_id: string; status: string }> = [];
 	let hook: Hook | null = null;
 	let select_hook: SelectHook | null = null;
@@ -400,6 +401,10 @@ function fake_sql(initial: Array<[string, boolean, string?]>) {
 				return read;
 			}
 			if (query.includes('app_registry_audit')) return [];
+			if (query.includes('INSERT INTO public.app_manifest_snapshot')) {
+				snapshots.set(String(params[0]), params[2]);
+				return [];
+			}
 			if (query.includes('INSERT INTO public.app_registry')) {
 				const slug = String(params[0]);
 				const prev = registry.get(slug);
@@ -430,6 +435,7 @@ function fake_sql(initial: Array<[string, boolean, string?]>) {
 		sql,
 		rows,
 		registry,
+		snapshots,
 		writes,
 		on_write(next: Hook | null) {
 			hook = next;
@@ -850,6 +856,90 @@ describe('ciclo de vida con dependencias', () => {
 		expect(await manual.done).toBeNull();
 		await settled(db);
 		expect(db.registry.has('pos')).toBe(false);
+	});
+});
+
+describe('sin operador Docker, instalar registra el manifiesto por HTTP', () => {
+	const KEYS = ['SUBJECT_RUNTIME', 'SUBJECT_URL_almacen', 'IMPERIUM_APP_REGISTRY'] as const;
+	const saved: Partial<Record<(typeof KEYS)[number], string | undefined>> = {};
+	const MANIFEST = {
+		$schema: 'https://schemas.opus-perpetuus.dev/imperium/kirlet-manifest/1.0.json',
+		manifestVersion: 1,
+		id: 'SUBJECT-almacen',
+		technicalId: 'subject-almacen',
+		name: 'Almacén',
+		version: '0.1.0',
+		image: 'ghcr.io/opus-perpetuus/subject-almacen:0.1.0',
+		compat: { nox: '>=0.2.0 <2.0.0', kit: '^0.2.0' },
+		api: { basePath: '/api/m/subject-almacen', port: 3000, healthPath: '/health' },
+		permissions: [{ id: 'subject.almacen.prueba-http.read', label: 'Ver' }],
+		pages: [
+			{
+				id: 'almacen.prueba-http',
+				path: 'almacen-prueba-http',
+				permission: 'subject.almacen.prueba-http.read',
+				leaf: { kind: 'crud', appBase: 'almacen-prueba-http' },
+			},
+		],
+	};
+	let manifest_calls = 0;
+	let server: ReturnType<typeof Bun.serve>;
+
+	beforeAll(() => {
+		for (const key of KEYS) saved[key] = process.env[key];
+		server = Bun.serve({
+			port: 0,
+			fetch(req) {
+				if (new URL(req.url).pathname === '/manifest') {
+					manifest_calls++;
+					return Response.json(MANIFEST);
+				}
+				return new Response('{}', { status: 404 });
+			},
+		});
+		Object.assign(process.env, {
+			SUBJECT_RUNTIME: 'off',
+			SUBJECT_URL_almacen: `http://127.0.0.1:${server.port}`,
+			IMPERIUM_APP_REGISTRY: 'on',
+		});
+	});
+	afterAll(() => {
+		server.stop(true);
+		for (const key of KEYS) {
+			if (saved[key] == null) delete process.env[key];
+			else process.env[key] = saved[key];
+		}
+	});
+
+	async function snapshot_of(db: ReturnType<typeof fake_sql>, slug: string) {
+		const started = Date.now();
+		while (!db.snapshots.has(slug) && Date.now() - started < 3_000) await Bun.sleep(10);
+		return db.snapshots.get(slug) as { leaves: Array<{ segment: string }> } | undefined;
+	}
+
+	test('las rutas del manifiesto quedan en app_manifest_snapshot', async () => {
+		manifest_calls = 0;
+		const db = fake_sql([]);
+		await accept_subject_lifecycle(fake_store(), db.sql, 'subject-almacen', true, null);
+		await settled(db);
+		expect(state(db, 'subject-almacen')).toBe('on:installed');
+		const snapshot = await snapshot_of(db, 'almacen');
+		expect(manifest_calls).toBeGreaterThan(0);
+		expect(snapshot?.leaves.map((leaf) => leaf.segment)).toEqual(['almacen-prueba-http']);
+		expect(db.rows.get('subject-almacen')?.installed_image).toBeNull();
+	});
+
+	test('si /manifest no contesta la instalación termina igual', async () => {
+		process.env.SUBJECT_URL_almacen = 'http://127.0.0.1:9';
+		try {
+			const db = fake_sql([]);
+			await accept_subject_lifecycle(fake_store(), db.sql, 'subject-almacen', true, null);
+			await settled(db);
+			expect(state(db, 'subject-almacen')).toBe('on:installed');
+			expect(db.snapshots.has('almacen')).toBe(false);
+		} finally {
+			process.env.SUBJECT_URL_almacen = `http://127.0.0.1:${server.port}`;
+		}
 	});
 });
 

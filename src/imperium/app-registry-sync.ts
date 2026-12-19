@@ -210,3 +210,15 @@ export function live_manifest_reader(
 		return (deps.fallback ?? read_installed_image_manifest)(slug, row, image);
 	};
 }
+
+export function installed_or_live_manifest_reader(
+	base_url: (slug: string) => Promise<string | null>,
+): ManifestReader {
+	return async (slug, row, installed_image = null) => {
+		const read = await read_installed_image_manifest(slug, row, installed_image);
+		if (read.ok || !('skipped' in read)) return read;
+		const base = await base_url(slug);
+		if (!base) return read;
+		return live_manifest_reader(base, installed_image, { attempts: 1, fallback: async () => read })(slug, row);
+	};
+}

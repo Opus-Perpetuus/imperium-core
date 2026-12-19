@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import {
 	APP_REGISTRY_ENABLED_REF,
@@ -507,6 +507,75 @@ describe('bootstrap de usuario', () => {
 		const view = (await versions.json()) as { envWrite: boolean; installed_tag: string };
 		expect(view.envWrite).toBe(false);
 		expect(view.installed_tag).toBe('0.11.0');
+	});
+});
+
+describe('sync-manifest sin operador Docker', () => {
+	const KEYS = ['SUBJECT_RUNTIME', 'SUBJECT_URL_vehiculos'] as const;
+	const saved: Partial<Record<(typeof KEYS)[number], string | undefined>> = {};
+	const catalog = [
+		{
+			slug: 'vehiculos',
+			name: 'Vehículos',
+			technical_id: 'subject-vehiculos',
+			image: 'ghcr.io/opus-perpetuus/subject-vehiculos:0.10.0',
+		},
+	];
+	let server: ReturnType<typeof Bun.serve>;
+
+	beforeAll(() => {
+		for (const key of KEYS) saved[key] = process.env[key];
+		server = Bun.serve({
+			port: 0,
+			fetch(req) {
+				if (new URL(req.url).pathname === '/manifest') return Response.json(leaf_manifest());
+				return new Response('{}', { status: 404 });
+			},
+		});
+		process.env.SUBJECT_RUNTIME = 'off';
+		process.env.SUBJECT_URL_vehiculos = `http://127.0.0.1:${server.port}`;
+	});
+	afterAll(() => {
+		server.stop(true);
+		for (const key of KEYS) {
+			if (saved[key] == null) delete process.env[key];
+			else process.env[key] = saved[key];
+		}
+	});
+
+	function sync(slug: string, repo = memory_app_registry()) {
+		return dispatch_app_registry(
+			{ sql: recording_sql(), enabled: true, user: ADMIN, repo, catalog },
+			new Request(`http://core/api/registry/apps/${slug}/sync-manifest`, { method: 'POST' }),
+			`/registry/apps/${slug}/sync-manifest`,
+		);
+	}
+
+	test('lee /manifest de la app por HTTP y guarda el snapshot', async () => {
+		const repo = memory_app_registry();
+		const res = await sync('vehiculos', repo);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({ slug: 'vehiculos', leaves: 1 });
+		expect((await repo.get_snapshot('vehiculos'))?.manifest.leaves[0]?.segment).toBe('envio-revision');
+	});
+
+	test('una app que el catálogo no conoce sigue saltándose', async () => {
+		const repo = memory_app_registry();
+		const res = await sync('otra', repo);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({ slug: 'otra', skipped: true });
+		expect(await repo.get_snapshot('otra')).toBeNull();
+	});
+
+	test('si /manifest no contesta, se salta sin borrar nada', async () => {
+		process.env.SUBJECT_URL_vehiculos = 'http://127.0.0.1:9';
+		try {
+			const res = await sync('vehiculos');
+			expect(res.status).toBe(200);
+			expect(await res.json()).toMatchObject({ skipped: true });
+		} finally {
+			process.env.SUBJECT_URL_vehiculos = `http://127.0.0.1:${server.port}`;
+		}
 	});
 });
 

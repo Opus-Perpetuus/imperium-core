@@ -55,6 +55,10 @@ export const PEDIDOS_SURTIR_RECORD_RULE_ALMACEN = {
 export const POR_SURTIR_MENU_REFS = ['almacen-pedidos-surtir', 'surtir-pedidos-menu-0'];
 const POR_SURTIR_PATHS = ['/pedidos/surtir', '/pedidos-surtir'];
 
+const RUTAS_ENTREGA_MENU_REF = 'delivery-route-menu-management-0';
+const ALMACEN_MENU_REFS = [...POR_SURTIR_MENU_REFS, RUTAS_ENTREGA_MENU_REF];
+const ALMACEN_MENU_PATHS = [...POR_SURTIR_PATHS, '/delivery-route'];
+
 type FilaMenu = {
 	_id?: unknown;
 	id?: unknown;
@@ -65,9 +69,10 @@ type FilaMenu = {
 };
 
 /**
- * La pantalla «Por surtir» también es del grupo Almacén (#387): con grupos el
- * launcher solo pinta `menus_ids`, así que sin el menú el permiso de lectura no
- * bastaba para entrar. Agrega el menú al grupo si falta; no toca otros grupos.
+ * Las pantallas «Por surtir» (#387) y «Rutas de entrega» también son del grupo
+ * Almacén: con grupos el launcher solo pinta `menus_ids`, así que sin el menú el
+ * permiso de lectura no bastaba para entrar. Agrega los menús al grupo si faltan;
+ * no toca otros grupos.
  * Si la API no expone `_ref`, el menú se reconoce por su ruta.
  */
 export function plan_almacen_surtir_menu(
@@ -78,8 +83,8 @@ export function plan_almacen_surtir_menu(
 		.filter((row) => row.is_active !== false)
 		.filter(
 			(row) =>
-				POR_SURTIR_MENU_REFS.includes(String(row._ref ?? '')) ||
-				POR_SURTIR_PATHS.includes(String(row.path ?? '').trim()),
+				ALMACEN_MENU_REFS.includes(String(row._ref ?? '')) ||
+				ALMACEN_MENU_PATHS.includes(String(row.path ?? '').trim()),
 		)
 		.map((row) => row_id(row))
 		.filter(Boolean);

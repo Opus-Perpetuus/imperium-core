@@ -328,6 +328,44 @@ describe('pantalla Por surtir del grupo Almacén (#387)', () => {
 	});
 });
 
+describe('menú Rutas de entrega del grupo Almacén', () => {
+	const menus = (): Row[] => [
+		{ _id: 'm-rutas', _ref: 'delivery-route-menu-management-0', path: '/delivery-route', is_active: true },
+		{ _id: 'm-otro', _ref: 'otro-menu', path: '/pedidos', is_active: true },
+	];
+	const grupos = (): Row[] => [
+		{ _id: 'g-almacen', _ref: 'user-group-almacen', name: 'Almacén', menus_ids: ['m-otro'] },
+		{ _id: 'g-ventas', _ref: 'user-group-ventas', name: 'Ventas', menus_ids: ['m-otro'] },
+	];
+
+	test('agrega Rutas de entrega solo al grupo Almacén y una vez', async () => {
+		const store = memory_store({ 'menu-management': menus(), 'user-group': grupos() });
+		const first = await ensure_almacen_pedidos_access(store);
+		expect(first.groups).toEqual(['g-almacen']);
+		const grupo = (id: string) => store.data['user-group']!.find((row) => row._id === id)!;
+		expect(grupo('g-almacen').menus_ids).toEqual(['m-otro', 'm-rutas']);
+		expect(grupo('g-ventas').menus_ids).toEqual(['m-otro']);
+		store.updates.length = 0;
+		const second = await ensure_almacen_pedidos_access(store);
+		expect(second.groups).toEqual([]);
+		expect(store.updates).toHaveLength(0);
+		expect(grupo('g-almacen').menus_ids).toEqual(['m-otro', 'm-rutas']);
+	});
+
+	test('sin _ref lo reconoce por su ruta y junto con Por surtir', () => {
+		expect(
+			plan_almacen_surtir_menu(
+				[
+					{ _id: 'm-surtir', _ref: 'almacen-pedidos-surtir', path: '/pedidos/surtir' },
+					{ _id: 'm-rutas', path: '/delivery-route' },
+					{ _id: 'm-mapa', path: '/delivery-route/mapa' },
+				],
+				[{ _id: 'g-almacen', _ref: 'user-group-almacen', menus_ids: ['m-otro'] }],
+			),
+		).toEqual({ id: 'g-almacen', menus_ids: ['m-otro', 'm-surtir', 'm-rutas'] });
+	});
+});
+
 describe('Almacén lee los pedidos que envía y no cambia lo que no lee (#384)', () => {
 	const pedidos = (): Row[] => [
 		{ _id: 'p-surtido', estado: 'surtido' },
