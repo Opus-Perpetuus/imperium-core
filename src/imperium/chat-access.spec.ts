@@ -26,6 +26,7 @@ import {
 	tracker_model_id_for_resource,
 	TRACKER_RESOURCE,
 } from './postgres-table-tracker.ts';
+import { SearchEngine } from './search-engine.ts';
 import { ImperiumStore, load_catalog_path, type ModuleLoc } from './store.ts';
 
 const ADMIN = { _id: 'admin', _ref: 'user-menu-management-0' };
@@ -245,11 +246,13 @@ describe('motor de búsqueda', () => {
 				return Response.json({ taskUid: null });
 			},
 		});
+		SearchEngine.apply_params({});
 		process.env.MEILI_URL = `http://127.0.0.1:${meili.port}`;
 	});
 
 	afterAll(() => {
 		delete process.env.MEILI_URL;
+		SearchEngine.apply_params({});
 		meili.stop(true);
 	});
 
