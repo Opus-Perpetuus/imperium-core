@@ -73,7 +73,7 @@ import { create_cfdi_from_purchase_order } from './cfdi-from-purchase.ts';
 import { seal_canonical_with_csd } from './cfdi-seal.ts';
 import { extract_structured, generate_text } from './ai-extraction.ts';
 import { get_pdf_direct_target, send_pdf } from './pdf-direct.ts';
-import { send_turn_ticket_raw } from './turn-print.ts';
+import { read_turn_print_settings, send_turn_ticket_raw } from './turn-print.ts';
 import {
 	geocode_address,
 	google_maps_api_key,
@@ -1385,6 +1385,11 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return boxes_attending_turns(ctx);
 		case 'ticketing-system-turn:box_turns_summary':
 			return box_turns_summary(ctx);
+		case 'ticketing-system-turn:read_print_settings':
+			return ok(
+				[await read_turn_print_settings(ctx.store)],
+				'Ajustes de impresión de turnos',
+			);
 		case 'ticketing-system-turn:print_turn_ticket':
 			return print_turn_ticket(ctx);
 		case 'citizen-report:reverse_geocode':

@@ -219,6 +219,18 @@ const APP_OVERRIDES: Record<
 		primary: { name: "conectar_cuenta", policy: "no" },
 		explanation: "Conectar Amazon y publicar stock requiere servidor.",
 	},
+	"canal-shopify": {
+		create: "no",
+		edit: "no",
+		primary: { name: "conectar_tienda", policy: "no" },
+		explanation: "Conectar la tienda y publicar en Shopify requiere servidor.",
+	},
+	"canal-mercadolibre": {
+		create: "no",
+		edit: "no",
+		primary: { name: "conectar_cuenta", policy: "no" },
+		explanation: "Conectar la cuenta y sincronizar Full requiere servidor.",
+	},
 	"canal-tienda-propia": {
 		create: "no",
 		edit: "no",

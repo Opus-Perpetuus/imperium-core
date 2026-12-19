@@ -18,7 +18,14 @@ import { apply_public_user_create } from '@opus-perpetuus/imperium-core-kit';
 import { as_array, as_object, fail, ok, type ImperiumDoc } from './envelope.ts';
 import { assert_password_policy } from './password-policy.ts';
 import { refuse_seed_admin_delete } from './group-access.ts';
-import { run_batch_import } from './batch-import.ts';
+import { run_batch_import, type BatchImportProgress } from './batch-import.ts';
+import {
+	begin_product_batch,
+	product_batch_is_large,
+	product_batch_simulation_body,
+	product_batch_simulation_omitted,
+	product_batch_status,
+} from './product-batch-job.ts';
 import { apply_schema_setters, assert_required_fields, required_fields_for } from './required-fields.ts';
 import { query_list, read_imperium_body } from './body.ts';
 import { related_model_for_field, type ImperiumStore } from './store.ts';
@@ -671,6 +678,16 @@ async function handle_crud_resource(
 			ok(await finalize_rows(store, resource, rows, 'list'), 'Consulta masiva', total),
 		);
 	}
+	if (
+		method === 'GET' &&
+		resource === 'products' &&
+		segs[0] === 'batch' &&
+		segs[1] === 'estado' &&
+		segs.length === 2
+	) {
+		const reply = product_batch_status(String(url.searchParams.get('id') ?? '').trim());
+		return json(resource, reply.body, reply.status);
+	}
 	if (method === 'PUT' && segs[0] === 'batch' && segs.length === 1) {
 		if (is_print_template_resource(resource)) {
 			throw new Error('Method not implemented.');
@@ -699,9 +716,11 @@ async function handle_crud_resource(
 		const items = Array.isArray(b) ? b : Array.isArray(b.rows) ? b.rows : [];
 		const match = String(url.searchParams.get('batch_match_field') ?? '').trim();
 		const lista_id = String(url.searchParams.get('lista_id') ?? '').trim();
-		return json(
-			resource,
-			await run_batch_import({
+		if (product_batch_simulation_omitted(resource, items.length, dry_run)) {
+			return json(resource, product_batch_simulation_body());
+		}
+		const run = (on_progress?: (progress: BatchImportProgress) => void) =>
+			run_batch_import({
 				store,
 				resource,
 				rows: items,
@@ -709,6 +728,7 @@ async function handle_crud_resource(
 				lista_id: lista_id || null,
 				row_numbers: Array.isArray(b.row_numbers) ? b.row_numbers : undefined,
 				dry_run,
+				on_progress,
 				// La vista previa avisa lo que «Cargar» rechazaría al dar de alta (#506).
 				validate_create:
 					resource === 'user-pin'
@@ -738,8 +758,15 @@ async function handle_crud_resource(
 							? await prepare_user_pin_batch_update(store, id, doc)
 							: await prepare_user_write(resource, doc, false),
 					),
-			}),
-		);
+			});
+		if (product_batch_is_large(resource, items.length, dry_run)) {
+			const reply = begin_product_batch({
+				total: items.length,
+				run: (on_progress) => run(on_progress),
+			});
+			return json(resource, reply.body, reply.status);
+		}
+		return json(resource, await run());
 	}
 	if (method === 'GET' && segs.length === 3 && segs[1] === 'array') {
 		const field_path = decodeURIComponent(segs[2] ?? '').trim();

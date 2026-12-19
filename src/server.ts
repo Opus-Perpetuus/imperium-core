@@ -29,7 +29,9 @@ import {
 } from './imperium/auth.ts';
 import { start_call_sweeper } from './imperium/calls-flow.ts';
 import { register_call_socket_handlers } from './imperium/calls-realtime.ts';
-import { start_canales_jobs } from './imperium/canales-jobs.ts';
+import { ConectorShopify } from '@opus-perpetuus/imperium-core-kit';
+import { registrar_conector_canal, start_canales_jobs } from './imperium/canales-jobs.ts';
+import { registrar_mercadolibre_desde_entorno } from './imperium/mercadolibre-hub.ts';
 import { start_tienda_propia_jobs } from './imperium/tienda-propia-jobs.ts';
 import { start_chat_jobs } from './imperium/chat-jobs.ts';
 import { start_chat_realtime } from './imperium/chat-realtime.ts';
@@ -1159,6 +1161,14 @@ start_support_sync(imperium.store);
 
 // Caducidad de los mensajes temporales y limpieza de subidas del chat sin ligar.
 start_chat_jobs(imperium.store);
+if (process.env.SHOPIFY_CLIENT_ID && process.env.SHOPIFY_CLIENT_SECRET && process.env.SHOPIFY_REDIRECT_URI) {
+	try {
+		registrar_conector_canal('shopify', new ConectorShopify({ env: process.env }));
+	} catch (err) {
+		print_console_log('error', `Conector Shopify sin registrar: ${err instanceof Error ? err.message : String(err)}`);
+	}
+}
+registrar_mercadolibre_desde_entorno(process.env, data_plane_with_retry);
 start_canales_jobs(imperium.store);
 start_tienda_propia_jobs(imperium.store);
 

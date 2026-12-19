@@ -333,6 +333,139 @@ describe('jobs de canales', () => {
 		expect(vistas).toEqual(['find_many:cuenta-canal', 'find_many:cuenta-canal', 'find_many:evento-entrante']);
 	});
 
+test('sin cuenta Shopify activa el inbox no procesa eventos Shopify ni carga el catálogo', async () => {
+		const store = tienda();
+		store.data['cuenta-canal'][0]!.is_active = false;
+		store.data['cuenta-canal'].push({ _id: 'c2', canal: 'mercadolibre', alias: 'ML', external_account_id: 'ml-1' });
+		store.data['evento-entrante'].push(
+			{ _id: 'ev-1', cuenta_ext: 'shop-1', topic: 'orders/create', resource: 'ORD-9', estado: 'nuevo', intentos: 0 },
+			{ _id: 'ev-2', cuenta_ext: 'shop-1', topic: 'orders', resource: 'ORD-9', estado: 'nuevo', intentos: 0 },
+			{ _id: 'ev-ml', conector: 'mercadolibre', cuenta_ext: 'ml-1', topic: 'questions', resource: 'Q-1', estado: 'nuevo', intentos: 0 },
+		);
+		const pedidos: string[] = [];
+		const conector: ConectorJob = {
+			health: async () => ({ token_ok: true, expira_en: null, webhooks_ok: true, rate: 10 }),
+			fetch_order: async (input) => {
+				pedidos.push(input.external_order_id);
+				return {
+					external_order_id: input.external_order_id,
+					estado: 'pagado',
+					lineas: [{ external_line_id: 'L1', producto_id: 'p1', cantidad: 1, precio: 199 }],
+				};
+			},
+			push_stock: async () => ({ ok: true }),
+		};
+		const vistas = lecturas(store);
+		await correr_job_canales(store, 'inbox', { conectores: registro(conector), now: AHORA });
+		expect(vistas).toEqual([
+			'find_many:cuenta-canal',
+			'find_many:cuenta-canal',
+			'find_many:evento-entrante',
+			'find_many:cuenta-canal',
+		]);
+		expect(pedidos).toEqual([]);
+		expect(store.data['evento-entrante'].map((row) => row.estado)).toEqual(['aplicado', 'aplicado', 'aplicado']);
+
+		store.data['cuenta-canal'][0]!.is_active = true;
+		store.data['evento-entrante'].push(
+			{ _id: 'ev-3', cuenta_ext: 'shop-1', topic: 'orders/create', resource: 'ORD-9', estado: 'nuevo', intentos: 0 },
+			{ _id: 'ev-4', cuenta_ext: 'shop-1', topic: 'orders', resource: 'ORD-9', estado: 'nuevo', intentos: 0 },
+		);
+		await correr_job_canales(store, 'inbox', { conectores: registro(conector), now: AHORA });
+		expect(pedidos).toEqual(['ORD-9', 'ORD-9']);
+		expect(store.data['evento-entrante'].find((row) => row._id === 'ev-ml')?.estado).toBe('aplicado');
+		expect(store.data['pedido-externo']).toHaveLength(1);
+	});
+
+test('sin conector los eventos Shopify no quedan en nuevo y el de Mercado Libre queda aplicado', async () => {
+		const store = tienda();
+		store.data['cuenta-canal'].push({ _id: 'c2', canal: 'mercadolibre', alias: 'ML', external_account_id: 'ml-1' });
+		store.data['evento-entrante'].push(
+			{ _id: 'ev-1', conector: 'shopify', cuenta_ext: 'shop-1', topic: 'orders/create', resource: 'ORD-9', estado: 'nuevo' },
+			{ _id: 'ev-2', conector: 'shopify', cuenta_ext: 'shop-1', topic: 'orders', resource: 'ORD-8', estado: 'nuevo' },
+			{ _id: 'ev-ml', conector: 'mercadolibre', cuenta_ext: 'ml-1', topic: 'questions', resource: 'Q-1', estado: 'nuevo' },
+		);
+		await correr_job_canales(store, 'inbox', { conectores: NO_CONECTA, now: AHORA });
+		const estado = (id: string) => store.data['evento-entrante'].find((row) => row._id === id)?.estado;
+		expect(estado('ev-1')).toBe('aplicado');
+		expect(estado('ev-2')).toBe('aplicado');
+		expect(estado('ev-ml')).toBe('aplicado');
+	});
+
+test('sin cuenta Shopify activa la importación no lee shopify-masivo, productos ni mapeos', async () => {
+		const store = tienda();
+		store.data['cuenta-canal'][0]!.is_active = false;
+		store.data['cuenta-canal'].push({ _id: 'c2', canal: 'mercadolibre', alias: 'ML', external_account_id: 'ml-1' });
+		store.data['shopify-masivo'] = [{ _id: 'op-1', cuenta_id: 'c1', job_id: 'job-1', estado: 'creada' }];
+		store.data['mapeo-sku'] = [];
+		const consultas: string[] = [];
+		const shopify = {
+			health: async () => ({ token_ok: true, expira_en: null, webhooks_ok: true, rate: 10 }),
+			fetch_order: async () => {
+				throw new Error('no');
+			},
+			push_stock: async () => ({ ok: true }),
+			consultar_operacion: async (_cuenta: string, job_id: string) => {
+				consultas.push(job_id);
+				return { status: 'RUNNING', url: null, error: null };
+			},
+			descargar_jsonl: async () => '',
+		};
+		const vistas = lecturas(store);
+		await correr_job_canales(store, 'importacion', { conectores: registro(shopify), now: AHORA });
+		expect(vistas).toEqual(['find_many:cuenta-canal', 'find_many:cuenta-canal']);
+		expect(consultas).toEqual([]);
+		expect(store.data['shopify-masivo'][0]?.estado).toBe('creada');
+
+		store.data['cuenta-canal'][0]!.is_active = true;
+		await correr_job_canales(store, 'importacion', { conectores: registro(shopify), now: AHORA });
+		expect(consultas).toEqual(['job-1']);
+		expect(store.data['shopify-masivo'][0]?.estado).toBe('corriendo');
+	});
+
+	test('sin cuenta activa de Mercado Libre ni Full ni el volcado del inbox leen el núcleo', async () => {
+		const store = tienda();
+		store.data['cuenta-canal'].push({ _id: 'c-ml', canal: 'mercadolibre', is_active: false });
+		let volcados = 0;
+		let barridos = 0;
+		const ml: ConectorJob = {
+			health: async () => ({ token_ok: true, expira_en: null, webhooks_ok: true, rate: 1 }),
+			fetch_order: async () => {
+				throw new Error('no');
+			},
+			push_stock: async () => ({ ok: true }),
+			volcar_inbox: async () => {
+				volcados += 1;
+				return 0;
+			},
+			sincronizar_full: async () => {
+				barridos += 1;
+				return [];
+			},
+			leer_stock_full: async () => {
+				throw new Error('no');
+			},
+		};
+		const conectores: RegistroConectores = {
+			para: (canal) => (canal === 'mercadolibre' ? ml : null),
+			canales: () => ['mercadolibre'],
+		};
+		const vistas = lecturas(store);
+		for (const id of ['full-barrido', 'full-snapshot']) {
+			await correr_job_canales(store, id, { conectores, now: AHORA });
+		}
+		await correr_job_canales(store, 'inbox', { conectores, now: AHORA });
+		expect(volcados).toBe(0);
+		expect(barridos).toBe(0);
+		expect(vistas.every((vista) => vista === 'find_many:cuenta-canal' || vista === 'find_many:evento-entrante')).toBe(
+			true,
+		);
+
+		store.data['cuenta-canal'][1]!.is_active = true;
+		await correr_job_canales(store, 'inbox', { conectores, now: AHORA });
+		expect(volcados).toBe(1);
+	});
+
 	test('sin cursor guardado stock-delta arranca en el último movimiento sin recorrer el historial', async () => {
 		const store = tienda();
 		store.data['inventory-movement'].push(
@@ -463,5 +596,68 @@ describe('jobs de canales', () => {
 		expect(store.data['pedido-externo'][1]?.direccion_enc).toBe('enc:v1:v1:direccion-reciente');
 		expect(store.data['bitacora-api'].find((row) => row._id === 'b-vieja')?.is_active).toBe(false);
 		expect(store.data['bitacora-api'].find((row) => row._id === 'b-nueva')?.is_active).toBe(true);
+	});
+
+	test('el scheduler dispara el barrido de Full y el snapshot desde las 09:00 UTC', async () => {
+		const store = tienda();
+		store.data['cuenta-canal'][0] = {
+			...store.data['cuenta-canal'][0],
+			canal: 'mercadolibre',
+			alias: 'Raúl',
+			full_activo: true,
+		};
+		store.data.publicacion.push({
+			_id: 'pub-full',
+			cuenta_id: 'c1',
+			producto_id: 'p1',
+			inventory_id: 'INV',
+			logistica: 'full',
+		});
+		let barridos = 0;
+		let snapshots = 0;
+		const conector: ConectorJob = {
+			health: async () => ({ token_ok: true, expira_en: null, webhooks_ok: true, rate: 1 }),
+			fetch_order: async () => {
+				throw new Error('no');
+			},
+			push_stock: async () => ({ ok: true }),
+			sincronizar_full: async () => {
+				barridos += 1;
+				return [
+					{
+						operation_id: 'OP9',
+						tipo: 'transfer_reservation',
+						inventory_id: 'INV',
+						cantidad: 1,
+						fecha: '2026-12-15T15:00:00.000Z',
+						inbound_id: '',
+						shipment_id: '',
+					},
+				];
+			},
+			leer_stock_full: async () => {
+				snapshots += 1;
+				return {
+					inventory_id: 'INV',
+					total: 0,
+					available_quantity: 0,
+					not_available_quantity: 0,
+					not_available_detail: [],
+				};
+			},
+		};
+		await correr_job_canales(store, 'full-barrido', { conectores: registro(conector), now: AHORA });
+		await correr_job_canales(store, 'full-snapshot', {
+			conectores: registro(conector),
+			now: new Date('2026-12-15T08:00:00.000Z'),
+		});
+		expect(barridos).toBe(1);
+		expect(snapshots).toBe(0);
+		expect(store.data['inventory-movement'].some((row) => row.dedupe_key === 'ml-full:OP9')).toBe(true);
+		await correr_job_canales(store, 'full-snapshot', {
+			conectores: registro(conector),
+			now: new Date('2026-12-15T09:00:00.000Z'),
+		});
+		expect(snapshots).toBe(1);
 	});
 });

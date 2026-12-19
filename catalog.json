@@ -4,7 +4,7 @@
   "kit": "@opus-perpetuus/imperium-core-kit",
   "core": "ghcr.io/opus-perpetuus/imperium-core:13.67.0",
   "forked_from": "@opus-perpetuus/kirel-nox-kit@0.5.18",
-  "count": 28,
+  "count": 30,
   "subjects": [
     {
       "slug": "almacen",
@@ -21008,7 +21008,330 @@
         { "id": "stock-delta", "every_ms": 15000 },
         { "id": "tokens", "every_ms": 600000 },
         { "id": "conciliacion", "every_ms": 3600000 },
-        { "id": "limpieza", "every_ms": 86400000 }
+        { "id": "limpieza", "every_ms": 86400000 },
+        { "id": "importacion", "every_ms": 15000 },
+        { "id": "full-barrido", "every_ms": 900000 },
+        { "id": "full-snapshot", "every_ms": 3600000 }
+      ]
+    },
+    {
+      "slug": "canal-shopify",
+      "name": "Shopify",
+      "path": "/canal-shopify",
+      "kind": "module",
+      "menu_ref": "canal-shopify-menu-root",
+      "catalog_id": "SUBJECT-canal-shopify",
+      "technical_id": "subject-canal-shopify",
+      "depends_on": [
+        "subject-canales"
+      ],
+      "image": "ghcr.io/opus-perpetuus/subject-canal-shopify:0.1.0",
+      "repo": "Opus-Perpetuus/imperium-subject-canal-shopify",
+      "dir": "workspace/imperium-subject-canal-shopify",
+      "modules": [
+        {
+          "resource": "shopify-credencial",
+          "table": "credencial_cuenta",
+          "name": "Credenciales",
+          "path": "/canal-shopify",
+          "collection": "shopify-credencial",
+          "model_file": "subjects/canal-shopify/shopify-credencial",
+          "icon": "fa-key",
+          "columns": [
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "shop",
+              "mongo": "shop",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "tienda"
+            },
+            {
+              "name": "expira_en",
+              "mongo": "expira_en",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "vence"
+            },
+            {
+              "name": "scopes",
+              "mongo": "scopes",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "alcances"
+            },
+            {
+              "name": "version",
+              "mongo": "version",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "versión"
+            },
+            {
+              "name": "rotada_en",
+              "mongo": "rotada_en",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "rotada"
+            }
+          ],
+          "menu_ref": "canal-shopify-credenciales"
+        },
+        {
+          "resource": "shopify-ubicacion",
+          "table": "ubicacion_almacen",
+          "name": "Ubicaciones",
+          "path": "/canal-shopify/ubicaciones",
+          "collection": "shopify-ubicacion",
+          "model_file": "subjects/canal-shopify/shopify-ubicacion",
+          "icon": "fa-warehouse",
+          "columns": [
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "location_id",
+              "mongo": "location_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ubicación"
+            },
+            {
+              "name": "almacen_id",
+              "mongo": "almacen_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "almacén"
+            },
+            {
+              "name": "nombre",
+              "mongo": "nombre",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "nombre"
+            }
+          ],
+          "menu_ref": "canal-shopify-ubicaciones"
+        },
+        {
+          "resource": "shopify-variante",
+          "table": "variante_shopify",
+          "name": "Variantes",
+          "path": "/canal-shopify/variantes",
+          "collection": "shopify-variante",
+          "model_file": "subjects/canal-shopify/shopify-variante",
+          "icon": "fa-shirt",
+          "columns": [
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "publicacion",
+              "mongo": "publicacion",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "publicación"
+            },
+            {
+              "name": "sku",
+              "mongo": "sku",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "sku"
+            },
+            {
+              "name": "producto_gid",
+              "mongo": "producto_gid",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto"
+            },
+            {
+              "name": "variante_gid",
+              "mongo": "variante_gid",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "variante"
+            },
+            {
+              "name": "precio_publicado",
+              "mongo": "precio_publicado",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "precio"
+            }
+          ],
+          "menu_ref": "canal-shopify-variantes"
+        },
+        {
+          "resource": "shopify-evento",
+          "table": "evento_entrante",
+          "name": "Bandeja de eventos",
+          "path": "/canal-shopify/eventos",
+          "collection": "shopify-evento",
+          "model_file": "subjects/canal-shopify/shopify-evento",
+          "icon": "fa-inbox",
+          "columns": [
+            {
+              "name": "conector",
+              "mongo": "conector",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "conector"
+            },
+            {
+              "name": "topic",
+              "mongo": "topic",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "tema"
+            },
+            {
+              "name": "dedupe_key",
+              "mongo": "dedupe_key",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "clave"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            }
+          ],
+          "menu_ref": "canal-shopify-eventos"
+        },
+        {
+          "resource": "shopify-masivo",
+          "table": "operacion_masiva",
+          "name": "Importaciones",
+          "path": "/canal-shopify/importaciones",
+          "collection": "shopify-masivo",
+          "model_file": "subjects/canal-shopify/shopify-masivo",
+          "icon": "fa-file-import",
+          "columns": [
+            {
+              "name": "cuenta_id",
+              "mongo": "cuenta_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "cuenta"
+            },
+            {
+              "name": "job_id",
+              "mongo": "job_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "trabajo"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            }
+          ],
+          "menu_ref": "canal-shopify-importaciones"
+        }
+      ],
+      "permissions": [
+        {
+          "id": "subject.canal-shopify.shopify-credencial.read",
+          "label": "Credenciales: leer"
+        },
+        {
+          "id": "subject.canal-shopify.shopify-credencial.write",
+          "label": "Credenciales: escribir"
+        },
+        {
+          "id": "subject.canal-shopify.shopify-ubicacion.read",
+          "label": "Ubicaciones: leer"
+        },
+        {
+          "id": "subject.canal-shopify.shopify-ubicacion.write",
+          "label": "Ubicaciones: escribir"
+        },
+        {
+          "id": "subject.canal-shopify.shopify-variante.read",
+          "label": "Variantes: leer"
+        },
+        {
+          "id": "subject.canal-shopify.shopify-variante.write",
+          "label": "Variantes: escribir"
+        },
+        {
+          "id": "subject.canal-shopify.shopify-evento.read",
+          "label": "Bandeja de eventos: leer"
+        },
+        {
+          "id": "subject.canal-shopify.shopify-evento.write",
+          "label": "Bandeja de eventos: escribir"
+        },
+        {
+          "id": "subject.canal-shopify.shopify-masivo.read",
+          "label": "Importaciones: leer"
+        },
+        {
+          "id": "subject.canal-shopify.shopify-masivo.write",
+          "label": "Importaciones: escribir"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "tiendas",
+          "title": "Tiendas Shopify",
+          "subtitle": "Dominio y vencimiento del token",
+          "icon": "store",
+          "size": "md",
+          "capability": "embedded",
+          "placement": "both",
+          "pageId": "credenciales",
+          "permission": "subject.canal-shopify.shopify-credencial.read",
+          "bind": {
+            "resource": "shopify-credencial",
+            "metric": "count"
+          }
+        }
       ]
     },
     {
@@ -21603,6 +21926,346 @@
         { "id": "inbox", "every_ms": 5000 },
         { "id": "vencer-reservas", "every_ms": 60000 },
         { "id": "purgar-direcciones", "every_ms": 86400000 }
+      ]
+    },
+    {
+      "slug": "canal-mercadolibre",
+      "name": "Mercado Libre",
+      "path": "/canal-mercadolibre",
+      "kind": "module",
+      "menu_ref": "canal-mercadolibre-menu-root",
+      "catalog_id": "SUBJECT-canal-mercadolibre",
+      "technical_id": "subject-canal-mercadolibre",
+      "depends_on": [
+        "subject-canales"
+      ],
+      "image": "ghcr.io/opus-perpetuus/subject-canal-mercadolibre:0.1.0",
+      "repo": "Opus-Perpetuus/imperium-subject-canal-mercadolibre",
+      "dir": "workspace/imperium-subject-canal-mercadolibre",
+      "modules": [
+        {
+          "resource": "cuenta-ml",
+          "table": "cuenta_ml",
+          "name": "Cuentas",
+          "path": "/canal-mercadolibre",
+          "collection": "cuenta-ml",
+          "model_file": "subjects/canal-mercadolibre/cuenta-ml",
+          "icon": "fa-bag-shopping",
+          "columns": [
+            {
+              "name": "alias",
+              "mongo": "alias",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "alias"
+            },
+            {
+              "name": "user_id",
+              "mongo": "user_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "usuario"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "expira_en",
+              "mongo": "expira_en",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "expira"
+            },
+            {
+              "name": "multiorigen",
+              "mongo": "multiorigen",
+              "pg": "boolean",
+              "crud": "boolean",
+              "component": "input-checkbox",
+              "label": "multiorigen"
+            }
+          ],
+          "menu_ref": "canal-mercadolibre-cuentas"
+        },
+        {
+          "resource": "publicacion-ml",
+          "table": "publicacion_ml",
+          "name": "Publicaciones",
+          "path": "/canal-mercadolibre/publicaciones",
+          "collection": "publicacion-ml",
+          "model_file": "subjects/canal-mercadolibre/publicacion-ml",
+          "icon": "fa-bullhorn",
+          "columns": [
+            {
+              "name": "external_id",
+              "mongo": "external_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "publicación"
+            },
+            {
+              "name": "sku",
+              "mongo": "sku",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "sku"
+            },
+            {
+              "name": "gtin",
+              "mongo": "gtin",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "gtin"
+            },
+            {
+              "name": "inventory_id",
+              "mongo": "inventory_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "inventory id"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "logistica",
+              "mongo": "logistica",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "logística"
+            }
+          ],
+          "menu_ref": "canal-mercadolibre-publicaciones"
+        },
+        {
+          "resource": "bandeja-ml",
+          "table": "bandeja_ml",
+          "name": "Preguntas y mensajes",
+          "path": "/canal-mercadolibre/bandeja",
+          "collection": "bandeja-ml",
+          "model_file": "subjects/canal-mercadolibre/bandeja-ml",
+          "icon": "fa-comments",
+          "columns": [
+            {
+              "name": "tipo",
+              "mongo": "tipo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "tipo"
+            },
+            {
+              "name": "texto",
+              "mongo": "texto",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "texto"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "respuesta",
+              "mongo": "respuesta",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "respuesta"
+            }
+          ],
+          "menu_ref": "canal-mercadolibre-bandeja"
+        },
+        {
+          "resource": "postventa-ml",
+          "table": "postventa_ml",
+          "name": "Reclamos y devoluciones",
+          "path": "/canal-mercadolibre/postventa",
+          "collection": "postventa-ml",
+          "model_file": "subjects/canal-mercadolibre/postventa-ml",
+          "icon": "fa-undo",
+          "columns": [
+            {
+              "name": "tipo",
+              "mongo": "tipo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "tipo"
+            },
+            {
+              "name": "external_id",
+              "mongo": "external_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "folio"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "pedido_externo",
+              "mongo": "pedido_externo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "pedido"
+            }
+          ],
+          "menu_ref": "canal-mercadolibre-postventa"
+        }
+      ],
+      "menus": [
+        {
+          "name": "Cuentas",
+          "menu_ref": "canal-mercadolibre-cuentas",
+          "path": "/canal-mercadolibre",
+          "icon": "fa-bag-shopping",
+          "parent_ref": "canal-mercadolibre-menu-root",
+          "resources": [
+            "cuenta-ml"
+          ]
+        },
+        {
+          "name": "Publicaciones",
+          "menu_ref": "canal-mercadolibre-publicaciones",
+          "path": "/canal-mercadolibre/publicaciones",
+          "icon": "fa-bullhorn",
+          "parent_ref": "canal-mercadolibre-menu-root",
+          "resources": [
+            "publicacion-ml"
+          ]
+        },
+        {
+          "name": "Preguntas y mensajes",
+          "menu_ref": "canal-mercadolibre-bandeja",
+          "path": "/canal-mercadolibre/bandeja",
+          "icon": "fa-comments",
+          "parent_ref": "canal-mercadolibre-menu-root",
+          "resources": [
+            "bandeja-ml"
+          ]
+        },
+        {
+          "name": "Reclamos y devoluciones",
+          "menu_ref": "canal-mercadolibre-postventa",
+          "path": "/canal-mercadolibre/postventa",
+          "icon": "fa-undo",
+          "parent_ref": "canal-mercadolibre-menu-root",
+          "resources": [
+            "postventa-ml"
+          ]
+        }
+      ],
+      "permissions": [
+        {
+          "id": "subject.canal-mercadolibre.cuenta-ml.read",
+          "label": "Cuentas de Mercado Libre: leer"
+        },
+        {
+          "id": "subject.canal-mercadolibre.cuenta-ml.write",
+          "label": "Cuentas de Mercado Libre: escribir"
+        },
+        {
+          "id": "subject.canal-mercadolibre.publicacion-ml.read",
+          "label": "Publicaciones de Mercado Libre: leer"
+        },
+        {
+          "id": "subject.canal-mercadolibre.publicacion-ml.write",
+          "label": "Publicaciones de Mercado Libre: escribir"
+        },
+        {
+          "id": "subject.canal-mercadolibre.bandeja-ml.read",
+          "label": "Preguntas y mensajes: leer"
+        },
+        {
+          "id": "subject.canal-mercadolibre.bandeja-ml.write",
+          "label": "Preguntas y mensajes: escribir"
+        },
+        {
+          "id": "subject.canal-mercadolibre.postventa-ml.read",
+          "label": "Reclamos y devoluciones: leer"
+        },
+        {
+          "id": "subject.canal-mercadolibre.postventa-ml.write",
+          "label": "Reclamos y devoluciones: escribir"
+        }
+      ],
+      "widgets": [
+        {
+          "id": "cuentas",
+          "title": "Cuentas Mercado Libre",
+          "subtitle": "Token y webhooks, sin secretos",
+          "icon": "store",
+          "size": "md",
+          "capability": "embedded",
+          "placement": "both",
+          "pageId": "cuentas",
+          "permission": "subject.canal-mercadolibre.cuenta-ml.read",
+          "bind": {
+            "resource": "cuenta-ml",
+            "metric": "count"
+          }
+        },
+        {
+          "id": "bandeja",
+          "title": "Preguntas y mensajes",
+          "subtitle": "Respuesta manual",
+          "icon": "message",
+          "size": "sm",
+          "capability": "embedded",
+          "placement": "both",
+          "pageId": "bandeja",
+          "permission": "subject.canal-mercadolibre.bandeja-ml.read",
+          "bind": {
+            "resource": "bandeja-ml",
+            "metric": "count"
+          }
+        },
+        {
+          "id": "postventa",
+          "title": "Reclamos",
+          "subtitle": "Cancelaciones y devoluciones",
+          "icon": "undo",
+          "size": "sm",
+          "capability": "embedded",
+          "placement": "in-app",
+          "pageId": "postventa",
+          "permission": "subject.canal-mercadolibre.postventa-ml.read",
+          "bind": {
+            "resource": "postventa-ml",
+            "metric": "count"
+          }
+        }
       ]
     }
   ]

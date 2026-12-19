@@ -31,6 +31,7 @@ export type PedidoExternoEntrada = {
 	moneda?: string;
 	total?: number;
 	logistica?: string;
+	pack_id?: string;
 	direccion_enc?: string;
 	raw_enc?: string;
 	lineas: LineaExterna[];
@@ -129,6 +130,7 @@ export async function ingerir_pedido_externo(
 		const row = await store.insert(PEDIDO_EXTERNO_RESOURCE, {
 			cuenta_id,
 			external_order_id,
+			pack_id: text(entrada.pack_id) || null,
 			estado: 'cancelado',
 			estado_canal: text(entrada.estado_canal),
 			comprador_min: entrada.comprador_min ?? null,
@@ -151,6 +153,7 @@ export async function ingerir_pedido_externo(
 	const pedido = await store.insert(PEDIDO_EXTERNO_RESOURCE, {
 		cuenta_id,
 		external_order_id,
+		pack_id: text(entrada.pack_id) || null,
 		estado: text(entrada.estado) || 'pagado',
 		estado_canal: text(entrada.estado_canal),
 		comprador_min: entrada.comprador_min ?? null,

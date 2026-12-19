@@ -5,6 +5,16 @@
 import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
 import type { ImperiumStore } from './store.ts';
 
+/** Conteos vivos de una importación. El trabajo en segundo plano los publica mientras corre. */
+export type BatchImportProgress = {
+	total: number;
+	procesados: number;
+	created: number;
+	updated: number;
+	failed: number;
+	warnings: number;
+};
+
 const AUTOMATIC_MATCH = new Set(['_id', 'name', 'description']);
 
 /**
@@ -47,6 +57,8 @@ export async function run_batch_import(params: {
 	derive_variant_from_name?: boolean;
 	lista_id?: string | null;
 	row_numbers?: unknown[];
+	/** Cada fila, también las que fallan. No cambia el resultado; solo informa el avance. */
+	on_progress?: (progress: BatchImportProgress) => void;
 }): Promise<Record<string, unknown>> {
 	if (params.resource === 'lista-de-precios') {
 		return run_price_list_flat_import(params);
@@ -61,18 +73,43 @@ export async function run_batch_import(params: {
 	const success: Array<Record<string, unknown>> = [];
 	const errors: Array<Record<string, unknown>> = [];
 	const warnings: Array<Record<string, unknown>> = [];
+	// Un mismo código en este archivo: la segunda fila actualiza la que acaba de crearse,
+	// aunque la lectura todavía no la vea (no hay índice único garantizado en caliente).
+	const created_by_code = new Map<string, string>();
+	const tally: BatchImportProgress = {
+		total: params.rows.length,
+		procesados: 0,
+		created: 0,
+		updated: 0,
+		failed: 0,
+		warnings: 0,
+	};
+	const report = (kind: 'create' | 'update' | 'failed', warned: boolean) => {
+		tally.procesados += 1;
+		if (kind === 'failed') tally.failed += 1;
+		else if (kind === 'create') tally.created += 1;
+		else tally.updated += 1;
+		if (warned) tally.warnings += 1;
+		params.on_progress?.({ ...tally });
+	};
 
 	for (let index = 0; index < params.rows.length; index++) {
 		const raw = as_object(params.rows[index]);
 		const row_number = index + 1;
 		const row_errors: string[] = [];
 		const row_warnings: string[] = [];
+		let reported = false;
+		const done = (kind: 'create' | 'update' | 'failed', warned: boolean) => {
+			reported = true;
+			report(kind, warned);
+		};
 		try {
 			const processed = await prepare_batch_row(params.store, params.resource, raw, row_errors, row_warnings, {
 				derive_variant_from_name: params.derive_variant_from_name ?? params.resource === 'products',
 			});
 			if (row_errors.length) {
 				errors.push({ row: row_number, data: raw, errors: row_errors });
+				done('failed', false);
 				continue;
 			}
 			const existing = await resolve_existing(
@@ -83,15 +120,22 @@ export async function run_batch_import(params: {
 			);
 			if (existing.error) {
 				errors.push({ row: row_number, data: raw, errors: [existing.error] });
+				done('failed', false);
 				continue;
 			}
 			row_warnings.push(...existing.warnings);
+			const code = params.resource === 'products' ? text(processed.codigo) : '';
+			let record_id = existing.record_id;
+			if (!record_id && code && created_by_code.has(code)) {
+				record_id = created_by_code.get(code) ?? null;
+			}
 			if (params.dry_run) {
-				const operation = existing.record_id ? 'update' : 'create';
+				const operation = record_id ? 'update' : 'create';
 				if (operation === 'create' && params.validate_create) {
 					const create_errors = validation_messages(() => params.validate_create!(structuredClone(processed)));
 					if (create_errors.length) {
 						errors.push({ row: row_number, data: raw, errors: create_errors });
+						done('failed', false);
 						continue;
 					}
 				}
@@ -100,21 +144,32 @@ export async function run_batch_import(params: {
 				}
 				success.push({
 					row: row_number,
-					_id: existing.record_id ?? null,
+					_id: record_id ?? null,
 					operation,
 					warnings: row_warnings.length ? row_warnings : undefined,
 				});
+				done(operation, row_warnings.length > 0);
 				continue;
 			}
 			let persisted: ImperiumDoc | null;
 			let operation: 'create' | 'update';
-			if (existing.record_id) {
-				processed._id = existing.record_id;
-				persisted = await params.persist_update(existing.record_id, processed);
+			try {
+				if (record_id) {
+					processed._id = record_id;
+					persisted = await params.persist_update(record_id, processed);
+					operation = 'update';
+				} else {
+					persisted = await params.persist_create(processed);
+					operation = 'create';
+				}
+			} catch (error) {
+				const known = code && is_duplicate_key(error) ? created_by_code.get(code) : undefined;
+				const retry_id =
+					known || (await retry_product_code(params, processed, requested || null, code, error));
+				if (!retry_id) throw error;
+				processed._id = retry_id;
+				persisted = await params.persist_update(retry_id, processed);
 				operation = 'update';
-			} else {
-				persisted = await params.persist_create(processed);
-				operation = 'create';
 			}
 			if (!persisted?._id) {
 				errors.push({
@@ -122,8 +177,10 @@ export async function run_batch_import(params: {
 					data: raw,
 					errors: ['No se pudo persistir la fila'],
 				});
+				done('failed', false);
 				continue;
 			}
+			if (operation === 'create' && code) created_by_code.set(code, String(persisted._id));
 			if (row_warnings.length) {
 				warnings.push({ row: row_number, data: raw, warnings: row_warnings });
 			}
@@ -133,12 +190,15 @@ export async function run_batch_import(params: {
 				operation,
 				warnings: row_warnings.length ? row_warnings : undefined,
 			});
+			done(operation, row_warnings.length > 0);
 		} catch (error) {
+			if (reported) throw error;
 			errors.push({
 				row: row_number,
 				data: raw,
 				errors: [error instanceof Error ? error.message : String(error)],
 			});
+			done('failed', false);
 		}
 	}
 
@@ -180,6 +240,41 @@ export async function run_batch_import(params: {
 		errors,
 		warnings,
 	};
+}
+
+/**
+ * Otro alta del mismo código ganó la carrera (23505). Se relee y se actualiza
+ * esa fila en vez de dejar un duplicado o perder el error de la fila.
+ */
+async function retry_product_code(
+	params: {
+		store: ImperiumStore;
+		resource: string;
+	},
+	processed: ImperiumDoc,
+	requested: string | null,
+	code: string,
+	error: unknown,
+): Promise<string | null> {
+	if (params.resource !== 'products' || !code || !is_duplicate_key(error)) return null;
+	const again = await resolve_existing(params.store, params.resource, processed, requested);
+	if (again.error || !again.record_id) return null;
+	return again.record_id;
+}
+
+/** Misma lectura que `is_unique_violation` del store: Bun pone 23505 en `errno`. */
+function is_duplicate_key(error: unknown): boolean {
+	if (!error || typeof error !== 'object') {
+		return /duplicate key value violates unique constraint/i.test(String(error ?? ''));
+	}
+	const rec = error as { code?: unknown; errno?: unknown; message?: unknown };
+	const code = String(rec.code ?? '');
+	const errno = String(rec.errno ?? '');
+	return (
+		code === '23505' ||
+		errno === '23505' ||
+		/duplicate key value violates unique constraint/i.test(String(rec.message ?? ''))
+	);
 }
 
 /** Mensajes legibles de una validación (field_errors → «Debes definir un nombre»). */

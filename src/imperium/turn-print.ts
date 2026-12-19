@@ -8,17 +8,33 @@ import { parse_pdf_direct_target, write_raw, type PdfDirectTarget } from './pdf-
 import type { ImperiumStore } from './store.ts';
 
 export const TURN_PRINTER_REF = 'configuration-turnos-impresora-red';
+export const TURN_DIRECT_PRINT_REF = 'configuration-turnos-impresion-directa';
+export const TURN_NETWORK_ESCPOS_REF = 'configuration-turnos-impresora-red-escpos';
 export const TURN_TICKET_MAX_BYTES = 256 * 1024;
 
 function cfg_text(value: unknown) {
 	return String(value ?? '').replace(/^"+|"+$/g, '').trim();
 }
 
+async function read_config_value(store: ImperiumStore, ref: string): Promise<unknown> {
+	const doc = await store.find_where('configuration', { ref });
+	return doc?.value ?? null;
+}
+
+/** El kiosco no tiene lectura del modelo Configuration. */
+export async function read_turn_print_settings(store: ImperiumStore) {
+	const [direct, network_printer, network_escpos] = await Promise.all([
+		read_config_value(store, TURN_DIRECT_PRINT_REF),
+		read_config_value(store, TURN_PRINTER_REF),
+		read_config_value(store, TURN_NETWORK_ESCPOS_REF),
+	]);
+	return { direct, network_printer, network_escpos };
+}
+
 export async function get_turn_printer_target(
 	store: ImperiumStore,
 ): Promise<PdfDirectTarget | null> {
-	const doc = await store.find_where('configuration', { ref: TURN_PRINTER_REF });
-	const raw = cfg_text(doc?.value);
+	const raw = cfg_text(await read_config_value(store, TURN_PRINTER_REF));
 	return raw ? parse_pdf_direct_target(raw, 9100) : null;
 }
 

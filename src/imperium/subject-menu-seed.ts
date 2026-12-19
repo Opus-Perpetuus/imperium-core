@@ -73,6 +73,8 @@ const SUBJECT_ICONS: Record<string, string> = {
 	tienda: 'shop',
 	canales: 'shop',
 	'canal-amazon': 'box',
+	'canal-shopify': 'bag',
+	'canal-mercadolibre': 'bag',
 	'canal-tienda-propia': 'bag',
 };
 

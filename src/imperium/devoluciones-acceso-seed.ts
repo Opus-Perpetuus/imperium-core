@@ -120,6 +120,20 @@ const DERECHOS_CARGA_ALMACEN: DevolucionAccessRight[] = [
 	},
 ];
 
+/** Cola «Salir» del chofer: `GET /vehicle?chofer=`. Solo lectura. */
+const DERECHO_VEHICULO_CHOFERES: DevolucionAccessRight = {
+	_ref: 'vehicle-access-rights-choferes',
+	name: 'Vehículos | Choferes (leer)',
+	description: 'Choferes: leer el vehículo asignado como chofer.',
+	model_id: 'Vehicle',
+	group_id: 'user-group-choferes',
+	allow_read: true,
+	allow_create: false,
+	allow_update: false,
+	allow_delete: false,
+	is_active: true,
+};
+
 const DERECHO_PLANTILLA_TICKET_CHOFERES: DevolucionAccessRight = {
 	_ref: 'choferes-access-rights-epson-ticket-template',
 	name: 'EpsonTicketTemplate | Choferes (leer)',
@@ -256,6 +270,7 @@ export const DEVOLUCIONES_ACCESS_RIGHTS: DevolucionAccessRight[] = [
 	...GRUPOS_DEVOLUCION.map(derecho_firma),
 	DERECHO_UBICACIONES,
 	...DERECHOS_CARGA_ALMACEN,
+	DERECHO_VEHICULO_CHOFERES,
 	DERECHO_PLANTILLA_TICKET_CHOFERES,
 	DERECHO_PLANTILLA_TICKET_VENDEDORES,
 	...PLANTILLAS_IMPRESION_ACCESS_RIGHTS,

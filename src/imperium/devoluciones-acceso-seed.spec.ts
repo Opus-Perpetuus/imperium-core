@@ -110,14 +110,14 @@ function pick(row: Record<string, unknown>) {
 }
 
 describe('siembra de accesos de Devoluciones', () => {
-	test('base vacía crea las 29 filas y anexa el menú a los 3 grupos', async () => {
+	test('base vacía crea las 30 filas y anexa el menú a los 3 grupos', async () => {
 		const store = base();
 		const result = await ensure_devoluciones_access(store);
 		expect(result.rights).toEqual(DEVOLUCIONES_ACCESS_RIGHTS.map((row) => row._ref));
 		expect(result.rules).toEqual(DEVOLUCIONES_RECORD_RULES.map((row) => row._ref));
 		expect(result.groups).toEqual(['g-choferes', 'g-almacen', 'g-logistica']);
-		expect(store.data['access-rights']).toHaveLength(29);
-		expect(store.inserts.filter((call) => call.resource === 'access-rights')).toHaveLength(29);
+		expect(store.data['access-rights']).toHaveLength(30);
+		expect(store.inserts.filter((call) => call.resource === 'access-rights')).toHaveLength(30);
 		expect(store.data['record-rules']).toHaveLength(1);
 		expect(store.inserts.filter((call) => call.resource === 'record-rules')).toHaveLength(1);
 		for (const row of store.data['access-rights'] ?? []) {
@@ -150,10 +150,10 @@ describe('siembra de accesos de Devoluciones', () => {
 		expect(second).toEqual({ rights: [], rules: [], groups: [] });
 		expect(store.inserts).toEqual([]);
 		expect(store.updates).toEqual([]);
-		expect(store.data['access-rights']).toHaveLength(29);
+		expect(store.data['access-rights']).toHaveLength(30);
 		expect(store.data['record-rules']).toHaveLength(1);
 		const refs = (store.data['access-rights'] ?? []).map((row) => row._ref);
-		expect(new Set(refs).size).toBe(29);
+		expect(new Set(refs).size).toBe(30);
 	});
 
 	test('no pisa un _ref existente y respeta menus_ids en JSON', async () => {
@@ -208,7 +208,7 @@ describe('siembra de accesos de Devoluciones', () => {
 			name: 'viejo',
 			description: 'distinto',
 		});
-		expect(store.data['access-rights']).toHaveLength(29);
+		expect(store.data['access-rights']).toHaveLength(30);
 		expect(store.updates.filter((call) => call.resource === 'access-rights')).toEqual([]);
 		expect(store.updates.map((call) => call.id).sort()).toEqual(['g-almacen', 'g-logistica']);
 		const almacen = store.data['user-group']?.find((row) => row._id === 'g-almacen');
@@ -233,12 +233,12 @@ describe('siembra de accesos de Devoluciones', () => {
 		expect(result.groups).toEqual([]);
 		expect(store.updates).toEqual([]);
 		expect(store.data['user-group']).toEqual(antes);
-		expect(result.rights).toHaveLength(29);
+		expect(result.rights).toHaveLength(30);
 	});
 
 	test('paridad con el backend en los tres grupos', () => {
 		expect(DEVOLUCIONES_MENU_REF).toBe(MENU_REF_DEVOLUCIONES);
-		expect(DEVOLUCIONES_ACCESS_RIGHTS).toHaveLength(29);
+		expect(DEVOLUCIONES_ACCESS_RIGHTS).toHaveLength(30);
 		const grupos = new Set<string>(GRUPOS);
 		const backend = [...permisos_devolucion(), ...permisos_adjunto_firma()].filter((row) =>
 			grupos.has(row.group_id),
@@ -272,6 +272,17 @@ describe('siembra de accesos de Devoluciones', () => {
 			const backend = bultos.find((item) => item.doc._ref === row._ref);
 			expect(pick(row)).toEqual(pick(backend?.doc ?? {}));
 		}
+		const vehiculo_choferes = DEVOLUCIONES_ACCESS_RIGHTS.find(
+			(row) => row._ref === 'vehicle-access-rights-choferes',
+		);
+		const vehiculo_backend = bultos.find((item) => item.doc._ref === 'vehicle-access-rights-choferes');
+		expect(pick(vehiculo_choferes ?? {})).toEqual(pick(vehiculo_backend?.doc ?? {}));
+		expect(vehiculo_choferes?.allow_read).toBe(true);
+		expect(
+			vehiculo_choferes?.allow_create ||
+				vehiculo_choferes?.allow_update ||
+				vehiculo_choferes?.allow_delete,
+		).toBe(false);
 		const plantilla =DEVOLUCIONES_ACCESS_RIGHTS.find(
 			(row) => row._ref === 'choferes-access-rights-epson-ticket-template',
 		);
@@ -288,13 +299,13 @@ describe('siembra de accesos de Devoluciones', () => {
 		expect(regla?.domain).toBe(regla_plantilla_ticket_offline().domain);
 	});
 
-	test('una base con las 28 filas previas sólo inserta vendedores-access-rights-epson-ticket-template', async () => {
+	test('una base con las 29 filas previas sólo inserta vendedores-access-rights-epson-ticket-template', async () => {
 		const previas = DEVOLUCIONES_ACCESS_RIGHTS.filter(
 			(row) => row._ref !== 'vendedores-access-rights-epson-ticket-template',
 		);
 		const store = base({ rights: previas, rules: false });
 		const result = await ensure_devoluciones_access(store);
-		expect(previas).toHaveLength(28);
+		expect(previas).toHaveLength(29);
 		expect(result.rights).toEqual(['vendedores-access-rights-epson-ticket-template']);
 		expect(result.rules).toEqual([]);
 		expect(
@@ -426,6 +437,182 @@ test('#286: Almacén busca productos (GET /api/products) sin poder escribirlos',
 	).find((row) => row.doc._ref === 'almacen-access-rights-products');
 	const fila = DEVOLUCIONES_ACCESS_RIGHTS.find((row) => row._ref === 'almacen-access-rights-products');
 	expect(pick(fila ?? {})).toEqual(pick(backend?.doc ?? {}));
+});
+
+test('#205: Choferes leen Vehicle en la cola Salir y no pueden escribirlo', async () => {
+	const store = base();
+	const usuario: Row = { _id: 'u-chofer', name: 'E2E Chofer', email: 'e2e.chofer@test.local' };
+	const grupo = store.data['user-group']?.find((row) => row._ref === 'user-group-choferes');
+	if (grupo) grupo.user_ids = [usuario._id];
+	await expect(assert_http_access(store, usuario, 'vehicle', 'GET')).rejects.toBeInstanceOf(
+		HttpAccessDeniedError,
+	);
+	await ensure_devoluciones_access(store);
+	await assert_http_access(store, usuario, 'vehicle', 'GET');
+	for (const method of ['POST', 'PUT', 'DELETE'] as const) {
+		await expect(assert_http_access(store, usuario, 'vehicle', method)).rejects.toBeInstanceOf(
+			HttpAccessDeniedError,
+		);
+	}
+	const fila = store.data['access-rights']?.find((row) => row._ref === 'vehicle-access-rights-choferes');
+	expect(fila).toMatchObject({
+		model_id: 'Vehicle',
+		group_id: 'user-group-choferes',
+		allow_read: true,
+		allow_create: false,
+		allow_update: false,
+		allow_delete: false,
+		is_active: true,
+	});
+});
+
+test('#205: una base que ya tiene el resto sólo inserta vehicle-access-rights-choferes', async () => {
+	const previas = DEVOLUCIONES_ACCESS_RIGHTS.filter((row) => row._ref !== 'vehicle-access-rights-choferes');
+	const store = base({ rights: previas, rules: false });
+	const result = await ensure_devoluciones_access(store);
+	expect(previas).toHaveLength(DEVOLUCIONES_ACCESS_RIGHTS.length - 1);
+	expect(result.rights).toEqual(['vehicle-access-rights-choferes']);
+	expect(
+		store.inserts
+			.filter((call) => call.resource === 'access-rights')
+			.map((call) => call.doc._ref),
+	).toEqual(['vehicle-access-rights-choferes']);
+	expect(store.inserts.find((call) => call.doc._ref === 'vehicle-access-rights-choferes')?.doc).toMatchObject({
+		allow_read: true,
+		allow_create: false,
+		allow_update: false,
+		allow_delete: false,
+	});
+});
+
+test('#205: una fila manual de Vehicle para Choferes con otro _ref no se pisa', async () => {
+	const manual: Row = {
+		_id: 'ar-vehicle-manual',
+		_ref: 'vehicle-choferes-alta-manual',
+		name: 'Vehículos chofer (manual)',
+		description: 'Alta a mano',
+		model_id: 'Vehicle',
+		group_id: 'g-choferes',
+		allow_read: true,
+		allow_create: false,
+		allow_update: false,
+		allow_delete: false,
+		is_active: true,
+	};
+	const store = base({ rights: [manual] });
+	const usuario: Row = { _id: 'u-chofer', name: 'E2E Chofer', email: 'e2e.chofer@test.local' };
+	const grupo = store.data['user-group']?.find((row) => row._ref === 'user-group-choferes');
+	if (grupo) grupo.user_ids = [usuario._id];
+	const result = await ensure_devoluciones_access(store);
+	expect(result.rights).toContain('vehicle-access-rights-choferes');
+	expect(store.data['access-rights']?.find((row) => row._id === 'ar-vehicle-manual')).toMatchObject({
+		_ref: 'vehicle-choferes-alta-manual',
+		name: 'Vehículos chofer (manual)',
+		description: 'Alta a mano',
+		model_id: 'Vehicle',
+		group_id: 'g-choferes',
+		allow_read: true,
+		allow_create: false,
+		allow_update: false,
+		allow_delete: false,
+		is_active: true,
+	});
+	const canon = store.data['access-rights']?.filter((row) => row._ref === 'vehicle-access-rights-choferes');
+	expect(canon).toHaveLength(1);
+	expect(canon?.[0]).toMatchObject({
+		allow_read: true,
+		allow_create: false,
+		allow_update: false,
+		allow_delete: false,
+		is_active: true,
+	});
+	await assert_http_access(store, usuario, 'vehicle', 'GET');
+	for (const method of ['POST', 'PUT', 'DELETE'] as const) {
+		await expect(assert_http_access(store, usuario, 'vehicle', method)).rejects.toBeInstanceOf(
+			HttpAccessDeniedError,
+		);
+	}
+	store.inserts.length = 0;
+	const second = await ensure_devoluciones_access(store);
+	expect(second.rights).toEqual([]);
+	expect(store.inserts.filter((call) => call.resource === 'access-rights')).toEqual([]);
+	expect(
+		store.data['access-rights']?.filter(
+			(row) =>
+				row.model_id === 'Vehicle' &&
+				(row.group_id === 'user-group-choferes' || row.group_id === 'g-choferes'),
+		),
+	).toHaveLength(2);
+});
+
+test('#205: un duplicado con otro _ref conserva la escritura manual y la fila nueva no la concede', async () => {
+	const manual: Row = {
+		_id: 'ar-vehicle-manual-write',
+		_ref: 'vehicle-choferes-alta-manual',
+		name: 'manual',
+		model_id: 'Vehicle',
+		group_id: 'user-group-choferes',
+		allow_read: true,
+		allow_create: false,
+		allow_update: true,
+		allow_delete: false,
+		is_active: true,
+	};
+	const store = base({ rights: [manual] });
+	const usuario: Row = { _id: 'u-chofer', name: 'E2E Chofer', email: 'e2e.chofer@test.local' };
+	const grupo = store.data['user-group']?.find((row) => row._ref === 'user-group-choferes');
+	if (grupo) grupo.user_ids = [usuario._id];
+	await ensure_devoluciones_access(store);
+	expect(store.data['access-rights']?.find((row) => row._id === 'ar-vehicle-manual-write')).toMatchObject({
+		allow_read: true,
+		allow_create: false,
+		allow_update: true,
+		allow_delete: false,
+	});
+	expect(store.data['access-rights']?.find((row) => row._ref === 'vehicle-access-rights-choferes')).toMatchObject({
+		allow_read: true,
+		allow_create: false,
+		allow_update: false,
+		allow_delete: false,
+	});
+	await assert_http_access(store, usuario, 'vehicle', 'GET');
+	await assert_http_access(store, usuario, 'vehicle', 'PUT');
+	for (const method of ['POST', 'DELETE'] as const) {
+		await expect(assert_http_access(store, usuario, 'vehicle', method)).rejects.toBeInstanceOf(
+			HttpAccessDeniedError,
+		);
+	}
+});
+
+test('#205: el _ref canónico de Vehicle|Choferes ya presente no se reescribe', async () => {
+	const previa: Row = {
+		_id: 'ar-vehicle-canon',
+		_ref: 'vehicle-access-rights-choferes',
+		name: 'viejo',
+		description: 'distinto',
+		model_id: 'Vehicle',
+		group_id: 'user-group-choferes',
+		allow_read: true,
+		allow_create: true,
+		allow_update: true,
+		allow_delete: true,
+		is_active: false,
+	};
+	const store = base({ rights: [previa] });
+	const result = await ensure_devoluciones_access(store);
+	expect(result.rights).not.toContain('vehicle-access-rights-choferes');
+	const rows = store.data['access-rights']?.filter((row) => row._ref === 'vehicle-access-rights-choferes');
+	expect(rows).toHaveLength(1);
+	expect(rows?.[0]).toMatchObject({
+		name: 'viejo',
+		description: 'distinto',
+		allow_read: true,
+		allow_create: true,
+		allow_update: true,
+		allow_delete: true,
+		is_active: false,
+	});
+	expect(store.updates.filter((call) => call.resource === 'access-rights')).toEqual([]);
 });
 
 test('#286: Gerencia General lee existencias y vehículos tras la siembra', async () => {

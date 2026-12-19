@@ -1541,6 +1541,7 @@ const SESSION_SCOPED_EXTRAS = new Set([
 	'ticketing-system-turn:attending_turn_for_box',
 	'ticketing-system-turn:boxes_attending_turns',
 	'ticketing-system-turn:box_turns_summary',
+	'ticketing-system-turn:read_print_settings',
 	'ticketing-system-turn:print_turn_ticket',
 	'citizen-report:reverse_geocode',
 	'purchase-order:replenish_from_order',
@@ -1616,6 +1617,7 @@ const READ_EXTRA_ACTIONS = new Set([
 	'process_preview',
 	'print_pdf_direct',
 	'print_turn_ticket',
+	'read_print_settings',
 	'parse_document',
 	'generate_close_report',
 ]);

@@ -1,8 +1,15 @@
 import { describe, expect, test } from 'bun:test';
 import { createServer, type AddressInfo } from 'node:net';
-import { is_public_extra_action } from './auth.ts';
+import { assert_http_access, HttpAccessDeniedError, is_public_extra_action } from './auth.ts';
 import extra_routes from './extra-routes.json';
-import { send_turn_ticket_raw, TURN_PRINTER_REF, TURN_TICKET_MAX_BYTES } from './turn-print.ts';
+import {
+	read_turn_print_settings,
+	send_turn_ticket_raw,
+	TURN_DIRECT_PRINT_REF,
+	TURN_NETWORK_ESCPOS_REF,
+	TURN_PRINTER_REF,
+	TURN_TICKET_MAX_BYTES,
+} from './turn-print.ts';
 import type { ImperiumStore } from './store.ts';
 
 function store_with(value: unknown): ImperiumStore {
@@ -88,5 +95,70 @@ describe('ticket de turno a impresora de red (#506)', () => {
 			action: 'print_turn_ticket',
 		});
 		expect(is_public_extra_action('ticketing-system-turn', 'print_turn_ticket')).toBe(false);
+	});
+});
+
+describe('ajustes de impresión del turno sin CRUD de Configuration', () => {
+	function store_with(values: Record<string, unknown>): ImperiumStore {
+		return {
+			find_where: async (_resource: string, where: { ref?: string }) => {
+				const ref = where.ref ?? '';
+				return ref in values ? { value: values[ref] } : null;
+			},
+		} as unknown as ImperiumStore;
+	}
+
+	test('devuelve los tres parámetros y null si faltan', async () => {
+		await expect(
+			read_turn_print_settings(
+				store_with({
+					[TURN_DIRECT_PRINT_REF]: true,
+					[TURN_PRINTER_REF]: '10.0.0.9:9100',
+					[TURN_NETWORK_ESCPOS_REF]: 'true',
+				}),
+			),
+		).resolves.toEqual({
+			direct: true,
+			network_printer: '10.0.0.9:9100',
+			network_escpos: 'true',
+		});
+		await expect(read_turn_print_settings(store_with({}))).resolves.toEqual({
+			direct: null,
+			network_printer: null,
+			network_escpos: null,
+		});
+	});
+
+	test('la ruta es de sesión y no es el CRUD de Configuration', async () => {
+		const route = (extra_routes as Array<Record<string, string>>).find(
+			(r) => r.resource === 'ticketing-system-turn' && r.action === 'read_print_settings',
+		);
+		expect(route).toEqual({
+			resource: 'ticketing-system-turn',
+			method: 'get',
+			path: '/print-settings',
+			action: 'read_print_settings',
+		});
+		expect(is_public_extra_action('ticketing-system-turn', 'read_print_settings')).toBe(false);
+		const cajero = { _id: 'u-caja', email: 'caja@empresa.com' };
+		const store = {
+			has: (resource: string) => resource === 'user-group' || resource === 'access-rights',
+			loc: (resource: string) => ({ resource }),
+			is_model_installed: () => true,
+			available_mongoose_models: () => [],
+			resource_for_model: () => null,
+			async *scan() {
+				yield [];
+			},
+		} as unknown as ImperiumStore;
+		await assert_http_access(store, cajero, 'ticketing-system-turn', 'GET', {
+			extra: true,
+			action: 'read_print_settings',
+		});
+		await expect(
+			assert_http_access(store, cajero, 'configuration', 'GET', {
+				rest: `/ref----${TURN_DIRECT_PRINT_REF}`,
+			}),
+		).rejects.toBeInstanceOf(HttpAccessDeniedError);
 	});
 });

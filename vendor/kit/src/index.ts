@@ -57,6 +57,55 @@ export * from './kirlet/amazon-schema.js';
 export * from './kirlet/amazon-lwa.js';
 export * from './kirlet/amazon-spapi.js';
 export * from './kirlet/amazon-conector.js';
+export * from './kirlet/shopify-env.js';
+export {
+  SHOPIFY_TECHNICAL_ID,
+  SHOPIFY_SCHEMA_VERSION,
+  SHOPIFY_SLUG,
+  TABLA_UBICACION_ALMACEN,
+  TABLA_VARIANTE_SHOPIFY,
+  TABLA_OPERACION_MASIVA,
+  tabla_evento_shopify,
+  tablas_shopify,
+  shopify_schema_bundle,
+  CAMPOS_SECRETOS_SHOPIFY,
+  PERMISOS_SHOPIFY,
+  WIDGETS_SHOPIFY,
+} from './kirlet/shopify-schema.js';
+export {
+  ShopifyOAuthError,
+  VersionCredencialError,
+  crear_pkce,
+  leer_state,
+  canjear_codigo,
+  renovar_token,
+  token_por_vencer,
+  CredencialesShopify,
+  CandadoPorCuenta,
+  state_oauth,
+} from './kirlet/shopify-oauth.js';
+export type {
+  TokenShopify,
+  FilaCredencial,
+  VistaCredencial,
+  OauthPendiente,
+} from './kirlet/shopify-oauth.js';
+export * from './kirlet/shopify-graphql.js';
+export * from './kirlet/shopify-inventory.js';
+export * from './kirlet/shopify-products.js';
+export * from './kirlet/shopify-orders.js';
+export * from './kirlet/shopify-fulfillment.js';
+export * from './kirlet/shopify-bulk.js';
+export { direccion_vencida, RETENCION_DIRECCION_DIAS } from './kirlet/shopify-webhooks.js';
+export * from './kirlet/shopify-webhooks.js';
+export * from './kirlet/shopify-connector.js';
+export { TABLA_OAUTH_PENDIENTE } from './kirlet/amazon-schema.js';
+export { firmar_state, url_autorizacion } from './kirlet/amazon-lwa.js';
+export * from './kirlet/mercadolibre-schema.js';
+export * from './kirlet/mercadolibre-oauth.js';
+export * from './kirlet/mercadolibre-ml.js';
+export * from './kirlet/mercadolibre-connector.js';
+export * from './kirlet/mercadolibre-full.js';
 export * from './kirlet/tienda-propia-schema.js';
 export * from './kirlet/tienda-propia.js';
 export * from './kirlet/serve.js';

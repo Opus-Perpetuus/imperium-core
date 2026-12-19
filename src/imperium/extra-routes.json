@@ -1897,6 +1897,12 @@
   },
   {
     "resource": "ticketing-system-turn",
+    "method": "get",
+    "path": "/print-settings",
+    "action": "read_print_settings"
+  },
+  {
+    "resource": "ticketing-system-turn",
     "method": "post",
     "path": "/print-ticket",
     "action": "print_turn_ticket"

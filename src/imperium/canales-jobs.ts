@@ -4,6 +4,7 @@
  * El token no se guarda: solo cuándo expira.
  */
 import { readFileSync } from 'node:fs';
+import type { OperacionFull, SnapshotFull } from '@opus-perpetuus/imperium-core-kit';
 import type { ImperiumDoc } from './envelope.ts';
 import { print_console_log } from './debug-request-log.ts';
 import { is_missing_relation, type ImperiumStore } from './store.ts';
@@ -14,6 +15,13 @@ import { ingerir_pedido_externo, type LineaExterna } from './canales-pedidos.ts'
 import { conciliar_publicaciones, purgar_bitacora } from './canales-conciliacion.ts';
 import { asegurar_almacen_fba, sincronizar_existencia_fba } from './amazon-fba-sync.ts';
 import { purgar_datos_comprador, registrar_pedido_amazon } from './amazon-pedidos.ts';
+import {
+	aplicar_evento_shopify,
+	correr_importacion_shopify,
+	es_consultor_importacion,
+	evento_shopify_accionable,
+} from './shopify-jobs.ts';
+import { JOBS_FULL, correr_barrido_full, correr_snapshot_full, puente_full } from './mercadolibre-full-jobs.ts';
 
 export const JOBS_CANALES = [
 	{ id: 'inbox', every_ms: 5_000 },
@@ -22,6 +30,8 @@ export const JOBS_CANALES = [
 	{ id: 'tokens', every_ms: 10 * 60_000 },
 	{ id: 'conciliacion', every_ms: 60 * 60_000 },
 	{ id: 'limpieza', every_ms: 24 * 60 * 60_000 },
+	{ id: 'importacion', every_ms: 15_000 },
+	...JOBS_FULL,
 ] as const;
 
 export const JOBS_AMAZON = [
@@ -78,6 +88,8 @@ export type PedidoConector = {
 	logistica?: string;
 	comisiones?: number;
 	facturacion?: 'individual' | 'global';
+	pack_id?: string;
+	direccion_enc?: string;
 	lineas: LineaConector[];
 };
 
@@ -87,6 +99,18 @@ export type AvisoCanal = {
 	topic: string;
 	resource: string;
 };
+
+export type AplicacionEvento =
+	| { tipo: 'pedido'; external_order_id: string }
+	| {
+			tipo: 'publicacion';
+			external_id: string;
+			sku?: string;
+			stock?: number;
+			estado?: string;
+			inventory_id?: string;
+	  }
+	| { tipo: 'listo' };
 
 export type ConectorJob = {
 	health(cuenta_id: string): Promise<SaludCuenta>;
@@ -102,6 +126,18 @@ export type ConectorJob = {
 		idempotency_key?: string;
 	}): Promise<{ ok: boolean }>;
 	renovar_token?(cuenta_id: string): Promise<{ expira_en: string }>;
+	aplicar_evento?(input: { cuenta: string; topic: string; resource: string }): Promise<AplicacionEvento>;
+	volcar_inbox?(store: ImperiumStore): Promise<number>;
+	sincronizar_full?(cuenta_id: string): Promise<OperacionFull[]>;
+	leer_stock_full?(cuenta_id: string, inventory_id: string): Promise<SnapshotFull>;
+	responder?(input: {
+		cuenta: string;
+		texto: string;
+		question_id?: string;
+		pack_id?: string;
+		buyer_id?: string;
+	}): Promise<{ ok: boolean }>;
+	ship?(input: { cuenta: string; pedido: string; etiqueta?: string }): Promise<{ ok: boolean }>;
 	tomar_avisos?(): Promise<AvisoCanal[]>;
 	cerrar_aviso?(dedupe_key: string): Promise<void>;
 	inventario_fba?(cuenta_id: string): Promise<Array<{ sku: string; fulfillable: number }>>;
@@ -111,6 +147,7 @@ export type ConectorJob = {
 
 export type RegistroConectores = {
 	para(canal: string): ConectorJob | null;
+	canales?: () => string[];
 };
 
 const registro = new Map<string, ConectorJob>();
@@ -120,7 +157,10 @@ export function registrar_conector_canal(canal: string, conector: ConectorJob): 
 }
 
 export function conectores_registrados(): RegistroConectores {
-	return { para: (canal) => registro.get(canal) ?? null };
+	return {
+		para: (canal) => registro.get(canal) ?? null,
+		canales: () => [...registro.keys()],
+	};
 }
 
 export function jobs_del_catalogo(catalog: {
@@ -197,6 +237,72 @@ function producto_de(productos: ImperiumDoc[], linea: LineaConector): string {
 	return text(hallado?._id);
 }
 
+async function volcar_inboxes(store: ImperiumStore, conectores: RegistroConectores): Promise<void> {
+	for (const canal of conectores.canales?.() ?? []) {
+		const volcar = conectores.para(canal)?.volcar_inbox;
+		if (volcar && (await hay_cuenta_activa(store, canal))) await volcar(store);
+	}
+}
+
+async function ingerir_desde_conector(
+	store: ImperiumStore,
+	conector: ConectorJob,
+	cuenta_id: string,
+	external_order_id: string,
+	ahora: Date,
+): Promise<void> {
+	const pedido = await conector.fetch_order({ cuenta: cuenta_id, external_order_id });
+	const productos = await productos_de_lineas(store, pedido.lineas);
+	const lineas: LineaExterna[] = [];
+	for (const linea of pedido.lineas) {
+		const producto_id = producto_de(productos, linea);
+		if (!producto_id) throw new Error('La línea no tiene producto en el catálogo.');
+		lineas.push({
+			external_line_id: text(linea.external_line_id),
+			producto_id,
+			cantidad: numero(linea.cantidad),
+			precio: numero(linea.precio),
+			publicacion_id: text(linea.sku) || undefined,
+		});
+	}
+	await ingerir_pedido_externo(
+		store,
+		{
+			cuenta_id,
+			external_order_id: text(pedido.external_order_id) || external_order_id,
+			pack_id: pedido.pack_id,
+			estado: pedido.estado,
+			estado_canal: pedido.estado_canal,
+			comprador_min: pedido.comprador_min,
+			moneda: pedido.moneda,
+			total: pedido.total,
+			logistica: pedido.logistica,
+			direccion_enc: pedido.direccion_enc,
+			lineas,
+		},
+		() => ahora,
+	);
+}
+
+async function upsert_publicacion_canal(
+	store: ImperiumStore,
+	cuenta_id: string,
+	aplicado: Extract<AplicacionEvento, { tipo: 'publicacion' }>,
+): Promise<void> {
+	if (!store.has(PUBLICACION)) return;
+	const previa = await store.find_where(PUBLICACION, { cuenta_id, external_id: aplicado.external_id });
+	const patch = {
+		cuenta_id,
+		external_id: aplicado.external_id,
+		stock_publicado: aplicado.stock ?? numero(previa?.stock_publicado),
+		estado: aplicado.estado || text(previa?.estado) || 'activo',
+		inventory_id: aplicado.inventory_id || text(previa?.inventory_id) || null,
+		producto_id: text(previa?.producto_id) || null,
+	};
+	if (previa) await store.update(PUBLICACION, text(previa._id), patch);
+	else await store.insert(PUBLICACION, { ...patch, is_active: true });
+}
+
 async function traer_avisos(store: ImperiumStore, conectores: RegistroConectores): Promise<void> {
 	const cuentas = await filas(store, CUENTA);
 	const vistos = new Set<ConectorJob>();
@@ -239,6 +345,7 @@ export async function correr_inbox(
 	conectores: RegistroConectores,
 	ahora: Date = new Date(),
 ): Promise<{ aplicados: number }> {
+	await volcar_inboxes(store, conectores);
 	await traer_avisos(store, conectores);
 	if (!store.has(EVENTO)) return { aplicados: 0 };
 	const { rows: nuevos } = await store.find_many(EVENTO, {
@@ -249,6 +356,7 @@ export async function correr_inbox(
 	});
 	if (!nuevos.length) return { aplicados: 0 };
 	const cuentas = await filas(store, CUENTA);
+	const shopify_activa = cuentas.some((item) => text(item.canal) === 'shopify' && item.is_active !== false);
 	let aplicados = 0;
 	for (const row of nuevos) {
 		const id = text(row._id);
@@ -258,15 +366,45 @@ export async function correr_inbox(
 		const cuenta = cuentas.find((item) => text(item.external_account_id) === text(row.cuenta_ext));
 		const conector = cuenta ? conectores.para(text(cuenta.canal)) : null;
 		const conector_aviso = conectores.para(text(row.conector)) ?? conector;
-		if (!TOPICS_PEDIDO.has(topic)) {
+		if ((text(cuenta?.canal) === 'shopify' || text(row.conector) === 'shopify') && (!shopify_activa || !conector)) {
+			await store.update(EVENTO, id, { estado: 'aplicado' });
+			if (conector_aviso) await cerrar(conector_aviso, text(row.dedupe_key));
+			aplicados += 1;
+			continue;
+		}
+		if (cuenta && evento_shopify_accionable(text(cuenta.canal), topic) && conector) {
+			await store.update(EVENTO, id, { estado: 'procesando', intentos: numero(row.intentos) + 1 });
+			try {
+				await aplicar_evento_shopify(
+					store,
+					{
+						cuenta_id: text(cuenta._id),
+						shop: text(cuenta.external_account_id),
+						topic,
+						resource: text(row.resource),
+						payload: text(row.payload),
+					},
+					conector,
+				);
+				await store.update(EVENTO, id, { estado: 'aplicado' });
+				aplicados += 1;
+			} catch (err) {
+				await store.update(EVENTO, id, { estado: 'error' });
+				await aviso(store, text(cuenta._id), `inbox:${id}`, ahora);
+				print_console_log('error', `canales inbox: ${err instanceof Error ? err.message : String(err)}`);
+			}
+			continue;
+		}
+		const es_orden = TOPICS_PEDIDO.has(topic);
+		if (!es_orden && !(cuenta && conector?.aplicar_evento)) {
 			await store.update(EVENTO, id, { estado: 'aplicado' });
 			if (conector_aviso) await cerrar(conector_aviso, text(row.dedupe_key));
 			aplicados += 1;
 			continue;
 		}
 		if (!cuenta || !conector) continue;
-		const external_order_id = text(row.resource).split('/').filter(Boolean).at(-1) ?? '';
-		if (!external_order_id) {
+		const external_order_id = es_orden ? (text(row.resource).split('/').filter(Boolean).at(-1) ?? '') : '';
+		if (es_orden && !external_order_id) {
 			await store.update(EVENTO, id, { estado: 'aplicado' });
 			await cerrar(conector, text(row.dedupe_key));
 			aplicados += 1;
@@ -274,54 +412,59 @@ export async function correr_inbox(
 		}
 		await store.update(EVENTO, id, { estado: 'procesando', intentos: numero(row.intentos) + 1 });
 		try {
-			const pedido = await conector.fetch_order({
-				cuenta: text(cuenta._id),
-				external_order_id,
-			});
-			const productos = await productos_de_lineas(store, pedido.lineas);
-			const lineas: LineaExterna[] = [];
-			for (const linea of pedido.lineas) {
-				const producto_id = producto_de(productos, linea);
-				if (!producto_id) throw new Error('La línea no tiene producto en el catálogo.');
-				lineas.push({
-					external_line_id: text(linea.external_line_id),
-					producto_id,
-					cantidad: numero(linea.cantidad),
-					precio: numero(linea.precio),
-					publicacion_id: text(linea.sku) || undefined,
+			if (es_orden && text(cuenta.canal) === 'amazon') {
+				const pedido = await conector.fetch_order({
+					cuenta: text(cuenta._id),
+					external_order_id,
 				});
-			}
-			if (text(cuenta.canal) === 'amazon') {
+				const productos = await productos_de_lineas(store, pedido.lineas);
+				const lineas: LineaExterna[] = [];
+				for (const linea of pedido.lineas) {
+					const producto_id = producto_de(productos, linea);
+					if (!producto_id) throw new Error('La línea no tiene producto en el catálogo.');
+					lineas.push({
+						external_line_id: text(linea.external_line_id),
+						producto_id,
+						cantidad: numero(linea.cantidad),
+						precio: numero(linea.precio),
+						publicacion_id: text(linea.sku) || undefined,
+					});
+				}
 				const origen = cuenta.almacenes_origen;
 				const almacen_mfn = Array.isArray(origen) ? text(origen[0]) : text(origen);
 				const fba = await asegurar_almacen_fba(store, text(cuenta._id), text(cuenta.alias));
-				await registrar_pedido_amazon(store, {
-					cuenta_id: text(cuenta._id),
-					external_order_id: text(pedido.external_order_id),
-					estado: text(pedido.estado) || 'pagado',
-					estado_canal: pedido.estado_canal,
-					comprador_min: pedido.comprador_min,
-					moneda: pedido.moneda,
-					total: pedido.total,
-					comisiones: pedido.comisiones,
-					logistica: pedido.logistica,
-					facturacion: pedido.facturacion === 'individual' ? 'individual' : 'global',
-					lineas,
-					almacen_mfn,
-					almacen_fba: text(fba._id),
-				}, () => ahora);
+				await registrar_pedido_amazon(
+					store,
+					{
+						cuenta_id: text(cuenta._id),
+						external_order_id: text(pedido.external_order_id),
+						estado: text(pedido.estado) || 'pagado',
+						estado_canal: pedido.estado_canal,
+						comprador_min: pedido.comprador_min,
+						moneda: pedido.moneda,
+						total: pedido.total,
+						comisiones: pedido.comisiones,
+						logistica: pedido.logistica,
+						facturacion: pedido.facturacion === 'individual' ? 'individual' : 'global',
+						lineas,
+						almacen_mfn,
+						almacen_fba: text(fba._id),
+					},
+					() => ahora,
+				);
+			} else if (es_orden) {
+				await ingerir_desde_conector(store, conector, text(cuenta._id), external_order_id, ahora);
 			} else {
-				await ingerir_pedido_externo(store, {
-					cuenta_id: text(cuenta._id),
-					external_order_id: text(pedido.external_order_id),
-					estado: pedido.estado,
-					estado_canal: pedido.estado_canal,
-					comprador_min: pedido.comprador_min,
-					moneda: pedido.moneda,
-					total: pedido.total,
-					logistica: pedido.logistica,
-					lineas,
-				}, () => ahora);
+				const aplicado = await conector.aplicar_evento!({
+					cuenta: text(cuenta._id),
+					topic,
+					resource: text(row.resource),
+				});
+				if (aplicado.tipo === 'pedido') {
+					await ingerir_desde_conector(store, conector, text(cuenta._id), aplicado.external_order_id, ahora);
+				} else if (aplicado.tipo === 'publicacion') {
+					await upsert_publicacion_canal(store, text(cuenta._id), aplicado);
+				}
 			}
 			await store.update(EVENTO, id, { estado: 'aplicado' });
 			await cerrar(conector, text(row.dedupe_key));
@@ -414,6 +557,24 @@ export async function correr_outbox(
 					idempotency_key: llave,
 				});
 				if (!resultado.ok) throw new Error('el canal rechazó el precio');
+			} else if (text(row.tipo) === 'responder' && conector.responder) {
+				const cuerpo = payload as { texto?: string; question_id?: string; pack_id?: string; buyer_id?: string };
+				const resultado = await conector.responder({
+					cuenta: text(row.cuenta_id),
+					texto: text(cuerpo.texto),
+					question_id: text(cuerpo.question_id) || undefined,
+					pack_id: text(cuerpo.pack_id) || undefined,
+					buyer_id: text(cuerpo.buyer_id) || undefined,
+				});
+				if (!resultado.ok) throw new Error('el canal rechazó la respuesta');
+			} else if (text(row.tipo) === 'confirmar_envio' && conector.ship) {
+				const cuerpo = payload as { pedido?: string; etiqueta?: string };
+				const resultado = await conector.ship({
+					cuenta: text(row.cuenta_id),
+					pedido: text(cuerpo.pedido),
+					etiqueta: text(cuerpo.etiqueta) || undefined,
+				});
+				if (!resultado.ok) throw new Error('el canal rechazó la etiqueta');
 			} else {
 				throw new Error('el conector no atiende este trabajo');
 			}
@@ -608,8 +769,20 @@ export async function correr_job_canales(
 	else if (id === 'tokens') await correr_tokens(store, conectores, ahora);
 	else if (id === 'conciliacion') await correr_conciliacion(store, ahora);
 	else if (id === 'limpieza') await correr_limpieza(store, ahora, conectores);
+	else if (id === 'importacion') {
+		const shopify = conectores.para('shopify');
+		if (shopify && es_consultor_importacion(shopify) && (await hay_cuenta_activa(store, 'shopify'))) {
+			await correr_importacion_shopify(store, shopify);
+		}
+	}
 	else if (id === 'fba') await correr_fba(store, conectores);
 	else if (id === 'finanzas') await correr_finanzas(store, conectores, ahora);
+	else if (id === 'full-barrido' || id === 'full-snapshot') {
+		if (!(await hay_cuenta_activa(store, 'mercadolibre'))) return;
+		const puente = puente_full(conectores.para('mercadolibre'));
+		if (id === 'full-barrido') await correr_barrido_full(store, puente, ahora);
+		else await correr_snapshot_full(store, puente, ahora);
+	}
 }
 
 function jobs_desde_archivo(): Array<{ id: string; every_ms: number }> {
