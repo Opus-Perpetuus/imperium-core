@@ -76,7 +76,7 @@ export async function read_mercadopago_gateway(source: GatewaySource): Promise<M
 	const config = parse_terminal_config(row.config_json);
 	const access_token = text(config.access_token);
 	if (!access_token) throw new Error(NO_GATEWAY);
-	return { access_token, webhook_secret: text(config.webhook_secret), test_mode: access_token.startsWith('TEST-') };
+	return { access_token, webhook_secret: text(config.webhook_secret), test_mode: config.test_mode === true };
 }
 
 export function read_card_terminal(session: Record<string, unknown> | null | undefined): CardTerminalConfig {

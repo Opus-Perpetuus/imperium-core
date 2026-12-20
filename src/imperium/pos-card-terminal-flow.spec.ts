@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { createHmac } from 'node:crypto';
 import { create_simulated_terminal, SECRET_MASK } from './pos-card-terminal.ts';
+import { MP_VIRTUAL_TERMINAL } from './pos-card-terminal-mercadopago.ts';
 import {
 	cancel_terminal_charge,
 	card_terminal_view,
@@ -71,7 +72,7 @@ function signed_headers(data_id: string, secret = SECRET, request_id = 'req-1', 
 
 describe('pasarela de la tienda como fuente del token', () => {
 	test('lee token y secreto de la fila mercadopago', async () => {
-		const g = gateway();
+		const g = gateway({ adapter: 'mercadopago', is_active: 1, config_json: { access_token: TOKEN, webhook_secret: SECRET, test_mode: true } });
 		expect(await read_mercadopago_gateway(g.source)).toEqual({ access_token: TOKEN, webhook_secret: SECRET, test_mode: true });
 		expect(g.asked).toEqual(['mercadopago']);
 	});
@@ -93,6 +94,18 @@ describe('pasarela de la tienda como fuente del token', () => {
 	test('config_json como texto y token de producción', async () => {
 		const g = gateway({ is_active: true, config_json: JSON.stringify({ access_token: 'APP_USR-1', webhook_secret: SECRET }) });
 		expect((await read_mercadopago_gateway(g.source)).test_mode).toBe(false);
+	});
+
+	test('el prefijo del token no cambia el modo; sin test_mode es producción', async () => {
+		const read = async (config_json: unknown) => read_mercadopago_gateway(gateway({ is_active: 1, config_json }).source);
+		expect((await read({ access_token: TOKEN, webhook_secret: SECRET, test_mode: false })).test_mode).toBe(false);
+		expect((await read({ access_token: TOKEN, webhook_secret: SECRET })).test_mode).toBe(false);
+		expect((await read({ access_token: 'TEST-otro-falso', webhook_secret: SECRET, test_mode: null })).test_mode).toBe(false);
+		expect((await read({ access_token: 'TEST-otro-falso', webhook_secret: SECRET, test_mode: 1 })).test_mode).toBe(false);
+		expect((await read({ access_token: 'TEST-otro-falso', webhook_secret: SECRET, test_mode: 'true' })).test_mode).toBe(false);
+		expect((await read({ access_token: 'APP_USR-token-falso', webhook_secret: SECRET, test_mode: true })).test_mode).toBe(true);
+		expect((await read(JSON.stringify({ access_token: 'APP_USR-token-falso', webhook_secret: SECRET, test_mode: true }))).test_mode).toBe(true);
+		expect((await read(JSON.stringify({ access_token: TOKEN, webhook_secret: SECRET }))).test_mode).toBe(false);
 	});
 
 	test('fuente SQL consulta la tabla de la tienda por slug; sin tabla no consulta', async () => {
@@ -177,6 +190,42 @@ describe('cobrar, consultar y cancelar en Mercado Pago Point', () => {
 		expect(view.charge.status).toBe(status);
 		expect(view.charge.action_required).toBe(action_required);
 		expect(view.payment).toBeNull();
+	});
+
+	test('casilla encendida: token APP_USR y terminal virtual crean la order', async () => {
+		const sent: Array<{ url: string; method: string; body: unknown }> = [];
+		const fetch = async (url: string, init?: RequestInit) => {
+			sent.push({ url, method: String(init?.method), body: init?.body ? JSON.parse(String(init.body)) : undefined });
+			return new Response(JSON.stringify({ id: 'ORD01ABC', status: 'created', external_reference: 'T-100', total_amount: '250.00' }), { status: 201 });
+		};
+		const g = gateway({
+			adapter: 'mercadopago',
+			is_active: 1,
+			config_json: { access_token: 'APP_USR-token-falso', webhook_secret: SECRET, test_mode: true },
+		});
+		const view = await charge(deps({ gateways: g.source, fetch }), { adapter: 'mercadopago_point', terminal_id: MP_VIRTUAL_TERMINAL });
+		expect(view.charge).toMatchObject({ id: 'ORD01ABC', status: 'pendiente', amount: 250 });
+		expect(sent).toHaveLength(1);
+		expect(sent[0].method).toBe('POST');
+		expect(sent[0].url).toBe('https://api.mercadopago.com/v1/orders');
+		expect((sent[0].body as { config: { point: { terminal_id: string } } }).config.point.terminal_id).toBe(MP_VIRTUAL_TERMINAL);
+	});
+
+	test('casilla apagada o ausente rechaza la terminal virtual aunque el token sea TEST-', async () => {
+		const mp = fake_mp(['processed']);
+		const rows = [
+			{ access_token: TOKEN, webhook_secret: SECRET, test_mode: false },
+			{ access_token: TOKEN, webhook_secret: SECRET },
+			{ access_token: 'TEST-otro-falso', webhook_secret: SECRET, test_mode: null },
+			{ access_token: 'TEST-otro-falso', webhook_secret: SECRET, test_mode: 'true' },
+		];
+		for (const config_json of rows) {
+			const d = deps({ gateways: gateway({ is_active: 1, config_json }).source, fetch: mp.fetch });
+			await expect(charge(d, { adapter: 'mercadopago_point', terminal_id: MP_VIRTUAL_TERMINAL })).rejects.toThrow(
+				'La terminal virtual de prueba solo se usa en modo prueba',
+			);
+		}
+		expect(mp.sent).toHaveLength(0);
 	});
 
 	test('sin pasarela no llama a Mercado Pago', async () => {
@@ -273,6 +322,26 @@ describe('webhook orders de Mercado Pago', () => {
 		const again = await handle_mp_orders_webhook(d, { headers: signed_headers('ORD01ABC'), query: new URLSearchParams(), body });
 		expect(again.body.status).toBe('aprobado');
 		expect(d.charges.rows.size).toBe(1);
+	});
+
+	test('firma inválida, secreto vacío o secreto test: 401 con la casilla apagada y también encendida', async () => {
+		const mp = fake_mp(['processed']);
+		const query = new URLSearchParams('data.id=ORD01ABC');
+		const hook = (config_json: Record<string, unknown>, headers: Headers) =>
+			handle_mp_orders_webhook(deps({ gateways: gateway({ is_active: 1, config_json }).source, fetch: mp.fetch }), { headers, query, body });
+		const cases: Array<[Record<string, unknown>, Headers]> = [
+			[{ access_token: TOKEN, webhook_secret: SECRET, test_mode: false }, signed_headers('ORD01ABC', 'secreto-equivocado')],
+			[{ access_token: TOKEN, webhook_secret: '' }, signed_headers('ORD01ABC', '')],
+			[{ access_token: TOKEN }, new Headers()],
+			[{ access_token: 'TEST-otro-falso', webhook_secret: 'test', test_mode: false }, signed_headers('ORD01ABC', 'no-es-test')],
+			[{ access_token: 'APP_USR-token-falso', webhook_secret: SECRET, test_mode: true }, signed_headers('ORD01ABC', 'otro')],
+			[{ access_token: 'APP_USR-token-falso', webhook_secret: '', test_mode: true }, signed_headers('ORD01ABC', '')],
+			[{ access_token: 'APP_USR-token-falso', webhook_secret: 'test', test_mode: true }, signed_headers('ORD01ABC', 'no-es-test')],
+		];
+		for (const [config_json, headers] of cases) {
+			expect(await hook(config_json, headers)).toEqual({ status: 401, body: { received: false } });
+		}
+		expect(mp.sent).toHaveLength(0);
 	});
 
 	test('firma inválida, sin cabeceras o sin pasarela: 401 y sin llamar a Mercado Pago', async () => {

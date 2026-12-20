@@ -1,7 +1,9 @@
 /**
- * Mercado Pago Point por la Orders API en modo PDV. La terminal virtual de
- * prueba solo se usa con `test_mode`: en producción falta la terminal y se
- * rechaza el cobro en vez de mandarlo a una terminal que no existe.
+ * Mercado Pago Point por la Orders API en modo PDV. `test_mode` viene de la
+ * casilla «Modo prueba» (`config_json.test_mode`) de la pasarela, no del
+ * prefijo del token. La terminal virtual de prueba solo se usa con ese modo:
+ * en producción falta la terminal y se rechaza el cobro en vez de mandarlo
+ * a una terminal que no existe.
  */
 import {
 	amount_string,
