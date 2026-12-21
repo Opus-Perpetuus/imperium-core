@@ -81,6 +81,7 @@ import { list_projection_keys } from './list-projection.ts';
 import { is_base_subject_slug } from './subject-runtime.ts';
 import { icon_search_terms_es } from './font-awesome-icon-search-es.ts';
 import { to_coronium_icon } from './coronium-icons.ts';
+import { encolar_aviso_usuario, pg_orquestador_backend } from './orquestador-outbox.ts';
 
 export { is_record_id };
 
@@ -6735,6 +6736,7 @@ export class ImperiumStore {
 		this.queue_search_all(resource, created);
 		await record_document_history(this, resource, null, created).catch(() => undefined);
 		invalidate_resource(resource);
+		await encolar_aviso_usuario(() => pg_orquestador_backend(this.sql), resource, null, created);
 		return created;
 	}
 
@@ -6781,6 +6783,7 @@ export class ImperiumStore {
 		if (saved) this.queue_search_all(resource, saved);
 		if (saved) await record_document_history(this, resource, existing, saved).catch(() => undefined);
 		if (saved) invalidate_resource(resource);
+		if (saved) await encolar_aviso_usuario(() => pg_orquestador_backend(this.sql), resource, existing, saved);
 		return saved;
 	}
 

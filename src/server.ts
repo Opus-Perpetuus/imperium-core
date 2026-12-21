@@ -39,6 +39,7 @@ import { start_subject_auto_update } from './imperium/subject-auto-update.ts';
 import { start_image_autoscan } from './imperium/subject-image-autoscan.ts';
 import { subject_files } from './imperium/subject-files.ts';
 import { start_support_sync } from './imperium/support-bridge.ts';
+import { start_orquestador_sync } from './imperium/orquestador-outbox.ts';
 import { seed_new_install } from './imperium/module-data.ts';
 import { fetch_subject_schemas } from './imperium/install-schemas.ts';
 import {
@@ -1158,6 +1159,9 @@ start_image_autoscan(imperium.store, sql);
 
 // Reintentos hacia el soporte en Odoo. Solo con TKSUPPORT en el entorno.
 start_support_sync(imperium.store);
+
+// Directorio del orquestador multi-tenant. Solo con IMPERIUM_ORQUESTADOR_* en el entorno.
+start_orquestador_sync(sql);
 
 // Caducidad de los mensajes temporales y limpieza de subidas del chat sin ligar.
 start_chat_jobs(imperium.store);
