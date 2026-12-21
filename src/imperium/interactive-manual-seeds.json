@@ -4231,7 +4231,7 @@
   {
     "_ref": "interactive-manual-flow-pos-pos-captura-tallas",
     "name": "Captura de tallas por categoría y cobro en un toque",
-    "description": "El cajero filtra el catálogo por categoría padre/hija (antes «Por tallas»), agrega varias tallas seguidas y cobra con «Exacto» (#303, a8df357b9).",
+    "description": "El cajero toca la categoría padre de tallas, marca una o varias tallas (se suman), vuelve a «Todos», agrega varias tallas seguidas y cobra con «Exacto» (#303, a8df357b9).",
     "icon": "fa-cash-register",
     "module_model_id": "PosSession",
     "is_default_for_module": true,
@@ -4294,11 +4294,11 @@
       {
         "order": 6,
         "step_id": "pos-captura-tallas-paso-6",
-        "title": "Haz clic en «Ver todos los productos sin agrupar»",
-        "body": "«Todos» quita el filtro de categorías; arriba salen las categorías padre (pos-categoria) y, al tocar una, sus hijas con productos (pos-subcategoria)",
+        "title": "Haz clic en el control señalado",
+        "body": "Toca la categoría padre de tallas; abajo salen sus tallas con productos y el catálogo deja solo lo de esa categoría",
         "route": "/internal/pos",
         "route_kind": "heredada",
-        "anchor_attr": "pos-categoria-todos",
+        "anchor_attr": "pos-categoria",
         "action_hint": "click",
         "placement": "auto"
       },
@@ -4306,10 +4306,10 @@
         "order": 7,
         "step_id": "pos-captura-tallas-paso-7",
         "title": "Haz clic en el control señalado",
-        "body": "Agrega la talla 2 del grupo a la venta",
+        "body": "Marca la talla 2; el catálogo deja solo los productos de esa talla",
         "route": "/internal/pos",
         "route_kind": "heredada",
-        "anchor_attr": "pos-catalogo-producto",
+        "anchor_attr": "pos-subcategoria",
         "action_hint": "click",
         "placement": "auto"
       },
@@ -4317,10 +4317,10 @@
         "order": 8,
         "step_id": "pos-captura-tallas-paso-8",
         "title": "Haz clic en el control señalado",
-        "body": "Otro toque agrega la talla XG",
+        "body": "Marca también XG; las tallas marcadas se suman",
         "route": "/internal/pos",
         "route_kind": "heredada",
-        "anchor_attr": "pos-catalogo-producto",
+        "anchor_attr": "pos-subcategoria",
         "action_hint": "click",
         "placement": "auto"
       },
@@ -4328,7 +4328,7 @@
         "order": 9,
         "step_id": "pos-captura-tallas-paso-9",
         "title": "Espera a que cargue la pantalla",
-        "body": "Espera a que cargue la pantalla.",
+        "body": "Con 2 y XG marcadas se ven las dos tallas y la 4 sigue fuera",
         "route": "/internal/pos",
         "route_kind": "heredada",
         "action_hint": "observe",
@@ -4337,6 +4337,70 @@
       {
         "order": 10,
         "step_id": "pos-captura-tallas-paso-10",
+        "title": "Haz clic en «Ver todos los productos sin agrupar»",
+        "body": "«Todos» quita el filtro y regresa el catálogo completo",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-categoria-todos",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 11,
+        "step_id": "pos-captura-tallas-paso-11",
+        "title": "Haz clic en el control señalado",
+        "body": "Agrega la talla 2 a la venta",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-catalogo-producto",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 12,
+        "step_id": "pos-captura-tallas-paso-12",
+        "title": "Haz clic en el control señalado",
+        "body": "Otro toque agrega la talla 4",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-catalogo-producto",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 13,
+        "step_id": "pos-captura-tallas-paso-13",
+        "title": "Haz clic en el control señalado",
+        "body": "Y otro, la talla XG",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "anchor_attr": "pos-catalogo-producto",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 14,
+        "step_id": "pos-captura-tallas-paso-14",
+        "title": "Revisa «3 líneas»",
+        "body": "La venta suma tres líneas, una por talla",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 15,
+        "step_id": "pos-captura-tallas-paso-15",
+        "title": "Revisa «3 unidades»",
+        "body": "La venta suma tres unidades, una por talla",
+        "route": "/internal/pos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 16,
+        "step_id": "pos-captura-tallas-paso-16",
         "title": "Haz clic en «Cobrar ahora»",
         "body": "Haz clic en «Cobrar ahora».",
         "route": "/internal/pos",
@@ -4346,8 +4410,8 @@
         "placement": "auto"
       },
       {
-        "order": 11,
-        "step_id": "pos-captura-tallas-paso-11",
+        "order": 17,
+        "step_id": "pos-captura-tallas-paso-17",
         "title": "Haz clic en el control señalado",
         "body": "Efectivo exacto en un toque (también hay redondeos y billetes que cubren el total)",
         "route": "/internal/pos",
@@ -4358,8 +4422,8 @@
         "placement": "auto"
       },
       {
-        "order": 12,
-        "step_id": "pos-captura-tallas-paso-12",
+        "order": 18,
+        "step_id": "pos-captura-tallas-paso-18",
         "title": "Haz clic en el control señalado",
         "body": "Cobra; el ticket se arma con la plantilla ya cargada al abrir el cobro y sale por la impresora directa si hay una",
         "route": "/internal/pos",
@@ -4369,8 +4433,8 @@
         "placement": "auto"
       },
       {
-        "order": 13,
-        "step_id": "pos-captura-tallas-paso-13",
+        "order": 19,
+        "step_id": "pos-captura-tallas-paso-19",
         "title": "Revisa «Su cambio»",
         "body": "Revisa «Su cambio».",
         "route": "/internal/pos",
