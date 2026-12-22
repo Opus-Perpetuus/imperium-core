@@ -21036,7 +21036,7 @@
           "path": "/canal-shopify",
           "collection": "shopify-credencial",
           "model_file": "subjects/canal-shopify/shopify-credencial",
-          "icon": "fa-key",
+          "icon": "key",
           "columns": [
             {
               "name": "cuenta_id",
@@ -21096,7 +21096,7 @@
           "path": "/canal-shopify/ubicaciones",
           "collection": "shopify-ubicacion",
           "model_file": "subjects/canal-shopify/shopify-ubicacion",
-          "icon": "fa-warehouse",
+          "icon": "warehouse",
           "columns": [
             {
               "name": "cuenta_id",
@@ -21140,7 +21140,7 @@
           "path": "/canal-shopify/variantes",
           "collection": "shopify-variante",
           "model_file": "subjects/canal-shopify/shopify-variante",
-          "icon": "fa-shirt",
+          "icon": "shirt",
           "columns": [
             {
               "name": "cuenta_id",
@@ -21200,7 +21200,7 @@
           "path": "/canal-shopify/eventos",
           "collection": "shopify-evento",
           "model_file": "subjects/canal-shopify/shopify-evento",
-          "icon": "fa-inbox",
+          "icon": "inbox",
           "columns": [
             {
               "name": "conector",
@@ -21244,7 +21244,7 @@
           "path": "/canal-shopify/importaciones",
           "collection": "shopify-masivo",
           "model_file": "subjects/canal-shopify/shopify-masivo",
-          "icon": "fa-file-import",
+          "icon": "file-earmark-arrow-down",
           "columns": [
             {
               "name": "cuenta_id",
@@ -21950,7 +21950,7 @@
           "path": "/canal-mercadolibre",
           "collection": "cuenta-ml",
           "model_file": "subjects/canal-mercadolibre/cuenta-ml",
-          "icon": "fa-bag-shopping",
+          "icon": "bag",
           "columns": [
             {
               "name": "alias",
@@ -22002,7 +22002,7 @@
           "path": "/canal-mercadolibre/publicaciones",
           "collection": "publicacion-ml",
           "model_file": "subjects/canal-mercadolibre/publicacion-ml",
-          "icon": "fa-bullhorn",
+          "icon": "megaphone",
           "columns": [
             {
               "name": "external_id",
@@ -22062,7 +22062,7 @@
           "path": "/canal-mercadolibre/bandeja",
           "collection": "bandeja-ml",
           "model_file": "subjects/canal-mercadolibre/bandeja-ml",
-          "icon": "fa-comments",
+          "icon": "chats",
           "columns": [
             {
               "name": "tipo",
@@ -22106,7 +22106,7 @@
           "path": "/canal-mercadolibre/postventa",
           "collection": "postventa-ml",
           "model_file": "subjects/canal-mercadolibre/postventa-ml",
-          "icon": "fa-undo",
+          "icon": "arrow-counterclockwise",
           "columns": [
             {
               "name": "tipo",
@@ -22149,7 +22149,7 @@
           "name": "Cuentas",
           "menu_ref": "canal-mercadolibre-cuentas",
           "path": "/canal-mercadolibre",
-          "icon": "fa-bag-shopping",
+          "icon": "bag",
           "parent_ref": "canal-mercadolibre-menu-root",
           "resources": [
             "cuenta-ml"
@@ -22159,7 +22159,7 @@
           "name": "Publicaciones",
           "menu_ref": "canal-mercadolibre-publicaciones",
           "path": "/canal-mercadolibre/publicaciones",
-          "icon": "fa-bullhorn",
+          "icon": "megaphone",
           "parent_ref": "canal-mercadolibre-menu-root",
           "resources": [
             "publicacion-ml"
@@ -22169,7 +22169,7 @@
           "name": "Preguntas y mensajes",
           "menu_ref": "canal-mercadolibre-bandeja",
           "path": "/canal-mercadolibre/bandeja",
-          "icon": "fa-comments",
+          "icon": "chats",
           "parent_ref": "canal-mercadolibre-menu-root",
           "resources": [
             "bandeja-ml"
@@ -22179,7 +22179,7 @@
           "name": "Reclamos y devoluciones",
           "menu_ref": "canal-mercadolibre-postventa",
           "path": "/canal-mercadolibre/postventa",
-          "icon": "fa-undo",
+          "icon": "arrow-counterclockwise",
           "parent_ref": "canal-mercadolibre-menu-root",
           "resources": [
             "postventa-ml"

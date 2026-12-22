@@ -347,7 +347,7 @@
     "_ref": "interactive-manual-flow-canal-shopify-canal-shopify-conectar",
     "name": "Conectar una tienda Shopify",
     "description": "El conector arma el enlace de autorización de la tienda, mapea una ubicación a un almacén y muestra el precio de canal en pesos.",
-    "icon": "fa-book-open",
+    "icon": "book-half",
     "is_default_for_module": true,
     "is_active": true,
     "steps": [
@@ -3684,7 +3684,7 @@
     "_ref": "interactive-manual-flow-mercadolibre-mercadolibre-bandeja",
     "name": "Responder una pregunta de Mercado Libre",
     "description": "La bandeja muestra la pregunta y la persona escribe la respuesta a mano.",
-    "icon": "fa-bag-shopping",
+    "icon": "bag",
     "is_default_for_module": true,
     "is_active": true,
     "steps": [
@@ -3728,7 +3728,7 @@
     "_ref": "interactive-manual-flow-mercadolibre-mercadolibre-etiqueta",
     "name": "Etiquetas ME2 y Flex",
     "description": "El pedido ME2 ofrece PDF y ZPL. Flex avisa que la entrega es propia.",
-    "icon": "fa-bag-shopping",
+    "icon": "bag",
     "is_default_for_module": true,
     "is_active": true,
     "steps": [
@@ -3771,7 +3771,7 @@
     "_ref": "interactive-manual-flow-mercadolibre-mercadolibre-full",
     "name": "Tablero de Mercado Libre Full",
     "description": "La cuenta muestra cobertura, el envío apartado y la diferencia de lo recibido.",
-    "icon": "fa-bag-shopping",
+    "icon": "bag",
     "is_default_for_module": true,
     "is_active": true,
     "steps": [
@@ -3870,7 +3870,7 @@
     "_ref": "interactive-manual-flow-mercadolibre-mercadolibre-postventa",
     "name": "Ver una devolución de Mercado Libre",
     "description": "El reclamo queda en reclamo y la persona abre el estado de la devolución.",
-    "icon": "fa-bag-shopping",
+    "icon": "bag",
     "is_default_for_module": true,
     "is_active": true,
     "steps": [
@@ -3902,7 +3902,7 @@
     "_ref": "interactive-manual-flow-mercadolibre-mercadolibre-vincular",
     "name": "Vincular una publicación de Mercado Libre",
     "description": "La persona abre las publicaciones, ve una sin vínculo y la marca con el inventory de Full.",
-    "icon": "fa-bag-shopping",
+    "icon": "bag",
     "is_default_for_module": true,
     "is_active": true,
     "steps": [
