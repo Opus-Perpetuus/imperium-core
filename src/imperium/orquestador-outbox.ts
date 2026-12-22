@@ -6,16 +6,15 @@ import { FEATURE_MAP_TEST_COLUMN_DDL } from './feature-map-test.ts';
 export const ORQUESTADOR_TABLE = 'public.imperium_orquestador_outbox';
 export const ORQUESTADOR_LEASE_MS = 60_000;
 export const ORQUESTADOR_TIMEOUT_MS = 5_000;
+export const RETRY_AFTER_MAX_MS = 3_600_000;
 const INTERVALO_MS = 5_000;
 const LOTE = 200;
 const TENANT_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 export type OrquestadorConfig = { url: string; tenant_slug: string; token: string };
 
-export type OperacionDirectorio = 'put' | 'delete';
-
 export type CambioDirectorio = {
-	operacion: OperacionDirectorio;
+	active: boolean;
 	email: string;
 	previous_email: string | null;
 };
@@ -77,11 +76,11 @@ export function cambio_directorio(
 	const previo = activo(antes) ? correo(antes) : '';
 	const actual = activo(despues) ? correo(despues) : '';
 	if (actual) {
-		if (!previo) return { operacion: 'put', email: actual, previous_email: null };
-		if (previo !== actual) return { operacion: 'put', email: actual, previous_email: previo };
+		if (!previo) return { active: true, email: actual, previous_email: null };
+		if (previo !== actual) return { active: true, email: actual, previous_email: previo };
 		return null;
 	}
-	return previo ? { operacion: 'delete', email: previo, previous_email: null } : null;
+	return previo ? { active: false, email: previo, previous_email: null } : null;
 }
 
 function fecha(value: unknown): Date | null {
@@ -103,7 +102,7 @@ export function pg_orquestador_backend(sql: Bun.SQL): OrquestadorBackend {
           id BIGSERIAL PRIMARY KEY,
           creado TIMESTAMPTZ NOT NULL DEFAULT now(),
           clave TEXT NOT NULL,
-          operacion TEXT NOT NULL,
+          active BOOLEAN NOT NULL,
           email TEXT NOT NULL,
           previous_email TEXT,
           tenant_slug TEXT NOT NULL,
@@ -116,6 +115,20 @@ export function pg_orquestador_backend(sql: Bun.SQL): OrquestadorBackend {
           ${FEATURE_MAP_TEST_COLUMN_DDL}
         )
       `);
+			await sql.unsafe(`ALTER TABLE ${ORQUESTADOR_TABLE} ADD COLUMN IF NOT EXISTS active BOOLEAN`);
+			await sql.unsafe(`
+        DO $$
+        BEGIN
+          IF EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'imperium_orquestador_outbox' AND column_name = 'operacion'
+          ) THEN
+            UPDATE ${ORQUESTADOR_TABLE} SET active = (operacion IS DISTINCT FROM 'delete') WHERE active IS NULL;
+            ALTER TABLE ${ORQUESTADOR_TABLE} ALTER COLUMN operacion DROP NOT NULL;
+          END IF;
+        END $$
+      `);
+			await sql.unsafe(`ALTER TABLE ${ORQUESTADOR_TABLE} ALTER COLUMN active SET NOT NULL`);
 			await sql.unsafe(
 				`CREATE INDEX IF NOT EXISTS imperium_orquestador_outbox_abiertos_idx ON ${ORQUESTADOR_TABLE} (estado, id)`,
 			);
@@ -132,14 +145,14 @@ export function pg_orquestador_backend(sql: Bun.SQL): OrquestadorBackend {
 		async insertar(aviso) {
 			await preparar();
 			await sql.unsafe(
-				`INSERT INTO ${ORQUESTADOR_TABLE} (clave, operacion, email, previous_email, tenant_slug) VALUES ($1, $2, $3, $4, $5)`,
-				[aviso.clave, aviso.operacion, aviso.email, aviso.previous_email, aviso.tenant_slug],
+				`INSERT INTO ${ORQUESTADOR_TABLE} (clave, active, email, previous_email, tenant_slug) VALUES ($1, $2, $3, $4, $5)`,
+				[aviso.clave, aviso.active, aviso.email, aviso.previous_email, aviso.tenant_slug],
 			);
 		},
 		async abiertos(limite) {
 			await preparar();
 			const rows = (await sql.unsafe(
-				`SELECT id::text AS id, clave, operacion, email, previous_email, tenant_slug, estado, intentos, proximo_intento, lease_hasta
+				`SELECT id::text AS id, clave, active, email, previous_email, tenant_slug, estado, intentos, proximo_intento, lease_hasta
          FROM ${ORQUESTADOR_TABLE}
          WHERE estado IN ('pendiente', 'reintento', 'enviando')
          ORDER BY id
@@ -149,7 +162,7 @@ export function pg_orquestador_backend(sql: Bun.SQL): OrquestadorBackend {
 			return rows.map((row) => ({
 				id: String(row.id),
 				clave: String(row.clave),
-				operacion: row.operacion === 'delete' ? 'delete' : 'put',
+				active: row.active !== false,
 				email: String(row.email),
 				previous_email: row.previous_email == null ? null : String(row.previous_email),
 				tenant_slug: String(row.tenant_slug),
@@ -201,7 +214,7 @@ export async function encolar_aviso_usuario(
 		const destino = typeof backend === 'function' ? backend() : backend;
 		await destino.insertar({
 			clave,
-			operacion: cambio.operacion,
+			active: cambio.active,
 			email: cambio.email,
 			previous_email: cambio.previous_email,
 			tenant_slug: config.tenant_slug,
@@ -211,7 +224,17 @@ export async function encolar_aviso_usuario(
 	}
 }
 
-type Resultado = { ok: true } | { ok: false; reintentable: boolean; mensaje: string };
+type Resultado = { ok: true } | { ok: false; reintentable: boolean; mensaje: string; espera_ms?: number | null };
+
+type DirectorySyncEvent = { tenant_id: string; email: string; active: boolean; previous_email?: string };
+
+export function retry_after_ms(valor: string | null, ahora: Date): number | null {
+	const raw = String(valor ?? '').trim();
+	if (!raw) return null;
+	const ms = /^\d+$/.test(raw) ? Number(raw) * 1000 : Date.parse(raw) - ahora.getTime();
+	if (!Number.isFinite(ms)) return null;
+	return Math.min(Math.max(ms, 0), RETRY_AFTER_MAX_MS);
+}
 
 export function clasificar_status(status: number): Resultado {
 	if (status >= 200 && status < 300) return { ok: true };
@@ -231,17 +254,25 @@ async function enviar(
 	fila: AvisoFila,
 	opts: ProcesarOpciones,
 ): Promise<Resultado> {
-	const body: Record<string, string> = { email: fila.email, tenant_slug: fila.tenant_slug };
-	if (fila.operacion === 'put' && fila.previous_email) body.previous_email = fila.previous_email;
+	const body: DirectorySyncEvent = { tenant_id: fila.tenant_slug, email: fila.email, active: fila.active };
+	if (fila.active && fila.previous_email) body.previous_email = fila.previous_email;
 	try {
-		const res = await (opts.fetch ?? fetch)(`${config.url}/api/directory/users`, {
-			method: fila.operacion === 'delete' ? 'DELETE' : 'PUT',
-			headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' },
+		const res = await (opts.fetch ?? fetch)(`${config.url}/internal/directory/sync`, {
+			method: 'PUT',
+			headers: {
+				Authorization: `Bearer ${config.token}`,
+				'Content-Type': 'application/json',
+				'Idempotency-Key': `${fila.tenant_slug}:${fila.clave}:${fila.id}`,
+			},
 			body: JSON.stringify(body),
 			signal: AbortSignal.timeout(opts.timeout_ms ?? ORQUESTADOR_TIMEOUT_MS),
 		});
 		await res.arrayBuffer().catch(() => undefined);
-		return clasificar_status(res.status);
+		const resultado = clasificar_status(res.status);
+		if (!resultado.ok && resultado.reintentable) {
+			resultado.espera_ms = retry_after_ms(res.headers.get('retry-after'), (opts.now ?? (() => new Date()))());
+		}
+		return resultado;
 	} catch (err) {
 		return { ok: false, reintentable: true, mensaje: `red: ${(err as Error)?.name ?? 'Error'}` };
 	}
@@ -295,7 +326,9 @@ async function atender(
 		...LIBRE,
 		estado: sigue ? 'reintento' : 'error',
 		intentos,
-		proximo_intento: sigue ? new Date(now().getTime() + backoff_ms(intentos, opts.aleatorio)) : null,
+		proximo_intento: sigue
+			? new Date(now().getTime() + (resultado.espera_ms ?? backoff_ms(intentos, opts.aleatorio)))
+			: null,
 		ultimo_error: resultado.mensaje,
 	});
 	return sigue ? 'espera' : 'terminado';

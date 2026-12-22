@@ -81,6 +81,7 @@ import { list_projection_keys } from './list-projection.ts';
 import { is_base_subject_slug } from './subject-runtime.ts';
 import { icon_search_terms_es } from './font-awesome-icon-search-es.ts';
 import { to_coronium_icon } from './coronium-icons.ts';
+import { assert_cupo_usuarios } from './max-users.ts';
 import { encolar_aviso_usuario, pg_orquestador_backend } from './orquestador-outbox.ts';
 
 export { is_record_id };
@@ -6700,12 +6701,27 @@ export class ImperiumStore {
 		}
 	}
 
+	private async usuarios_que_cuentan(resource: string, excluir_id: string): Promise<number> {
+		const columna = this.column_names(resource).has('counts_toward_max_users')
+			? ' AND counts_toward_max_users IS DISTINCT FROM false'
+			: '';
+		const rows = (await this.sql.unsafe(
+			`SELECT count(*)::int AS max_users_n FROM ${this.qt(resource)}
+       WHERE is_active IS DISTINCT FROM false
+         AND COALESCE(payload->>'counts_toward_max_users', '') <> 'false'${columna}
+         AND id <> $1`,
+			[excluir_id],
+		)) as Array<{ max_users_n?: unknown }>;
+		return Number(rows[0]?.max_users_n ?? 0);
+	}
+
 	async insert(resource: string, doc: ImperiumDoc): Promise<ImperiumDoc> {
 		guard_store_insert(resource, doc);
 		if (is_pedido_resource(resource)) ensure_pedido_fecha(doc);
 		apply_inventory_movement_ledger(resource, doc);
 		ensure_sql_name(resource, doc);
 		await this.assert_unique_business_keys(resource, doc);
+		await assert_cupo_usuarios(resource, null, doc, () => this.usuarios_que_cuentan(resource, ''));
 		const cols = this.column_names(resource);
 		const jsons = this.json_cols(resource);
 		const bools = this.bool_cols(resource);
@@ -6762,6 +6778,7 @@ export class ImperiumStore {
 		assert_required_fields(resource, merged, Object.keys(patch));
 		assert_objectid_refs(resource, merged, Object.keys(patch));
 		await this.assert_unique_business_keys(resource, merged, id);
+		await assert_cupo_usuarios(resource, existing, merged, () => this.usuarios_que_cuentan(resource, id));
 		const row = from_imperium(merged, cols);
 		row.id = id;
 		row.updated_at = new Date().toISOString();

@@ -10,7 +10,9 @@ import {
 	cambio_directorio,
 	encolar_aviso_usuario,
 	orquestador_config,
+	pg_orquestador_backend,
 	procesar_avisos,
+	retry_after_ms,
 } from './orquestador-outbox.ts';
 import { ImperiumStore, load_catalog_path } from './store.ts';
 
@@ -19,10 +21,19 @@ const VARS = ['IMPERIUM_ORQUESTADOR_URL', 'IMPERIUM_ORQUESTADOR_TENANT_SLUG', 'I
 const TOKEN = 'token-de-prueba';
 const SECRETOS = ['password', '$argon2', 'pin_hash', 'reset_password_token_hash', 'hash-secreto', TOKEN];
 
-type Peticion = { method: string; auth: string | null; body: Record<string, unknown>; raw: string };
+type Peticion = {
+	method: string;
+	path: string;
+	auth: string | null;
+	ctype: string | null;
+	idem: string | null;
+	body: Record<string, unknown>;
+	raw: string;
+};
+type Respuesta = number | { status: number; headers: Record<string, string> };
 
 let peticiones: Peticion[] = [];
-let respuestas: number[] = [];
+let respuestas: Respuesta[] = [];
 let demora_ms = 0;
 let server: ReturnType<typeof Bun.serve>;
 let base = '';
@@ -35,13 +46,17 @@ beforeAll(() => {
 			const raw = await req.text();
 			peticiones.push({
 				method: req.method,
+				path: new URL(req.url).pathname,
 				auth: req.headers.get('authorization'),
+				ctype: req.headers.get('content-type'),
+				idem: req.headers.get('idempotency-key'),
 				body: raw ? JSON.parse(raw) : {},
 				raw,
 			});
 			if (demora_ms) await Bun.sleep(demora_ms);
-			const status = respuestas.shift() ?? 200;
-			return Response.json({ ok: status < 300 }, { status });
+			const r = respuestas.shift() ?? 200;
+			const { status, headers } = typeof r === 'number' ? { status: r, headers: {} } : r;
+			return Response.json({ ok: status < 300 }, { status, headers });
 		},
 	});
 	base = `http://127.0.0.1:${server.port}`;
@@ -140,18 +155,19 @@ describe('configuración', () => {
 describe('cambio_directorio', () => {
 	test('alta, cambio de correo, baja, reactivación y ediciones sin aviso', () => {
 		const ana = usuario();
-		expect(cambio_directorio(null, ana)).toEqual({ operacion: 'put', email: 'ana@ejemplo.mx', previous_email: null });
+		expect(cambio_directorio(null, ana)).toEqual({ active: true, email: 'ana@ejemplo.mx', previous_email: null });
 		expect(cambio_directorio(ana, { ...ana, email: 'nuevo@ejemplo.mx' })).toEqual({
-			operacion: 'put',
+			active: true,
 			email: 'nuevo@ejemplo.mx',
 			previous_email: 'ana@ejemplo.mx',
 		});
 		expect(cambio_directorio(ana, { ...ana, is_active: false })).toEqual({
-			operacion: 'delete',
+			active: false,
 			email: 'ana@ejemplo.mx',
 			previous_email: null,
 		});
-		expect(cambio_directorio({ ...ana, is_active: false }, ana)?.operacion).toBe('put');
+		expect(cambio_directorio({ ...ana, is_active: false }, ana)?.active).toBe(true);
+		expect(cambio_directorio(ana, { ...ana, email: '' })).toEqual({ active: false, email: 'ana@ejemplo.mx', previous_email: null });
 		expect(cambio_directorio(ana, { ...ana, name: 'Ana María', email: 'ana@ejemplo.mx' })).toBeNull();
 		expect(cambio_directorio({ ...ana, is_active: false }, { ...ana, is_active: false, email: 'x@y.mx' })).toBeNull();
 		expect(cambio_directorio(null, { ...ana, email: '' })).toBeNull();
@@ -188,13 +204,13 @@ function store_falso(opts: { despues: ImperiumDoc; antes?: ImperiumDoc; falla_ou
 }
 
 describe('hook en el store (SQL falso, sin Postgres)', () => {
-	test('alta de usuario activo encola PUT con email y tenant_slug, sin secretos', async () => {
+	test('alta de usuario activo encola active=true con email y tenant, sin secretos', async () => {
 		Object.assign(process.env, env());
 		const { store, outbox } = store_falso({ despues: usuario() });
 		const created = await store.insert('user', usuario());
 		expect(String(created._id)).toBe(USER_ID);
 		expect(outbox()).toHaveLength(1);
-		expect(outbox()[0]!.params).toEqual([USER_ID, 'put', 'ana@ejemplo.mx', null, 'alfa']);
+		expect(outbox()[0]!.params).toEqual([USER_ID, true, 'ana@ejemplo.mx', null, 'alfa']);
 		sin_secretos(JSON.stringify(outbox()[0]));
 		expect(peticiones).toHaveLength(0);
 	});
@@ -205,15 +221,15 @@ describe('hook en el store (SQL falso, sin Postgres)', () => {
 
 		const correo = store_falso({ antes: ana, despues: { ...ana, email: 'nuevo@ejemplo.mx' } });
 		await correo.store.update('user', USER_ID, { email: 'nuevo@ejemplo.mx' });
-		expect(correo.outbox()[0]!.params).toEqual([USER_ID, 'put', 'nuevo@ejemplo.mx', 'ana@ejemplo.mx', 'alfa']);
+		expect(correo.outbox()[0]!.params).toEqual([USER_ID, true, 'nuevo@ejemplo.mx', 'ana@ejemplo.mx', 'alfa']);
 
 		const baja = store_falso({ antes: ana, despues: { ...ana, is_active: false } });
 		await baja.store.remove('user', USER_ID);
-		expect(baja.outbox()[0]!.params).toEqual([USER_ID, 'delete', 'ana@ejemplo.mx', null, 'alfa']);
+		expect(baja.outbox()[0]!.params).toEqual([USER_ID, false, 'ana@ejemplo.mx', null, 'alfa']);
 
 		const alta = store_falso({ antes: { ...ana, is_active: false }, despues: ana });
 		await alta.store.update('usuario', USER_ID, { is_active: true });
-		expect(alta.outbox()[0]!.params).toEqual([USER_ID, 'put', 'ana@ejemplo.mx', null, 'alfa']);
+		expect(alta.outbox()[0]!.params).toEqual([USER_ID, true, 'ana@ejemplo.mx', null, 'alfa']);
 
 		const neutra = store_falso({ antes: ana, despues: { ...ana, name: 'Ana María' } });
 		await neutra.store.update('user', USER_ID, { name: 'Ana María' });
@@ -256,26 +272,81 @@ describe('hook en el store (SQL falso, sin Postgres)', () => {
 });
 
 describe('worker', () => {
-	test('PUT con Bearer y cuerpo mínimo; DELETE; previous_email', async () => {
+	test('PUT /internal/directory/sync con cuerpo B1 exacto, Bearer e Idempotency-Key', async () => {
 		const backend = memoria();
 		const ana = usuario();
+		const nuevo = { ...ana, email: 'nuevo@ejemplo.mx' };
 		await encolar_aviso_usuario(backend, 'user', null, ana, env());
-		await encolar_aviso_usuario(backend, 'user', ana, { ...ana, email: 'nuevo@ejemplo.mx' }, env());
-		await encolar_aviso_usuario(backend, 'user', { ...ana, email: 'nuevo@ejemplo.mx' }, { ...ana, email: 'nuevo@ejemplo.mx', is_active: false }, env());
+		await encolar_aviso_usuario(backend, 'user', ana, nuevo, env());
+		await encolar_aviso_usuario(backend, 'user', nuevo, { ...nuevo, is_active: false }, env());
+		await encolar_aviso_usuario(backend, 'user', { ...nuevo, is_active: false }, nuevo, env());
 		await procesar_avisos(backend, config());
-		expect(peticiones.map((p) => [p.method, p.auth])).toEqual([
-			['PUT', `Bearer ${TOKEN}`],
-			['PUT', `Bearer ${TOKEN}`],
-			['DELETE', `Bearer ${TOKEN}`],
+		expect(peticiones).toHaveLength(4);
+		for (const p of peticiones) {
+			expect(p.method).toBe('PUT');
+			expect(p.path).toBe('/internal/directory/sync');
+			expect(p.auth).toBe(`Bearer ${TOKEN}`);
+			expect(p.ctype).toStartWith('application/json');
+			expect(p.raw).not.toContain('tenant_slug');
+			sin_secretos(p.raw);
+		}
+		expect(peticiones.map((p) => p.idem)).toEqual([
+			`alfa:${USER_ID}:1`,
+			`alfa:${USER_ID}:2`,
+			`alfa:${USER_ID}:3`,
+			`alfa:${USER_ID}:4`,
 		]);
 		expect(peticiones.map((p) => p.body)).toEqual([
-			{ email: 'ana@ejemplo.mx', tenant_slug: 'alfa' },
-			{ email: 'nuevo@ejemplo.mx', tenant_slug: 'alfa', previous_email: 'ana@ejemplo.mx' },
-			{ email: 'nuevo@ejemplo.mx', tenant_slug: 'alfa' },
+			{ tenant_id: 'alfa', email: 'ana@ejemplo.mx', active: true },
+			{ tenant_id: 'alfa', email: 'nuevo@ejemplo.mx', active: true, previous_email: 'ana@ejemplo.mx' },
+			{ tenant_id: 'alfa', email: 'nuevo@ejemplo.mx', active: false },
+			{ tenant_id: 'alfa', email: 'nuevo@ejemplo.mx', active: true },
 		]);
-		for (const p of peticiones) sin_secretos(p.raw);
+		expect(peticiones.map((p) => Object.keys(p.body).sort())).toEqual([
+			['active', 'email', 'tenant_id'],
+			['active', 'email', 'previous_email', 'tenant_id'],
+			['active', 'email', 'tenant_id'],
+			['active', 'email', 'tenant_id'],
+		]);
 		for (const f of backend.filas) sin_secretos(JSON.stringify(f));
-		expect(backend.filas.map((f) => f.estado)).toEqual(['enviado', 'enviado', 'enviado']);
+		expect(backend.filas.map((f) => f.estado)).toEqual(['enviado', 'enviado', 'enviado', 'enviado']);
+	});
+
+	test('previous_email nunca viaja con active=false', async () => {
+		const backend = memoria();
+		await backend.insertar({ clave: USER_ID, active: false, email: 'ana@ejemplo.mx', previous_email: 'x@y.mx', tenant_slug: 'alfa' });
+		await procesar_avisos(backend, config());
+		expect(peticiones[0]!.body).toEqual({ tenant_id: 'alfa', email: 'ana@ejemplo.mx', active: false });
+	});
+
+	test('Retry-After en segundos o fecha HTTP, acotado a 1 h; sin cabecera usa backoff', async () => {
+		const at = new Date('2026-12-21T10:00:00Z');
+		const opts = { now: () => at, aleatorio: () => 0 };
+		const casos: Array<[Respuesta, number | null]> = [
+			[{ status: 429, headers: { 'Retry-After': '120' } }, 120_000],
+			[{ status: 503, headers: { 'Retry-After': new Date(at.getTime() + 300_000).toUTCString() } }, 300_000],
+			[{ status: 429, headers: { 'Retry-After': '999999' } }, 3_600_000],
+			[{ status: 503, headers: { 'Retry-After': 'mañana' } }, 60_000],
+			[429, 60_000],
+			[{ status: 400, headers: { 'Retry-After': '120' } }, null],
+		];
+		for (const [respuesta, espera] of casos) {
+			const backend = memoria();
+			await encolar_aviso_usuario(backend, 'user', null, usuario(), env());
+			respuestas = [respuesta];
+			await procesar_avisos(backend, config(), opts);
+			const fila = backend.filas[0]!;
+			if (espera == null) {
+				expect(fila.estado).toBe('error');
+				expect(fila.proximo_intento).toBeNull();
+			} else {
+				expect(fila.estado).toBe('reintento');
+				expect(fila.proximo_intento!.getTime() - at.getTime()).toBe(espera);
+			}
+		}
+		expect(retry_after_ms(null, at)).toBeNull();
+		expect(retry_after_ms('0', at)).toBe(0);
+		expect(retry_after_ms(new Date(at.getTime() - 5_000).toUTCString(), at)).toBe(0);
 	});
 
 	test('5xx reintenta con backoff y después se envía; el orden por usuario se respeta', async () => {
@@ -288,9 +359,9 @@ describe('worker', () => {
 		let at = new Date('2026-12-21T10:00:00Z');
 		const opts = { now: () => at, aleatorio: () => 0 };
 		await procesar_avisos(backend, config(), opts);
-		expect(peticiones.map((p) => [p.method, p.body.email])).toEqual([
-			['PUT', 'ana@ejemplo.mx'],
-			['PUT', 'beto@ejemplo.mx'],
+		expect(peticiones.map((p) => [p.body.active, p.body.email])).toEqual([
+			[true, 'ana@ejemplo.mx'],
+			[true, 'beto@ejemplo.mx'],
 		]);
 		expect(backend.filas[0]!.estado).toBe('reintento');
 		expect(backend.filas[0]!.ultimo_error).toBe('HTTP 503');
@@ -301,9 +372,9 @@ describe('worker', () => {
 
 		at = new Date(at.getTime() + 61_000);
 		await procesar_avisos(backend, config(), opts);
-		expect(peticiones.slice(2).map((p) => [p.method, p.body.email])).toEqual([
-			['PUT', 'ana@ejemplo.mx'],
-			['DELETE', 'ana@ejemplo.mx'],
+		expect(peticiones.slice(2).map((p) => [p.body.active, p.body.email])).toEqual([
+			[true, 'ana@ejemplo.mx'],
+			[false, 'ana@ejemplo.mx'],
 		]);
 		expect(backend.filas.map((f) => f.estado)).toEqual(['enviado', 'enviado', 'enviado']);
 	});
@@ -350,5 +421,35 @@ describe('worker', () => {
 		expect(backend.filas[0]!.estado).toBe('error');
 		expect(backend.filas[0]!.intentos).toBe(MAX_INTENTOS);
 		expect(peticiones).toHaveLength(MAX_INTENTOS);
+	});
+});
+
+describe('tabla del outbox (SQL falso)', () => {
+	test('migra idempotente desde la columna operacion y lee active', async () => {
+		const consultas: string[] = [];
+		const sql = {
+			unsafe: async (query: string) => {
+				consultas.push(query);
+				if (query.includes('SELECT id::text')) {
+					return [
+						{ id: '1', clave: USER_ID, active: false, email: 'a@b.mx', previous_email: null, tenant_slug: 'alfa', estado: 'pendiente', intentos: 0 },
+						{ id: '2', clave: USER_ID, active: true, email: 'a@b.mx', previous_email: null, tenant_slug: 'alfa', estado: 'pendiente', intentos: 0 },
+					];
+				}
+				return [];
+			},
+		};
+		const backend = pg_orquestador_backend(sql as unknown as Bun.SQL);
+		const filas = await backend.abiertos(10);
+		expect(filas.map((f) => f.active)).toEqual([false, true]);
+		const ddl = consultas.join('\n');
+		expect(ddl).toContain('active BOOLEAN NOT NULL');
+		expect(ddl).not.toMatch(/operacion TEXT/);
+		expect(ddl).toContain('ADD COLUMN IF NOT EXISTS active BOOLEAN');
+		expect(ddl).toContain("SET active = (operacion IS DISTINCT FROM 'delete') WHERE active IS NULL");
+		expect(ddl).toContain('ALTER COLUMN operacion DROP NOT NULL');
+		await backend.insertar({ clave: USER_ID, active: false, email: 'a@b.mx', previous_email: null, tenant_slug: 'alfa' });
+		expect(consultas.at(-1)).toContain('(clave, active, email, previous_email, tenant_slug)');
+		expect(consultas.filter((q) => q.includes('CREATE TABLE'))).toHaveLength(1);
 	});
 });
