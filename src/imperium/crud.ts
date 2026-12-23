@@ -113,6 +113,7 @@ import {
 	take_offline_pos_replay,
 } from './pos-session-flow.ts';
 import { decorate_product, prepare_product_write } from './products-flow.ts';
+import { prepare_extra_venta_write } from './extras-venta.ts';
 import { decorate_vehicle, prepare_vehicle_write } from './vehicle-flow.ts';
 import { is_location_resource, prepare_location_write } from './location-flow.ts';
 import { import_location_tree_from_body } from './actions.ts';
@@ -1061,6 +1062,9 @@ async function handle_crud_resource(
 		if (resource === 'products') {
 			incoming = await prepare_product_write(store, incoming);
 		}
+		if (resource === 'extras-venta') {
+			incoming = prepare_extra_venta_write(incoming);
+		}
 		if (resource === 'vehicle') {
 			incoming = await prepare_vehicle_write(store, incoming);
 		}
@@ -1324,6 +1328,9 @@ async function handle_crud_resource(
 		if (resource === 'products') {
 			b = await prepare_product_write(store, b, String(previous?._id ?? ''));
 		}
+		if (resource === 'extras-venta') {
+			b = prepare_extra_venta_write(b, previous);
+		}
 		if (resource === 'vehicle') {
 			b = await prepare_vehicle_write(store, b, previous);
 		}
@@ -1528,6 +1535,9 @@ async function handle_crud_resource(
 		}
 		if (resource === 'products') {
 			patched = await prepare_product_write(store, patched, String(previous?._id ?? ''));
+		}
+		if (resource === 'extras-venta') {
+			patched = prepare_extra_venta_write(patched, previous);
 		}
 		if (resource === 'vehicle') {
 			patched = await prepare_vehicle_write(store, patched, previous);

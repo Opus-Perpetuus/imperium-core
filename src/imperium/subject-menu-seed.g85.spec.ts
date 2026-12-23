@@ -105,6 +105,8 @@ const repaths = (writes: Write[]) =>
 
 /** Menús (y sus permisos) que el catálogo actual trae y el G85 aún no tiene. */
 const INSERT_REFS = [
+	'extras-venta-access-rights-0',
+	'extras-venta-menu-management-0',
 	'inventory-stock-level-access-rights-0',
 	'inventory-stock-level-menu-management-0',
 	'product-category-access-rights-0',

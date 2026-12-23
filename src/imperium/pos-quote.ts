@@ -5,6 +5,7 @@
  * (`quote_status: convertida`); una cotización se convierte una sola vez.
  */
 import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
+import { recalcular_extras } from './offline/extras-venta-linea.ts';
 import type { ImperiumStore } from './store.ts';
 
 export const TICKET_COTIZACION = 'COTIZACION';
@@ -96,12 +97,18 @@ export async function quote_lookup(store: ImperiumStore, q: { id?: string | null
 		cliente_id: text(quote.client_id),
 		cliente_nombre: `${text(quote.client_name)} ${text(quote.client_lastname)}`.trim(),
 		estado: live(quote) ? text(quote.quote_status) || QUOTE_OPEN : 'cancelada',
-		items: items_of(quote.items).map((i) => ({
-			item_id: text(i.item_id ?? i.producto ?? i.product_id),
-			item_name: text(i.item_name ?? i.name),
-			quantity: Number(i.quantity ?? i.cantidad ?? 0),
-			unit_price: money(Number(i.unit_price ?? i.price ?? 0)),
-		})),
+		items: items_of(quote.items).map((i) => {
+			const quantity = Number(i.quantity ?? i.cantidad ?? 0);
+			const unit_price = money(Number(i.unit_price ?? i.price ?? 0));
+			const extras = recalcular_extras(i.extras, unit_price, quantity);
+			return {
+				item_id: text(i.item_id ?? i.producto ?? i.product_id),
+				item_name: text(i.item_name ?? i.name),
+				quantity,
+				unit_price,
+				...(extras.length ? { extras } : {}),
+			};
+		}),
 		total: money(Number(quote.subtotal ?? 0)),
 		venta,
 	};

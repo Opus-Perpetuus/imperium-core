@@ -1029,6 +1029,7 @@ describe('reshape_subject_menus: /pedidos en Almacén, Logística y Ventas (tick
 		'Ventas /ventas',
 		'Ventas > Contacto /contacto',
 		'Ventas > Envíos a comercial /comercial-envio',
+		'Ventas > Extras en venta /extras-venta',
 		'Ventas > Facturas de proveedor /supplier-invoice',
 		'Ventas > Lista de precios /lista-de-precios',
 		'Ventas > Pagos a proveedor /supplier-payment',

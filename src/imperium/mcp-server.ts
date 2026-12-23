@@ -10,12 +10,23 @@ import { caught_http_error, type ImperiumDoc } from './envelope.ts';
 import { CORE_VERSION } from './health.ts';
 import {
 	authenticate_isic_token,
+	can,
 	capabilities,
+	count_records,
+	create_record,
+	crud_write,
+	get_history,
+	get_record,
 	has_mcp_gate,
-	mcp_can_read,
+	INTERNAL,
+	MCP_WRITE,
+	post_comment,
 	search_records,
+	statistics,
+	update_record,
 } from './mcp-agent.ts';
 import { rate_limited_response, take_token, type BucketRule } from './rate-bucket.ts';
+import { RecordRuleDeniedError } from './record-rules.ts';
 import type { ImperiumStore } from './store.ts';
 
 const PROTOCOL = '2025-03-26';
@@ -24,6 +35,23 @@ export const MCP_RATE: BucketRule = { capacity: 60, refill_per_s: 1 };
 const SENSITIVE = /(password|pass|^pin$|token|hash|secret|reset_password)/i;
 
 type Access = Awaited<ReturnType<typeof build_access>>;
+
+type Op = 'read' | 'create' | 'update';
+type Models = Record<Op, string[]>;
+
+const WRITE_TOOLS = new Set(['imperium_crear', 'imperium_editar', 'imperium_comentar']);
+
+const TOOL_OP: Record<string, Op> = {
+	imperium_buscar: 'read',
+	contactos_buscar: 'read',
+	imperium_ver: 'read',
+	imperium_contar: 'read',
+	imperium_estadisticas: 'read',
+	imperium_historial: 'read',
+	imperium_comentar: 'read',
+	imperium_crear: 'create',
+	imperium_editar: 'update',
+};
 
 type Audit = {
 	usuario: string;
@@ -126,18 +154,26 @@ export async function handle_mcp(store: ImperiumStore, req: Request, url: URL): 
 	if (method === 'ping') return finish(json_result(id, {}), 'ok');
 
 	const access = await build_access(store, auth.user);
+	const can_write = auth.scopes.includes(MCP_WRITE);
 	if (method === 'tools/list') {
-		return finish(json_result(id, { tools: await tool_list(store, access) }), 'ok');
+		const models = await operable_models(store, access);
+		return finish(json_result(id, { tools: tool_list(models, can_write) }), 'ok');
 	}
 	if (method === 'tools/call') {
 		const name = typeof params.name === 'string' ? params.name : '';
 		audit.herramienta = safe_label(name);
-		const tools = await tool_list(store, access);
-		if (!tools.some((tool) => tool.name === name)) {
+		const models = await operable_models(store, access);
+		if (!tool_list(models, can_write).some((tool) => tool.name === name)) {
+			if (WRITE_TOOLS.has(name) && !can_write) {
+				return finish(
+					json_error(id, -32602, 'Este token es de solo lectura. Genera uno con «Permitir escritura» en tu perfil.'),
+					'sin_alcance',
+				);
+			}
 			return finish(json_error(id, -32602, `Herramienta desconocida: ${name || '(sin nombre)'}`), 'error');
 		}
 		try {
-			const called = await call_tool(store, access, auth.user, name, as_params(params.arguments));
+			const called = await call_tool(store, access, auth.user, models, name, as_params(params.arguments));
 			audit.modelo = called.modelo;
 			audit.ids = called.ids;
 			return finish(
@@ -148,10 +184,11 @@ export async function handle_mcp(store: ImperiumStore, req: Request, url: URL): 
 				called.is_error ? 'error' : 'ok',
 			);
 		} catch (err) {
-			const mapped = caught_http_error(err);
+			// Fuera de las record-rules el registro no existe para este usuario.
+			const text = err instanceof RecordRuleDeniedError ? 'Registro no encontrado' : caught_http_error(err).message;
 			return finish(
 				json_result(id, {
-					content: [{ type: 'text', text: mapped.message }],
+					content: [{ type: 'text', text }],
 					isError: true,
 				}),
 				'error',
@@ -171,8 +208,7 @@ type McpTool = {
 	};
 };
 
-async function tool_list(store: ImperiumStore, access: Access): Promise<McpTool[]> {
-	const models = await readable_models(store, access);
+function tool_list(models: Models, can_write: boolean): McpTool[] {
 	const tools: McpTool[] = [
 		{
 			name: 'imperium_quien_soy',
@@ -190,11 +226,7 @@ async function tool_list(store: ImperiumStore, access: Access): Promise<McpTool[
 			inputSchema: {
 				type: 'object',
 				properties: {
-					modelo: {
-						type: 'string',
-						description: 'Modelo o recurso',
-						...(models.length ? { enum: models } : {}),
-					},
+					modelo: modelo_schema(models.read),
 					buscar: { type: 'string', description: 'Texto' },
 					limite: { type: 'integer', description: 'Máximo 100. Si se omite, 20.' },
 					filtros: { type: 'object', description: 'Filtros de igualdad' },
@@ -203,7 +235,7 @@ async function tool_list(store: ImperiumStore, access: Access): Promise<McpTool[
 			},
 		},
 	];
-	if (contacto_visible(store, access)) {
+	if (models.read.includes('contacto')) {
 		tools.push({
 			name: 'contactos_buscar',
 			description: 'Busca contactos visibles para este usuario.',
@@ -217,33 +249,132 @@ async function tool_list(store: ImperiumStore, access: Access): Promise<McpTool[
 			},
 		});
 	}
+	if (models.read.length) {
+		tools.push(
+			{
+				name: 'imperium_ver',
+				description: 'Detalle de un registro por su _id.',
+				inputSchema: {
+					type: 'object',
+					properties: { modelo: modelo_schema(models.read), id: ID_SCHEMA },
+					required: ['modelo', 'id'],
+				},
+			},
+			{
+				name: 'imperium_contar',
+				description: 'Cuántos registros de un modelo cumplen el texto y los filtros.',
+				inputSchema: {
+					type: 'object',
+					properties: {
+						modelo: modelo_schema(models.read),
+						buscar: { type: 'string', description: 'Texto' },
+						filtros: { type: 'object', description: 'Filtros de igualdad' },
+					},
+					required: ['modelo'],
+				},
+			},
+			{
+				name: 'imperium_estadisticas',
+				description: 'Estadísticas de un modelo con los registros que el usuario puede leer.',
+				inputSchema: {
+					type: 'object',
+					properties: { modelo: modelo_schema(models.read) },
+					required: ['modelo'],
+				},
+			},
+			{
+				name: 'imperium_historial',
+				description: 'Cambios y comentarios de un registro, del más reciente al más antiguo.',
+				inputSchema: {
+					type: 'object',
+					properties: {
+						modelo: modelo_schema(models.read),
+						id: ID_SCHEMA,
+						limite: { type: 'integer', description: 'Máximo 100. Si se omite, 50.' },
+					},
+					required: ['modelo', 'id'],
+				},
+			},
+		);
+	}
+	if (!can_write) return tools;
+	if (models.create.length) {
+		tools.push({
+			name: 'imperium_crear',
+			description: 'Da de alta un registro con las mismas reglas que el formulario.',
+			inputSchema: {
+				type: 'object',
+				properties: {
+					modelo: modelo_schema(models.create),
+					valores: { type: 'object', description: 'Campos del registro' },
+				},
+				required: ['modelo', 'valores'],
+			},
+		});
+	}
+	if (models.update.length) {
+		tools.push({
+			name: 'imperium_editar',
+			description: 'Cambia campos de un registro con las mismas reglas que el formulario.',
+			inputSchema: {
+				type: 'object',
+				properties: {
+					modelo: modelo_schema(models.update),
+					id: ID_SCHEMA,
+					valores: { type: 'object', description: 'Solo los campos que cambian' },
+				},
+				required: ['modelo', 'id', 'valores'],
+			},
+		});
+	}
+	if (models.read.length) {
+		tools.push({
+			name: 'imperium_comentar',
+			description: 'Agrega un comentario al historial de un registro.',
+			inputSchema: {
+				type: 'object',
+				properties: {
+					modelo: modelo_schema(models.read),
+					id: ID_SCHEMA,
+					comentario: { type: 'string', description: 'Texto del comentario' },
+				},
+				required: ['modelo', 'id', 'comentario'],
+			},
+		});
+	}
 	return tools;
 }
 
-async function readable_models(store: ImperiumStore, access: Access): Promise<string[]> {
-	const listed = await capabilities(store, access);
-	const contacto = contacto_visible(store, access);
-	const ids = new Set<string>();
-	for (const row of listed.data) {
-		if (row.can_read !== true || !row.model) continue;
-		const model = String(row.model);
-		// `contacto` (el recurso) se agrega abajo; el modelo del catálogo («Contacto») no se duplica.
-		if (model.toLowerCase() === 'contacto') continue;
-		ids.add(model);
-	}
-	if (contacto) ids.add('contacto');
-	return [...ids].sort((a, b) => a.localeCompare(b, 'es'));
+const ID_SCHEMA = { type: 'string', description: '_id del registro' };
+
+function modelo_schema(models: string[]) {
+	return { type: 'string', description: 'Modelo o recurso', ...(models.length ? { enum: models } : {}) };
 }
 
-function contacto_visible(store: ImperiumStore, access: Access): boolean {
-	if (!store.has('contacto') || !store.is_resource_installed('contacto')) return false;
-	return mcp_can_read(access, 'contacto');
+async function operable_models(store: ImperiumStore, access: Access): Promise<Models> {
+	const listed = await capabilities(store, access);
+	const contacto = store.has('contacto') && store.is_resource_installed('contacto');
+	const pick = (op: Op): string[] => {
+		const flag = op === 'read' ? 'can_read' : op === 'create' ? 'can_create' : 'can_update';
+		const ids = new Set<string>();
+		for (const row of listed.data) {
+			if (row[flag] !== true || !row.model) continue;
+			const model = String(row.model);
+			// `contacto` (el recurso) se agrega abajo; el modelo del catálogo («Contacto») no se duplica.
+			if (model.toLowerCase() === 'contacto') continue;
+			ids.add(model);
+		}
+		if (contacto && can(access, 'contacto', op)) ids.add('contacto');
+		return [...ids].sort((a, b) => a.localeCompare(b, 'es'));
+	};
+	return { read: pick('read'), create: pick('create'), update: pick('update') };
 }
 
 async function call_tool(
 	store: ImperiumStore,
 	access: Access,
 	user: ImperiumDoc,
+	models: Models,
 	name: string,
 	args: Record<string, unknown>,
 ): Promise<{ payload: unknown; is_error: boolean; modelo: string; ids: string }> {
@@ -270,15 +401,19 @@ async function call_tool(
 			payload: redact(listed.data.filter((row) => row.can_read === true)),
 		};
 	}
+	const op = TOOL_OP[name];
+	if (!op) return { is_error: true, modelo: '-', ids: '-', payload: 'Herramienta desconocida.' };
+	const modelo = name === 'contactos_buscar' ? 'contacto' : String(args.modelo ?? '').trim();
+	if (!modelo) {
+		return { is_error: true, modelo: '-', ids: '-', payload: 'Debes indicar el modelo.' };
+	}
+	const label = safe_label(modelo);
+	if (!models[op].includes(modelo)) {
+		const what = op === 'read' ? 'lectura' : op === 'create' ? 'alta' : 'edición';
+		return { is_error: true, modelo: label, ids: '-', payload: `Ese modelo no está en tus permisos de ${what}.` };
+	}
+	const done = (payload: unknown, ids: string) => ({ is_error: false, modelo: label, ids, payload });
 	if (name === 'imperium_buscar' || name === 'contactos_buscar') {
-		const modelo = name === 'contactos_buscar' ? 'contacto' : String(args.modelo ?? '').trim();
-		if (!modelo) {
-			return { is_error: true, modelo: '-', ids: '-', payload: 'Debes indicar el modelo.' };
-		}
-		const allowed = await readable_models(store, access);
-		if (!allowed.includes(modelo)) {
-			return { is_error: true, modelo: safe_label(modelo), ids: '-', payload: 'Ese modelo no está en tus permisos de lectura.' };
-		}
 		const found = await search_records(store, access, user, {
 			model: modelo,
 			q: args.buscar ?? '',
@@ -287,9 +422,45 @@ async function call_tool(
 			filters: args.filtros ?? {},
 		});
 		const payload = redact({ total: found.total_elementos, registros: found.data });
-		return { is_error: false, modelo: safe_label(modelo), ids: record_ids(payload), payload };
+		return done(payload, record_ids(payload));
 	}
-	return { is_error: true, modelo: '-', ids: '-', payload: 'Herramienta desconocida.' };
+	if (name === 'imperium_contar') {
+		const counted = await count_records(store, access, user, {
+			model: modelo,
+			q: args.buscar ?? '',
+			filters: args.filtros ?? {},
+		});
+		return done({ total: counted.data[0]?.count ?? 0 }, '-');
+	}
+	if (name === 'imperium_estadisticas') {
+		const stats = await statistics(store, access, user, modelo);
+		return done(redact(stats.data[0] ?? {}), '-');
+	}
+	if (name === 'imperium_crear') {
+		const created = await create_record(store, access, user, modelo, as_params(args.valores));
+		const doc = created.data[0];
+		return done(redact(doc), safe_label(String(doc?._id ?? '')));
+	}
+	const id = String(args.id ?? '').trim();
+	if (!id) return { is_error: true, modelo: label, ids: '-', payload: 'Debes indicar el id del registro.' };
+	const ids = safe_label(id);
+	if (name === 'imperium_ver') {
+		const found = await get_record(store, access, user, modelo, id);
+		return done(redact(found.data[0]), ids);
+	}
+	if (name === 'imperium_historial') {
+		const limite = Math.min(100, Math.max(1, Number(args.limite ?? 50) || 50));
+		const found = await get_history(store, access, user, modelo, id, limite);
+		return done(redact({ registros: found.data }), ids);
+	}
+	if (name === 'imperium_editar') {
+		const updated = await update_record(store, access, user, modelo, id, as_params(args.valores));
+		return done(redact(updated.data[0]), ids);
+	}
+	const commented = await post_comment(store, access, user, modelo, id, String(args.comentario ?? ''), (values) =>
+		crud_write(store, user, 'document-change-history', 'POST', '', values),
+	);
+	return done(redact(commented.data[0]), ids);
 }
 
 function record_ids(payload: unknown): string {
@@ -311,7 +482,8 @@ function redact(value: unknown): unknown {
 	if (!value || typeof value !== 'object') return value;
 	const out: Record<string, unknown> = {};
 	for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-		if (SENSITIVE.test(key)) continue;
+		// `_id` se queda: con él el asistente pide ver, editar o comentar el registro.
+		if (SENSITIVE.test(key) || (INTERNAL.has(key) && key !== '_id')) continue;
 		out[key] = redact(item);
 	}
 	return out;

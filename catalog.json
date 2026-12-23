@@ -16284,6 +16284,74 @@
           ]
         },
         {
+          "resource": "extras-venta",
+          "table": "extras_venta",
+          "name": "Extras en venta",
+          "path": "/extras-venta",
+          "collection": "extras-venta",
+          "model_file": "components/extras-venta/extras-venta.model.ts",
+          "menu_ref": "extras-venta-menu-management-0",
+          "icon": "shield-shaded",
+          "columns": [
+            {
+              "name": "tipo",
+              "mongo": "tipo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "tipo"
+            },
+            {
+              "name": "precio_modo",
+              "mongo": "precio_modo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "modo de precio"
+            },
+            {
+              "name": "precio_valor",
+              "mongo": "precio_valor",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "valor del precio"
+            },
+            {
+              "name": "duracion_meses",
+              "mongo": "duracion_meses",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "duración en meses"
+            },
+            {
+              "name": "alcance",
+              "mongo": "alcance",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "alcance"
+            },
+            {
+              "name": "productos",
+              "mongo": "productos",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "productos"
+            },
+            {
+              "name": "categorias",
+              "mongo": "categorias",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "categorías"
+            }
+          ]
+        },
+        {
           "resource": "contacto",
           "table": "contacto",
           "name": "Contacto",

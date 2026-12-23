@@ -1,6 +1,6 @@
 {
   "name": "imperium-core",
-  "version": "13.172.0",
+  "version": "13.175.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@opus-perpetuus/imperium-core-kit": "file:./vendor/kit",
+    "@simplewebauthn/server": "^13.3.3",
     "@sqlite.org/sqlite-wasm": "^3.53.4-build2",
     "argon2": "^0.45.1",
     "firebase-admin": "^14.5.1",

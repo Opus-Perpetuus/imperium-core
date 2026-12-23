@@ -5,6 +5,8 @@
 import { assign_capture_gps, resolve_capture_gps } from './delivery-gps.ts';
 import { routes_by_contact, ruta_names } from './contacto-rutas.ts';
 import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
+import { catalogo_extras_venta } from './extras-venta.ts';
+import { importe_extras, recalcular_extras } from './offline/extras-venta-linea.ts';
 import {
 	assert_pedido_create_estado,
 	assert_state_transition_allowed,
@@ -95,6 +97,7 @@ function normalize_lista_de_precios_id(doc: ImperiumDoc) {
 
 async function recompute_totals(store: ImperiumStore, doc: ImperiumDoc) {
 	if (!Array.isArray(doc.articulos)) return;
+	const catalogo = doc.articulos.some((a) => 'extras' in as_object(a)) ? await catalogo_extras_venta(store) : undefined;
 	let importe = 0;
 	const articulos = doc.articulos.map((raw) => {
 		const articulo = as_object(raw);
@@ -102,7 +105,10 @@ async function recompute_totals(store: ImperiumStore, doc: ImperiumDoc) {
 		const precio = Number(articulo.precio) || 0;
 		const importe_linea = round_money(cantidad * precio);
 		importe += importe_linea;
-		return { ...articulo, importe: importe_linea };
+		if (!('extras' in articulo)) return { ...articulo, importe: importe_linea };
+		const extras = recalcular_extras(articulo.extras, precio, cantidad, catalogo);
+		importe += importe_extras(extras);
+		return { ...articulo, importe: importe_linea, extras };
 	});
 	importe = round_money(importe);
 	let iva_rate = 0;

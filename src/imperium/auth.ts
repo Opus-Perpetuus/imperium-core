@@ -36,6 +36,7 @@ import {
 	handle_push_login_link,
 	handle_push_login_nonce,
 } from './push-login-enroll.ts';
+import { handle_passkeys } from './passkeys.ts';
 import {
 	BADGE_RESOURCE,
 	BADGE_SESSION,
@@ -215,7 +216,11 @@ export function is_auth_login_post(req: Request): boolean {
 		path === '/auth/badge/login' ||
 		path === '/auth/badge/login/' ||
 		path === '/auth/google' ||
-		path === '/auth/google/'
+		path === '/auth/google/' ||
+		path === '/auth/passkeys/login/options' ||
+		path === '/auth/passkeys/login/options/' ||
+		path === '/auth/passkeys/login/verify' ||
+		path === '/auth/passkeys/login/verify/'
 	);
 }
 
@@ -284,6 +289,9 @@ export async function handle_auth(
 	}
 	if (method === 'POST' && (rest === '/push/nonce' || rest === '/push/nonce/')) {
 		return handle_push_login_nonce(store, sql, req);
+	}
+	if (rest === '/passkeys' || rest.startsWith('/passkeys/')) {
+		return handle_passkeys(store, sql, req, rest.slice('/passkeys'.length));
 	}
 
 	if (
@@ -1027,7 +1035,7 @@ export function with_session_principal_type(user: ImperiumDoc): ImperiumDoc {
 	return { ...user, type: 'internal' };
 }
 
-async function create_session(
+export async function create_session(
 	sql: Bun.SQL,
 	raw_user: ImperiumDoc,
 	ttl_ms = 7 * 24 * 3600 * 1000,
@@ -2410,7 +2418,7 @@ function configuration_flag_enabled(value: unknown): boolean | null {
 	return !['0', 'false', 'off', 'no'].includes(raw);
 }
 
-async function read_login_badge_enabled(
+export async function read_login_badge_enabled(
 	store: ImperiumStore,
 	sql: Bun.SQL,
 ): Promise<boolean> {

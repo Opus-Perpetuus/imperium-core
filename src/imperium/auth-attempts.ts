@@ -2,7 +2,7 @@ import { FEATURE_MAP_TEST_COLUMN_DDL } from './feature-map-test.ts';
 import { debug_error } from './debug-request-log.ts';
 
 export type AuthAttempt = {
-	method: 'password' | 'badge' | 'reset' | 'google';
+	method: 'password' | 'badge' | 'reset' | 'google' | 'passkey';
 	result: 'ok' | 'fail' | 'blocked';
 	reason: string;
 	user_id?: string;

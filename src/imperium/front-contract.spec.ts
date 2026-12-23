@@ -721,6 +721,7 @@ describe('front-used Imperium contract via shipped create_imperium_layer', () =>
 			token_hash: createHash('sha256').update(token).digest('hex'),
 			is_active: true,
 			last_used_at: new Date().toISOString(),
+			scopes: ['mcp:read', 'mcp:write'],
 		});
 		const chat_id = String(chat._id);
 		const mcp = async (method: string, path: string, body?: unknown) => {

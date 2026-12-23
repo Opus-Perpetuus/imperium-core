@@ -462,6 +462,7 @@ describe('archivo de un adjunto: solo nombres que pone el servidor', () => {
 				user_id: 'admin',
 				token_hash: createHash('sha256').update(token).digest('hex'),
 				last_used_at: new Date().toISOString(),
+				scopes: ['mcp:read', 'mcp:write'],
 			}),
 			find_id: async (resource: string) =>
 				resource === 'user' ? { _id: 'admin', _ref: 'user-menu-management-0' } : existing,

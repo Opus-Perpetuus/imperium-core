@@ -1,9 +1,12 @@
+import type { ExtraVentaLinea } from "./extras-venta-linea";
+
 type TicketItem = {
 	item_id?: { _id?: string } | string | null;
 	quantity?: number;
 	total?: number;
 	unit_price?: number;
 	price_origin?: unknown;
+	extras?: ExtraVentaLinea[];
 };
 
 export type PosTicketSource = {
@@ -20,6 +23,7 @@ export function pos_ticket_online_body(ticket: PosTicketSource): Record<string, 
 			total: item.total,
 			unit_price: item.unit_price,
 			price_origin: item.price_origin,
+			...(item.extras?.length ? { extras: item.extras } : {}),
 		}));
 	}
 	delete body._rev;

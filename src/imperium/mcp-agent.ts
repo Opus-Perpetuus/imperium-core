@@ -26,7 +26,9 @@ const TOKEN_HEADER = 'x-imperium-sic-token';
 const ACCESS_REF = 'mcp-agent-access-rights-0';
 const FORBIDDEN = new Set(['McpAgent', 'McpUserToken', 'mcp-agent', 'mcp-user-token']);
 const SENSITIVE = /(password|pass|^pin$|token|hash|secret|reset_password)/i;
-const INTERNAL = new Set([
+const MCP_READ = 'mcp:read';
+export const MCP_WRITE = 'mcp:write';
+export const INTERNAL = new Set([
 	'_id',
 	'id',
 	'__v',
@@ -131,6 +133,7 @@ async function handle_v1(
 	const auth = await authenticate_token(store, req);
 	if (auth instanceof Response) return auth;
 	const { user } = auth;
+	const read_only = !auth.scopes.includes(MCP_WRITE);
 	const access = await build_access(store, user);
 	if (!(await has_mcp_gate(store, user))) {
 		return mcp_error(
@@ -140,6 +143,17 @@ async function handle_v1(
 		);
 	}
 	const segs = rest.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+	const writes =
+		(method === 'POST' && segs[0] === 'records' && segs.length === 2) ||
+		(method === 'PATCH' && segs[0] === 'records' && segs.length === 3) ||
+		(method === 'POST' && segs[0] === 'records' && segs[3] === 'comments');
+	if (writes && read_only) {
+		return mcp_error(
+			403,
+			'sin_alcance',
+			'Este token es de solo lectura. Genera uno con «Permitir escritura» en tu perfil.',
+		);
+	}
 	try {
 		if (method === 'GET' && segs[0] === 'whoami' && segs.length === 1) {
 			return json(
@@ -329,6 +343,7 @@ async function token_status(store: ImperiumStore, user: ImperiumDoc) {
 				created_at: active.createdAt,
 				last_used_at: active.last_used_at ?? null,
 				expires_at: active.expires_at ?? null,
+				scopes: token_scopes(active),
 			},
 		],
 		'Token MCP activo',
@@ -364,12 +379,14 @@ async function issue_token(
 	const plaintext = `${TOKEN_PREFIX}${randomBytes(32).toString('base64url')}`;
 	const token_hash = hash_token(plaintext);
 	const token_prefix = plaintext.slice(0, 12);
+	const scopes = body.permitir_escritura === true ? [MCP_READ, MCP_WRITE] : [MCP_READ];
 	await store.insert('mcp-user-token', {
 		name,
 		description: 'Token personal para el servidor MCP de Imperium SIC',
 		user_id: String(user._id),
 		token_hash,
 		token_prefix,
+		scopes,
 		is_active: true,
 		revoked_at: null,
 		last_used_at: null,
@@ -383,6 +400,7 @@ async function issue_token(
 			{
 				token: plaintext,
 				token_prefix,
+				scopes,
 				mcp_url_hint: `${public_base}?tk=${plaintext}`,
 				message,
 			},
@@ -394,7 +412,7 @@ async function issue_token(
 async function authenticate_token(
 	store: ImperiumStore,
 	req: Request,
-): Promise<{ user: ImperiumDoc } | Response> {
+): Promise<{ user: ImperiumDoc; scopes: string[] } | Response> {
 	const plaintext = extract_token(req);
 	if (!plaintext) {
 		return mcp_error(
@@ -405,13 +423,13 @@ async function authenticate_token(
 	}
 	const auth = await authenticate_isic_token(store, plaintext);
 	if (auth instanceof Response) return auth;
-	return { user: auth.user };
+	return { user: auth.user, scopes: auth.scopes };
 }
 
 export async function authenticate_isic_token(
 	store: ImperiumStore,
 	plaintext: string,
-): Promise<{ user: ImperiumDoc; token_prefix: string } | Response> {
+): Promise<{ user: ImperiumDoc; token_prefix: string; scopes: string[] } | Response> {
 	const token_hash = hash_token(plaintext);
 	let token_doc: ImperiumDoc | undefined;
 	const consider = (row: ImperiumDoc) => {
@@ -460,7 +478,11 @@ export async function authenticate_isic_token(
 	}
 	const stored_prefix = String(token_doc.token_prefix ?? '');
 	const token_prefix = (stored_prefix || plaintext).slice(0, 12);
-	return { user, token_prefix };
+	return { user, token_prefix, scopes: token_scopes(token_doc) };
+}
+
+function token_scopes(row: ImperiumDoc): string[] {
+	return Array.isArray(row.scopes) && row.scopes.includes(MCP_WRITE) ? [MCP_READ, MCP_WRITE] : [MCP_READ];
 }
 
 function resolve_resource(store: ImperiumStore, model_id: string): string {
@@ -492,11 +514,7 @@ function operable(resource: string): string {
 	return resource;
 }
 
-export function mcp_can_read(access: Access, resource: string): boolean {
-	return can(access, resource, 'read');
-}
-
-function can(access: Access, resource: string, op: 'read' | 'create' | 'update') {
+export function can(access: Access, resource: string, op: 'read' | 'create' | 'update') {
 	if (access.has_full_access) return true;
 	const perms =
 		access.permissions_by_model?.[resource] ??
@@ -846,7 +864,7 @@ export async function search_records(
 	return ok(rows, `${rows.length} de ${total} registros`, total);
 }
 
-async function count_records(
+export async function count_records(
 	store: ImperiumStore,
 	access: Access,
 	user: ImperiumDoc,
@@ -868,7 +886,7 @@ async function count_records(
 	return ok([{ model: model_id, count: total }], `${total} registro(s) en ${model_id}`);
 }
 
-async function statistics(
+export async function statistics(
 	store: ImperiumStore,
 	access: Access,
 	user: ImperiumDoc,
@@ -881,7 +899,7 @@ async function statistics(
 	return ok([stats], 'Estadísticas obtenidas correctamente');
 }
 
-async function get_record(
+export async function get_record(
 	store: ImperiumStore,
 	access: Access,
 	user: ImperiumDoc,
@@ -897,7 +915,7 @@ async function get_record(
 	return ok([doc], 'Registro encontrado');
 }
 
-async function create_record(
+export async function create_record(
 	store: ImperiumStore,
 	access: Access,
 	user: ImperiumDoc,
@@ -944,7 +962,7 @@ export async function crud_write(
 	return as_object(doc);
 }
 
-async function update_record(
+export async function update_record(
 	store: ImperiumStore,
 	access: Access,
 	user: ImperiumDoc,
@@ -967,7 +985,7 @@ async function update_record(
 	return ok([updated], 'Actualizado correctamente');
 }
 
-async function get_history(
+export async function get_history(
 	store: ImperiumStore,
 	access: Access,
 	user: ImperiumDoc,
@@ -996,19 +1014,21 @@ async function get_history(
 	);
 }
 
-async function post_comment(
+export async function post_comment(
 	store: ImperiumStore,
 	access: Access,
 	user: ImperiumDoc,
 	model_id: string,
 	id: string,
 	comment_text: string,
+	save: (values: ImperiumDoc) => Promise<ImperiumDoc> = (values) =>
+		store.insert('document-change-history', values),
 ) {
 	await get_record(store, access, user, model_id, id);
 	const text = comment_text.trim();
 	if (!text) deny(400, 'empty_comment', 'El comentario no puede estar vacío.');
 	const resource = resolve_resource(store, model_id);
-	const created = await store.insert('document-change-history', {
+	const created = await save({
 		name: 'comentario',
 		entryType: 'comment',
 		comment: text,

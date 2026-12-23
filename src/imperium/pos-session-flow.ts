@@ -3,6 +3,8 @@
  */
 import { as_array, as_object, type ImperiumDoc } from './envelope.ts';
 import { find_increment_control } from './custom-pattern-render.ts';
+import { normalize_lineas_con_extras } from './extras-venta.ts';
+import { extras_de_carrito } from './offline/extras-venta-linea.ts';
 import { CREDIT_METHOD, TICKET_ABONO, prepare_credit_rules } from './pos-credit.ts';
 import { TICKET_ABONO_APARTADO, TICKET_APARTADO, prepare_layaway_rules } from './pos-layaway.ts';
 import { TICKET_COTIZACION, prepare_quote_rules } from './pos-quote.ts';
@@ -296,11 +298,15 @@ function normalize_runtime_item(item: unknown): ImperiumDoc | null {
 	const quantity = Number(runtime_item.quantity ?? 0);
 	const unit_price = Number(runtime_item.unit_price ?? 0);
 	if (!product_id || !Number.isFinite(quantity) || quantity <= 0) return null;
+	const extras = extras_de_carrito(runtime_item.extras);
+	const extras_ofrecidos = extras_de_carrito(runtime_item.extras_ofrecidos);
 	return {
 		product_id,
 		quantity: Math.max(1, Math.trunc(quantity)),
 		unit_price: Number.isFinite(unit_price) && unit_price > 0 ? round_money(unit_price) : 0,
 		product_snapshot: normalize_runtime_product_snapshot(runtime_item.product_snapshot),
+		...(extras.length ? { extras } : {}),
+		...(extras_ofrecidos.length ? { extras_ofrecidos } : {}),
 	};
 }
 
@@ -552,6 +558,7 @@ export async function prepare_pos_ticket_create(
 		pos_session: session_id,
 		name: text(doc.name) || text(doc.ticket_sequence) || `Ticket ${new Date().toISOString()}`,
 	};
+	if (Array.isArray(out.items)) out.items = normalize_lineas_con_extras(out.items, 'unit_price', 'quantity');
 	if (client_key) {
 		const ref = offline_pos_ref(client_key);
 		out.ref = ref;

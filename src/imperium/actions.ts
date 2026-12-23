@@ -26,6 +26,7 @@ import { channel_sales_report } from './inventory-channel-report.ts';
 import { consumir, liberar, reservar as reservar_inventario } from './inventory-reservation.ts';
 import { leer_productos_tocados } from './inventory-touched.ts';
 import { pos_sales_by_product } from './pos-sales-report.ts';
+import { extras_aplicables, extras_venta_offline } from './extras-venta.ts';
 import { client_statement, clients_aging } from './pos-credit.ts';
 import { cancel_layaway, layaway_lookup } from './pos-layaway.ts';
 import { quote_lookup } from './pos-quote.ts';
@@ -1095,6 +1096,15 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return lista_de_precios_sync_offline(ctx);
 		case 'sku:sync_offline':
 			return sku_sync_offline(ctx);
+		case 'extras-venta:read_aplicables': {
+			const precio = ctx.url.searchParams.get('precio');
+			return ok(
+				await extras_aplicables(ctx.store, ctx.url.searchParams.get('producto') ?? '', precio ? Number(precio) : null),
+				'Extras aplicables',
+			);
+		}
+		case 'extras-venta:sync_offline':
+			return Response.json({ extras: await extras_venta_offline(ctx.store) });
 		case 'supplier-invoice:read_aging':
 			return ok([await supplier_aging(ctx.store, ctx.url.searchParams.get('corte'))], 'Antigüedad de saldos');
 		case 'products:read_replenishment':

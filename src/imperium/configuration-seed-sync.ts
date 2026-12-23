@@ -21,6 +21,7 @@ import { ensure_almacen_pedidos_access } from './almacen-pedidos-acceso-seed.ts'
 import { ensure_vendedores_pedidos_propios } from './vendedores-pedidos-propios-seed.ts';
 import { ensure_vista_pedidos_vendedores } from './vendedores-vista-pedidos-seed.ts';
 import { ensure_devoluciones_access } from './devoluciones-acceso-seed.ts';
+import { ensure_extras_venta_access } from './extras-venta.ts';
 import { ensure_system_locations } from './system-locations.ts';
 import { ensure_almacen_traslado_access } from './inventario-traslado-acceso-seed.ts';
 import { ensure_installed_subject_menus } from './subject-menu-seed.ts';
@@ -199,6 +200,13 @@ export async function apply_missing_configuration_seeds(
 	} catch (err) {
 		console.warn(
 			`No se pudieron sembrar los permisos de pedidos de Almacén: ${err instanceof Error ? err.message : String(err)}`,
+		);
+	}
+	try {
+		await ensure_extras_venta_access(store);
+	} catch (err) {
+		console.warn(
+			`No se pudieron sembrar los permisos de Extras en venta: ${err instanceof Error ? err.message : String(err)}`,
 		);
 	}
 	try {

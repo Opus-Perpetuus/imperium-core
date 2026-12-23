@@ -1368,6 +1368,18 @@
     "action": "sync_offline"
   },
   {
+    "resource": "extras-venta",
+    "method": "get",
+    "path": "/aplicables",
+    "action": "read_aplicables"
+  },
+  {
+    "resource": "extras-venta",
+    "method": "get",
+    "path": "/offline/sincronizar",
+    "action": "sync_offline"
+  },
+  {
     "resource": "sku",
     "method": "get",
     "path": "/offline/sincronizar",
