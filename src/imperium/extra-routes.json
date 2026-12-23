@@ -2194,5 +2194,11 @@
     "method": "get",
     "path": "/reabastecer",
     "action": "read_replenishment"
+  },
+  {
+    "resource": "products",
+    "method": "get",
+    "path": "/catalogo-externo/:ean",
+    "action": "read_catalogo_externo"
   }
 ]

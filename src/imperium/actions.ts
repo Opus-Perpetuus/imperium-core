@@ -15,6 +15,7 @@ import { as_array, as_object, fail, ok, type ImperiumDoc } from './envelope.ts';
 import { interactive_manual_readable } from './interactive-manual-access.ts';
 import { internal_route } from './internal-route.ts';
 import { lookup_reverse_geocode } from './reverse-geocode.ts';
+import { consultar_catalogo_por_ean } from './catalogo-externo.ts';
 import { apply_missing_configuration_seeds } from './configuration-seed-sync.ts';
 import { plan_documentation_sync } from './documentation-sync.ts';
 import { serve_attachment_bytes } from './media.ts';
@@ -1107,6 +1108,10 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 				],
 				'Productos por reabastecer',
 			);
+		case 'products:read_catalogo_externo': {
+			const result = await consultar_catalogo_por_ean(ctx.params.ean ?? '');
+			return Response.json(result.body, { status: result.status });
+		}
 		case 'pos-tickets:register_reprint':
 			return ok([await register_pos_reprint(ctx.store, ctx.body, ctx.actor)], 'Reimpresión registrada');
 		case 'pos-tickets:read_store_credit':
