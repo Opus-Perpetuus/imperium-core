@@ -90,6 +90,12 @@ import {
 	revoke_terminal,
 	terminal_set_cookie,
 } from './badge-terminal.ts';
+import {
+	default_google_login_deps,
+	GoogleLoginError,
+	resolve_google_email,
+	type GoogleLoginDeps,
+} from './google-login.ts';
 
 const COOKIE = 'connect.sid';
 const SECRET = process.env.SESSION_SECRET ?? 'imperium-modular-dev-session';
@@ -207,7 +213,9 @@ export function is_auth_login_post(req: Request): boolean {
 		path === '/auth/public/login' ||
 		path === '/auth/public/login/' ||
 		path === '/auth/badge/login' ||
-		path === '/auth/badge/login/'
+		path === '/auth/badge/login/' ||
+		path === '/auth/google' ||
+		path === '/auth/google/'
 	);
 }
 
@@ -221,7 +229,9 @@ export function is_public_auth_get(req: Request): boolean {
 		path === '/auth/' ||
 		path.startsWith('/auth/branding') ||
 		path === '/auth/badge/terminal' ||
-		path === '/auth/badge/terminal/'
+		path === '/auth/badge/terminal/' ||
+		path === '/auth/google' ||
+		path === '/auth/google/'
 	);
 }
 
@@ -247,6 +257,10 @@ export async function handle_auth(
 	}
 	if (method === 'POST' && (rest === '/badge/login' || rest === '/badge/login/')) {
 		return login_with_badge(store, sql, req);
+	}
+	if (rest === '/google' || rest === '/google/') {
+		if (method === 'POST') return login_with_google(store, sql, req);
+		if (method === 'GET' || method === 'HEAD') return google_login_status();
 	}
 	if (method === 'POST' && (rest === '/badge/issue' || rest === '/badge/issue/')) {
 		return issue_badge_for_session(store, sql, req);
@@ -717,26 +731,11 @@ async function login_on_surface(
 			{ status: 401 },
 		);
 	}
-	if (gate.kind !== 'external' && (await read_login_badge_enabled(store, sql))) {
-		// #343: terminal o usuario «solo gafete». Solo con la contraseña ya
-		// validada, así una contraseña mala sigue siendo el 401 genérico.
-		const terminal = await read_terminal(sql, req);
-		const is_admin = await is_badge_exempt_admin(store, user as ImperiumDoc);
-		const block = password_login_block(user as ImperiumDoc, terminal, is_admin);
-		const attempt = {
-			method: 'password' as const,
-			user_id: String(user?._id ?? ''),
-			ip: request_ip(req),
-			device_id: terminal?.id ?? '',
-			user_agent: req.headers.get('user-agent') ?? '',
-		};
-		if (block) {
-			await record_auth_attempt(sql, { ...attempt, result: 'blocked', reason: block.error });
-			return Response.json({ message: block.message, error: block.error }, { status: block.status });
-		}
-		if (terminal?.badge_only && is_admin) {
-			await record_auth_attempt(sql, { ...attempt, result: 'ok', reason: 'admin_en_terminal_gafete' });
-		}
+	if (gate.kind !== 'external') {
+		// #343: solo con la contraseña ya validada, así una contraseña mala
+		// sigue siendo el 401 genérico.
+		const blocked = await badge_only_block(store, sql, req, user as ImperiumDoc, 'password');
+		if (blocked) return blocked;
 	}
 	const safe = public_user(user as ImperiumDoc);
 	if (gate.kind === 'external') {
@@ -756,19 +755,98 @@ async function login_on_surface(
 			req,
 		);
 	}
+	return staff_session_response(store, sql, req, safe, session.id, gate.destination);
+}
+
+async function badge_only_block(
+	store: ImperiumStore,
+	sql: Bun.SQL,
+	req: Request,
+	user: ImperiumDoc,
+	method: 'password' | 'google',
+): Promise<Response | null> {
+	if (!(await read_login_badge_enabled(store, sql))) return null;
+	const terminal = await read_terminal(sql, req);
+	const is_admin = await is_badge_exempt_admin(store, user);
+	const block = password_login_block(user, terminal, is_admin);
+	const attempt = {
+		method,
+		user_id: String(user?._id ?? ''),
+		ip: request_ip(req),
+		device_id: terminal?.id ?? '',
+		user_agent: req.headers.get('user-agent') ?? '',
+	};
+	if (block) {
+		await record_auth_attempt(sql, { ...attempt, result: 'blocked', reason: block.error });
+		return Response.json({ message: block.message, error: block.error }, { status: block.status });
+	}
+	if (terminal?.badge_only && is_admin) {
+		await record_auth_attempt(sql, { ...attempt, result: 'ok', reason: 'admin_en_terminal_gafete' });
+	}
+	return null;
+}
+
+async function staff_session_response(
+	store: ImperiumStore,
+	sql: Bun.SQL,
+	req: Request,
+	safe: ImperiumDoc,
+	sid: string,
+	destination: string,
+): Promise<Response> {
 	const access_rights = await build_access(store, safe);
 	const menus = await build_menus(store, sql, access_rights);
 	return with_cookie(
-		Response.json({
-			user: safe,
-			menus,
-			access_rights,
-			destination: gate.destination,
-		}),
-		session.id,
+		Response.json({ user: safe, menus, access_rights, destination }),
+		sid,
 		false,
 		req,
 	);
+}
+
+function google_login_status(): Response {
+	const { config } = default_google_login_deps();
+	return Response.json({
+		enabled: Boolean(config.ticket || config.client_id),
+		authorize_url: config.authorize_url,
+	});
+}
+
+export async function login_with_google(
+	store: ImperiumStore,
+	sql: Bun.SQL,
+	req: Request,
+	deps: GoogleLoginDeps = default_google_login_deps(),
+): Promise<Response> {
+	const limited = await consume_login_limits(sql, '', request_ip(req));
+	if (limited) {
+		return Response.json(limited, { status: 429 });
+	}
+	let email: string;
+	try {
+		email = normalize_auth_rate_limit_email(
+			await resolve_google_email(await read_imperium_body(req), deps),
+		);
+	} catch (err) {
+		if (!(err instanceof GoogleLoginError)) throw err;
+		return Response.json({ error: err.code, message: err.message }, { status: err.status });
+	}
+	const user = await store.find_where('user', { email });
+	const gate = authenticate_for_surface('staff', user, Boolean(user));
+	if (!gate.ok) {
+		if (user && user.is_active === false) {
+			await report_archived_login_attempt(store, user);
+		}
+		return Response.json(
+			{ message: GENERIC_CREDENTIALS_MESSAGE, error: GENERIC_CREDENTIALS_MESSAGE },
+			{ status: 401 },
+		);
+	}
+	const blocked = await badge_only_block(store, sql, req, user as ImperiumDoc, 'google');
+	if (blocked) return blocked;
+	const safe = public_user(user as ImperiumDoc);
+	const session = await create_session(sql, safe);
+	return staff_session_response(store, sql, req, safe, session.id, gate.destination);
 }
 
 async function issue_badge_for_session(
