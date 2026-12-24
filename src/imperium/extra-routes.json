@@ -1824,6 +1824,18 @@
     "action": "cancel_payment"
   },
   {
+    "resource": "cobranza-payment",
+    "method": "get",
+    "path": "/day",
+    "action": "list_day"
+  },
+  {
+    "resource": "cobranza-payment",
+    "method": "get",
+    "path": "/receipt/:id",
+    "action": "receipt"
+  },
+  {
     "resource": "cobranza",
     "method": "get",
     "path": "/lookup",

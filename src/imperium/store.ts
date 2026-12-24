@@ -71,6 +71,7 @@ import {
 	type PatternContext,
 } from './custom-pattern-render.ts';
 import { list_search_columns, uses_word_search, word_search_sql } from './list-search.ts';
+import { range_bound, zoned_day_bound } from './day-bounds.ts';
 import {
 	apply_schema_setters,
 	assert_required_fields,
@@ -5367,6 +5368,14 @@ export class ImperiumStore {
 				`[manuales] Siembra de guías incompleta, sigue en el próximo arranque: ${err instanceof Error ? err.message : String(err)}`,
 			);
 		}
+		try {
+			const { sync_pedido_report_seeds } = await import('./pedido-report-seed-sync.ts');
+			await sync_pedido_report_seeds(this);
+		} catch (err) {
+			console.warn(
+				`[semillas] Plantillas de pedidos incompletas, sigue en el próximo arranque: ${err instanceof Error ? err.message : String(err)}`,
+			);
+		}
 		if (this.has('configuration')) {
 			try {
 				const { apply_missing_configuration_seeds } = await import(
@@ -6523,8 +6532,8 @@ export class ImperiumStore {
 	}
 
 	/**
-	 * Conteos por día (`LEFT(created_at, 10)`). `created_at` es TEXT ISO.
-	 * Una fila agregada por día, 0 docs hidratados.
+	 * Conteos por día civil de America/Mexico_City. `created_at` es TEXT ISO
+	 * (instante UTC). Una fila agregada por día, 0 docs hidratados.
 	 */
 	async count_by_created_day(
 		resource: string,
@@ -6551,7 +6560,7 @@ export class ImperiumStore {
 			if (extra) clauses.push(extra);
 		}
 		const rows = await this.sql.unsafe(
-			`SELECT LEFT(created_at, 10) AS day, COUNT(*)::int AS n
+			`SELECT to_char((created_at::timestamptz AT TIME ZONE 'America/Mexico_City'), 'YYYY-MM-DD') AS day, COUNT(*)::int AS n
 			FROM ${qt}
 			WHERE ${clauses.join(' AND ')}
 			GROUP BY 1`,
@@ -7506,8 +7515,9 @@ export class ImperiumStore {
 	}
 
 	async turn_stats(mongo_match?: Record<string, unknown> | null): Promise<Record<string, unknown>> {
-		const from = new Date();
-		from.setUTCDate(from.getUTCDate() - 30);
+		// A las 18:00 en Ciudad de México el instante ya es el día siguiente en UTC.
+		const today_key = civil_day_key(new Date());
+		const from_iso = civil_day_bounds(shift_civil_day(today_key, -30)).from;
 		const completed_match = {
 			$or: [{ status: 'completado' }, { state: 'completado' }],
 		};
@@ -7515,21 +7525,21 @@ export class ImperiumStore {
 			? { $and: [mongo_match, completed_match] }
 			: completed_match;
 		const day_of = (r: ImperiumDoc) => {
-			const d = new Date(String(r.createdAt ?? r.created_at ?? ''));
-			return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+			const raw = r.createdAt ?? r.created_at ?? '';
+			const d = raw instanceof Date ? raw : new Date(String(raw));
+			return Number.isNaN(d.getTime()) ? '' : civil_day_key(d);
 		};
 		const is_completed = (r: ImperiumDoc) =>
 			String(r.status ?? r.state ?? '') === 'completado';
 		// Archivar un turno lo saca de las estadísticas igual que de la lista:
 		// así se marcan los turnos de prueba en los servidores productivos (#183).
 		const day_counts = await this.count_by_created_day('ticketing-system-turn', {
-			from_iso: from.toISOString(),
+			from_iso,
 			mongo_match: match,
 			include_inactive: false,
 		});
-		const today_key = new Date().toISOString().slice(0, 10);
 		let ref_key = today_key;
-		if (!(day_counts.get(today_key))) {
+		if (!day_counts.get(today_key)) {
 			let best = '';
 			let n = 0;
 			for (const [k, count] of day_counts) {
@@ -7540,19 +7550,19 @@ export class ImperiumStore {
 			}
 			if (best) ref_key = best;
 		}
-		const ref_date = new Date(`${ref_key}T00:00:00.000Z`);
+		const ref_is_today = ref_key === today_key;
 		const seven_keys: string[] = [];
-		for (let i = 6; i >= 0; i--) {
-			const d = new Date(ref_date);
-			d.setUTCDate(d.getUTCDate() - i);
-			seven_keys.push(d.toISOString().slice(0, 10));
-		}
+		for (let i = 6; i >= 0; i--) seven_keys.push(shift_civil_day(ref_key, -i));
+		const range_7 = {
+			from: civil_day_bounds(seven_keys[0] ?? ref_key).from,
+			to: civil_day_bounds(ref_key).to,
+		};
 		const by_day = new Map<string, ImperiumDoc[]>();
 		for await (const page of this.scan('ticketing-system-turn', {
 			where: {
 				created_at: {
-					gte: `${seven_keys[0]}T00:00:00.000Z`,
-					lte: `${ref_key}T23:59:59.999Z`,
+					gte: range_7.from,
+					lte: range_7.to,
 				},
 			},
 			mongo_match: match,
@@ -7726,15 +7736,11 @@ export class ImperiumStore {
 			load_lookup('ticketing-system-service-type'),
 			load_lookup('ticketing-system-customer-type'),
 		]);
-		const range_7 = { from: `${seven_keys[0]}T00:00:00.000Z`, to: `${ref_key}T23:59:59.999Z` };
 		const range_4 = {
-			from: `${four_keys[0] ?? ref_key}T00:00:00.000Z`,
-			to: `${ref_key}T23:59:59.999Z`,
+			from: civil_day_bounds(four_keys[0] ?? ref_key).from,
+			to: civil_day_bounds(ref_key).to,
 		};
-		const range_today = {
-			from: `${ref_key}T00:00:00.000Z`,
-			to: `${ref_key}T23:59:59.999Z`,
-		};
+		const range_today = civil_day_bounds(ref_key);
 		const turn_export = (
 			records: ImperiumDoc[],
 			title: string,
@@ -7763,6 +7769,8 @@ export class ImperiumStore {
 			average_times,
 			raw_turns_today: today_rows,
 			total_turns_today: today_rows.length,
+			ref_key,
+			ref_is_today,
 			seven_days_stats,
 			services_stats,
 			customer_types_stats,
@@ -8210,8 +8218,6 @@ const FILTER_FIELD_ALIASES: Record<string, string> = {
 	_ref: 'ref',
 };
 
-const RANGE_FILTER_TIMEZONE = process.env.APP_TIMEZONE || 'America/Mexico_City';
-
 function physical_filter_field(cols: Set<string>, field: string) {
 	const mapped = FILTER_FIELD_ALIASES[field] ?? field;
 	if (mapped === 'fecha' && !cols.has('fecha') && cols.has('created_at')) return 'created_at';
@@ -8229,57 +8235,53 @@ function is_range_filter(value: unknown): value is {
 	return ('gte' in rec || 'lte' in rec || 'gt' in rec || 'lt' in rec) && !('in' in rec);
 }
 
-function range_bound(raw: string, op: 'gte' | 'lte') {
-	const text = raw.trim();
-	if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-		return zoned_day_bound(text, op === 'lte', RANGE_FILTER_TIMEZONE).toISOString();
-	}
-	const parsed = new Date(text);
-	return Number.isNaN(parsed.getTime()) ? text : parsed.toISOString();
+/** CASE, no AND: Postgres puede evaluar `::numeric` de la otra rama y tumbar un folio no numérico. */
+export function comparable_text_eq_sql(expr: string, param: string): string {
+	const left = `btrim(${expr})`;
+	const right = `btrim(${param}::text)`;
+	const numeric = `'^[0-9]+(\\.[0-9]+)?$'`;
+	return `(CASE WHEN ${left} = ${right} THEN TRUE WHEN ${left} ~ ${numeric} AND ${right} ~ ${numeric} THEN ${left}::numeric = ${right}::numeric ELSE FALSE END)`;
 }
 
-function zoned_day_bound(date_only: string, end_of_day: boolean, tz: string) {
-	const [year, month, day] = date_only.split('-').map(Number);
-	const hour = end_of_day ? 23 : 0;
-	const minute = end_of_day ? 59 : 0;
-	const second = end_of_day ? 59 : 0;
-	const ms = end_of_day ? 999 : 0;
-	return local_wall_time_to_utc(year!, month!, day!, hour, minute, second, ms, tz);
-}
+const TURN_STATS_TZ = 'America/Mexico_City';
 
-function local_wall_time_to_utc(
-	year: number,
-	month: number,
-	day: number,
-	hour: number,
-	minute: number,
-	second: number,
-	ms: number,
-	tz: string,
-) {
-	let utc = Date.UTC(year, month - 1, day, hour, minute, second, ms);
-	for (let i = 0; i < 2; i++) {
-		const offset = tz_offset_ms(new Date(utc), tz);
-		utc = Date.UTC(year, month - 1, day, hour, minute, second, ms) - offset;
-	}
-	return new Date(utc);
-}
-
-function tz_offset_ms(date: Date, tz: string) {
-	const parts = new Intl.DateTimeFormat('en-US', {
+/** `AAAA-MM-DD` del instante en la zona civil (no el prefijo UTC). */
+export function civil_day_key(date: Date, tz = TURN_STATS_TZ): string {
+	const parts = new Intl.DateTimeFormat('en-CA', {
 		timeZone: tz,
 		year: 'numeric',
 		month: '2-digit',
 		day: '2-digit',
-		hour: '2-digit',
-		minute: '2-digit',
-		second: '2-digit',
-		hourCycle: 'h23',
 	}).formatToParts(date);
-	const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
-	return (
-		Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')) -
-		date.getTime()
+	const get = (type: Intl.DateTimeFormatPartTypes) =>
+		parts.find((part) => part.type === type)?.value ?? '';
+	return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+/** Suma días de calendario sobre una clave `AAAA-MM-DD`, sin pasar por UTC. */
+export function shift_civil_day(day: string, delta_days: number): string {
+	const [year, month, date] = day.split('-').map(Number);
+	const shifted = new Date(Date.UTC(year!, (month ?? 1) - 1, (date ?? 1) + delta_days));
+	const y = shifted.getUTCFullYear();
+	const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+	const d = String(shifted.getUTCDate()).padStart(2, '0');
+	return `${y}-${m}-${d}`;
+}
+
+export function civil_day_bounds(day: string, tz = TURN_STATS_TZ): { from: string; to: string } {
+	return {
+		from: zoned_day_bound(day, false, tz).toISOString(),
+		to: zoned_day_bound(day, true, tz).toISOString(),
+	};
+}
+
+function is_text_eq_filter(value: unknown): value is { text_eq: unknown } {
+	return Boolean(
+		value &&
+			typeof value === 'object' &&
+			!Array.isArray(value) &&
+			'text_eq' in value &&
+			!('in' in value),
 	);
 }
 
@@ -8356,6 +8358,12 @@ export function push_where_clauses(
 				clauses.push(`(${marks.map((mark) => id_list_member_sql(expr, mark)).join(' OR ')})`);
 			} else if (cols.has(k)) clauses.push(`${qident(k)} IN (${marks.join(', ')})`);
 			else clauses.push(payload_field_in_sql(k, marks));
+			continue;
+		}
+		if (is_text_eq_filter(v)) {
+			params.push(String(v.text_eq ?? '').trim());
+			const expr = cols.has(k) ? `${qident(k)}::text` : `(payload ->> ${literal(k)})`;
+			clauses.push(comparable_text_eq_sql(expr, `$${params.length}`));
 			continue;
 		}
 		if (is_range_filter(v)) {

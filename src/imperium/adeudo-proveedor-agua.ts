@@ -248,11 +248,13 @@ register_proveedor_adeudo({
 			seen.add(id);
 			hits.push(await empaquetar(store, row, mensaje));
 		};
-		if (numero || /^\d+$/.test(texto)) {
-			const row = await find_contrato(store, numero || texto);
+		const referencia = numero || texto;
+		if (referencia) {
+			const row = await find_contrato(store, referencia);
 			if (row) await push(row, 'Cargo de agua obtenido correctamente.');
 		}
-		const nombre = ciudadano || (texto && !/^\d+$/.test(texto) ? texto : '');
+		const nombre =
+			ciudadano || (hits.length === 0 && texto && !/^\d+$/.test(texto) ? texto : '');
 		if (nombre && hits.length < tope) {
 			for (const row of await por_nombre(store, nombre, tope - hits.length)) {
 				await push(row, 'Cargo obtenido correctamente.');

@@ -390,6 +390,8 @@ import {
 	apply_cobranza_payment,
 	apply_online_cobranza_payment,
 	cancel_cobranza_payment,
+	list_cobranza_payments,
+	receipt_cobranza_payment,
 } from './cobranza-payment-flow.ts';
 import {
 	authorize_invoice_request,
@@ -1372,6 +1374,10 @@ async function dispatch(ctx: Ctx): Promise<unknown | Response> {
 			return apply_cobranza_payment(ctx);
 		case 'cobranza-payment:cancel_payment':
 			return cancel_cobranza_payment(ctx);
+		case 'cobranza-payment:list_day':
+			return cobranza_payments_day(ctx);
+		case 'cobranza-payment:receipt':
+			return cobranza_payment_receipt(ctx);
 		case 'cobranza:mitec_webhook':
 			return cobranza_mitec_webhook(ctx);
 		case 'cobranza:stripe_webhook':
@@ -6738,6 +6744,19 @@ async function view_assign(ctx: Ctx) {
 		{ assigned_user_ids, assigned_user_group_ids, scope },
 		'Configuración asignada',
 	);
+}
+
+async function cobranza_payments_day(ctx: Ctx) {
+	const date = String(ctx.url.searchParams.get('date') ?? '').trim();
+	const from = String(ctx.url.searchParams.get('from') ?? date).trim();
+	const to = String(ctx.url.searchParams.get('to') ?? date).trim();
+	const rows = await list_cobranza_payments(ctx.store, from, to);
+	return ok(rows, rows.length ? 'Pagos de cobranza del periodo.' : 'No hay pagos de cobranza en ese periodo.');
+}
+
+async function cobranza_payment_receipt(ctx: Ctx) {
+	const receipt = await receipt_cobranza_payment(ctx.store, ctx.params.id ?? '');
+	return ok([receipt], 'Recibo de pago de cobranza.');
 }
 
 async function cobranza_lookup(ctx: Ctx) {

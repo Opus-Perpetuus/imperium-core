@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'bun:test';
+import { folio_reference_matches } from './adeudo-proveedor-infraccion.ts';
 import { apply_cobranza_payment } from './cobranza-payment-flow.ts';
 import { lookup_cobranza } from './cobranza-lookup-flow.ts';
 import { cobrar_desde_pos } from './adeudo-receptor.ts';
@@ -22,7 +23,13 @@ function memory_store(seed: Record<string, ImperiumDoc[]>) {
 	let n = 0;
 	const matches = (row: ImperiumDoc, where?: Record<string, unknown>) =>
 		!where ||
-		Object.entries(where).every(([key, value]) => value === undefined || row[key] === value);
+		Object.entries(where).every(([key, value]) => {
+			if (value === undefined) return true;
+			if (value && typeof value === 'object' && !Array.isArray(value) && 'text_eq' in value) {
+				return folio_reference_matches(row[key], String((value as { text_eq: unknown }).text_eq ?? ''));
+			}
+			return row[key] === value;
+		});
 	return {
 		data,
 		has: (resource: string) => Object.hasOwn(data, resource),

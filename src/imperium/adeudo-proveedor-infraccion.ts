@@ -41,6 +41,18 @@ function is_id(value: string): boolean {
 	return /^[a-f0-9]{24}$/i.test(value);
 }
 
+/** Misma lectura que `comparable_text_eq_sql`: texto exacto o el mismo número. */
+export function folio_reference_matches(stored: unknown, reference: string): boolean {
+	const left = String(stored ?? '').trim();
+	const right = String(reference ?? '').trim();
+	if (!right) return false;
+	if (left === right) return true;
+	if (/^[0-9]+(?:\.[0-9]+)?$/.test(left) && /^[0-9]+(?:\.[0-9]+)?$/.test(right)) {
+		return Number(left) === Number(right);
+	}
+	return false;
+}
+
 function round_money(value: number): number {
 	return Math.round(value * 100) / 100;
 }
@@ -213,9 +225,7 @@ async function exacta(store: ImperiumStore, reference: string): Promise<Imperium
 		if (by_code) return infraccion_no_admite_cobro(by_code) ? null : by_code;
 	}
 	if (/^\d+$/.test(reference)) {
-		const by_folio =
-			(await store.find_where('violation', { folio: Number(reference) })) ??
-			(await store.find_where('violation', { folio: reference }));
+		const by_folio = await store.find_where('violation', { folio: { text_eq: reference } });
 		if (by_folio) return infraccion_no_admite_cobro(by_folio) ? null : by_folio;
 	}
 	if (is_id(reference)) {

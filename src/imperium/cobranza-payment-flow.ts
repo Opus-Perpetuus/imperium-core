@@ -6,6 +6,7 @@ import { ok, type ImperiumDoc } from './envelope.ts';
 import { infraccion_no_admite_cobro } from './adeudo-proveedor-infraccion.ts';
 import { pronto_pago_hint, sync_cobranza_sources } from './cobranza-lookup-flow.ts';
 import { is_pos_session_open } from './pos-session-flow.ts';
+import { calendar_day, local_range_bounds } from './day-bounds.ts';
 import type { ImperiumStore } from './store.ts';
 
 export const COBRANZA_PAYMENT_APPLIED = 'APLICADO';
@@ -312,4 +313,126 @@ export async function apply_online_cobranza_payment(
 		sync: true,
 	});
 	await recompute_cobranza_charge(store, String(charge._id));
+}
+
+export type CobranzaPaymentListRow = {
+	_id: string;
+	folio: string;
+	amount: number;
+	payment_date: string;
+	status: string;
+	method: string;
+	cashier: string;
+	reference: string;
+	concept: string;
+	source_module: string;
+	source_label: string;
+	holder: string;
+};
+
+function payment_instant(value: unknown): string {
+	if (value instanceof Date) return value.toISOString();
+	return text(value);
+}
+
+function source_label(module: string): string {
+	if (module === 'violation') return 'Infracción';
+	if (module === 'agua') return 'Agua potable';
+	return 'Cobro';
+}
+
+function method_label(payment: ImperiumDoc): string {
+	const method = payment.method_id;
+	if (method && typeof method === 'object') return text((method as { name?: unknown }).name);
+	return '';
+}
+
+export function cobranza_payment_period(from: string, to: string, now = new Date()) {
+	const start = text(from) || text(to) || calendar_day(now);
+	const end = text(to) || text(from) || start;
+	return local_range_bounds(start, end);
+}
+
+export async function list_cobranza_payments(
+	store: ImperiumStore,
+	from: string,
+	to: string,
+	now = new Date(),
+): Promise<CobranzaPaymentListRow[]> {
+	if (!store.has('cobranza-payment')) return [];
+	const bounds = cobranza_payment_period(from, to, now);
+	const rows: ImperiumDoc[] = [];
+	for await (const page of store.scan('cobranza-payment', {
+		where: { payment_date: { gte: bounds.start, lte: bounds.end } },
+		include_inactive: true,
+	})) {
+		for (const row of page) {
+			const instant = payment_instant(row.payment_date);
+			if (!instant || instant < bounds.start || instant > bounds.end) continue;
+			rows.push(row);
+		}
+	}
+	rows.sort((a, b) => payment_instant(b.payment_date).localeCompare(payment_instant(a.payment_date)));
+	const listed: CobranzaPaymentListRow[] = [];
+	for (const row of rows) {
+		listed.push(await describe_payment(store, row));
+	}
+	return listed;
+}
+
+export async function receipt_cobranza_payment(
+	store: ImperiumStore,
+	payment_id: string,
+): Promise<CobranzaPaymentListRow> {
+	const id = text(payment_id);
+	if (!id) throw new Error('Se requiere el pago a reimprimir.');
+	const payment = await store.find_id('cobranza-payment', id);
+	if (!payment) throw new Error('No se encontró el pago.');
+	return describe_payment(store, payment);
+}
+
+async function describe_payment(
+	store: ImperiumStore,
+	payment: ImperiumDoc,
+): Promise<CobranzaPaymentListRow> {
+	const charge_id = ref_id(payment.charge_id);
+	const charge = charge_id ? await store.find_id('cobranza', charge_id) : null;
+	const module = text(charge?.source_module);
+	const hydrated = await hydrate_method(store, payment);
+	return {
+		_id: text(payment._id),
+		folio: text(payment.folio),
+		amount: Number(payment.amount ?? 0),
+		payment_date: payment_instant(payment.payment_date),
+		status: payment_status(payment) || COBRANZA_PAYMENT_APPLIED,
+		method: method_label(hydrated),
+		cashier: await person_name(store, ref_id(payment.cashier_id)),
+		reference: text(charge?.reference),
+		concept: text(charge?.concept),
+		source_module: module,
+		source_label: source_label(module),
+		holder: await holder_of(store, charge),
+	};
+}
+
+async function person_name(store: ImperiumStore, id: string): Promise<string> {
+	if (!id || !store.has('user')) return '';
+	const user = await store.find_id('user', id);
+	return text(user?.name || user?.email);
+}
+
+async function holder_of(store: ImperiumStore, charge: ImperiumDoc | null): Promise<string> {
+	if (!charge) return '';
+	const source = text(charge.source_module);
+	const id = ref_id(charge.source_id);
+	if (!id) return '';
+	if (source === 'violation' && store.has('violation')) {
+		const row = await store.find_id('violation', id);
+		return text(row?.infractor_name || row?.name);
+	}
+	if (source === 'agua' && store.has('contrato')) {
+		const row = await store.find_id('contrato', id);
+		return text(row?.contribuyente || row?.name);
+	}
+	return '';
 }

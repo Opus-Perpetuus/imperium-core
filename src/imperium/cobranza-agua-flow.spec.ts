@@ -194,6 +194,66 @@ describe('cobro de agua', () => {
 	});
 });
 
+describe('contrato alfanumérico (#487)', () => {
+	function contrato_alfa(adeudo = 250) {
+		return memory_store({
+			contrato: [
+				{
+					_id: CONTRATO_ID,
+					contrato: 'P487-001',
+					name: 'P487-001',
+					contribuyente: 'Ana Ruiz',
+					adeudo,
+					is_active: true,
+				},
+			],
+			lectura: [],
+			cobranza: [],
+			'cobranza-payment': [],
+		});
+	}
+
+	test('GET lookup por P487-001 encuentra el adeudo del contrato', async () => {
+		const res = await lookup_cobranza(contrato_alfa(), ADMIN, 'P487-001');
+		expect(res.data).toHaveLength(1);
+		expect(res.message).not.toBe('No se encontró un adeudo con esa referencia.');
+		expect((res.data[0] as { charge: ImperiumDoc }).charge).toMatchObject({
+			reference: 'P487-001',
+			total_amount: 250,
+			balance: 250,
+			status: 'PENDIENTE',
+			source_module: 'agua',
+		});
+	});
+
+	test('si el número no existe, sigue buscando por nombre del titular', async () => {
+		const res = await lookup_cobranza(contrato_alfa(), ADMIN, 'Ana Ruiz');
+		expect(res.data).toHaveLength(1);
+		expect((res.data[0] as { charge: ImperiumDoc }).charge.reference).toBe('P487-001');
+	});
+
+	test('después de pagar, la misma referencia sigue devolviendo el cargo', async () => {
+		const store = contrato_alfa();
+		const found = (await lookup_cobranza(store, ADMIN, 'P487-001')).data[0] as {
+			charge: ImperiumDoc;
+		};
+		const paid = await pay(store, found.charge._id, 250);
+		expect(paid.charge).toMatchObject({
+			reference: 'P487-001',
+			paid_amount: 250,
+			balance: 0,
+			status: 'PAGADO',
+		});
+		const again = await lookup_cobranza(store, ADMIN, 'P487-001');
+		expect(again.data).toHaveLength(1);
+		expect((again.data[0] as { charge: ImperiumDoc }).charge).toMatchObject({
+			reference: 'P487-001',
+			balance: 0,
+			status: 'PAGADO',
+		});
+	});
+});
+
 const VIOLATION_ID = '507f1f77bcf86cd799439031';
 
 function violation_store(created_at: string, uma_total?: number) {

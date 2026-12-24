@@ -5,6 +5,8 @@
 import type { ImperiumDoc } from './envelope.ts';
 import type { ImperiumStore } from './store.ts';
 
+const ESTADO_LECTURA_MENOR = 'LECTURA_MENOR_A_ANTERIOR';
+
 export type ImporteCalculo = {
 	consumo_mts3: number;
 	importe: number;
@@ -65,6 +67,10 @@ export async function calcular_importe(
 	};
 }
 
+function lectura_actual_capturada(value: unknown): boolean {
+	return value !== null && value !== undefined && value !== '';
+}
+
 export async function prepare_lectura_write(
 	store: ImperiumStore,
 	doc: ImperiumDoc,
@@ -75,7 +81,16 @@ export async function prepare_lectura_write(
 		Number(doc.lectura_anterior ?? 0),
 		doc.id_tarifa ? String(doc.id_tarifa) : undefined,
 	);
-	return { ...doc, consumo_mts3, importe };
+	const next: ImperiumDoc = { ...doc, consumo_mts3, mts3_cobrados: consumo_mts3, importe };
+	if (!lectura_actual_capturada(doc.lectura_actual)) return next;
+	const actual = Number(doc.lectura_actual);
+	const anterior = Number(doc.lectura_anterior ?? 0);
+	if (actual < anterior) {
+		next.estado = ESTADO_LECTURA_MENOR;
+		return next;
+	}
+	if (String(doc.estado ?? '') === ESTADO_LECTURA_MENOR) next.estado = '';
+	return next;
 }
 
 export async function after_lectura_create(
