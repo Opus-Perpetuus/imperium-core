@@ -226,8 +226,14 @@ export async function assert_record_in_scope(
 	method: string,
 ): Promise<void> {
 	if (!scope.match) return;
+	let lookup = id;
+	if (id.startsWith('ref----')) {
+		const found = await store.find_id(resource, id);
+		const real = found?._id ?? found?.id;
+		if (typeof real === 'string' && real) lookup = real;
+	}
 	const { total } = await store.find_many(resource, {
-		ids: [id],
+		ids: [lookup],
 		take: 1,
 		include_inactive: true,
 		populate: false,

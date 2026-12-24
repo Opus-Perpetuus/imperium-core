@@ -1479,6 +1479,62 @@ describe('confirmar el pedido', () => {
 	});
 });
 
+describe('por_surtir con faltante de existencia', () => {
+	const vendedor = { _id: VENDEDOR, almacen: ALM_RUTA } as ImperiumDoc;
+
+	test('sin flag, el alta por_surtir sin existencia se rechaza', async () => {
+		const store = store_con([quant(ALM_RUTA, 0)]);
+		await expect(
+			prepare_pedido_create(
+				store,
+				{ estado: 'por_surtir', articulos: [{ product: PRODUCTO, cantidad: 3, precio: 10 }] },
+				vendedor,
+			),
+		).rejects.toThrow('No hay inventario suficiente para apartar');
+	});
+
+	test('con permitir_faltante crea por_surtir, aparta solo lo disponible y anota el faltante', async () => {
+		const store = store_con([quant(ALM_RUTA, 1), quant(GENERAL, 50)]);
+		const out = await prepare_pedido_create(
+			store,
+			{ estado: 'por_surtir', articulos: [{ product: PRODUCTO, cantidad: 3, precio: 10 }] },
+			vendedor,
+			{ permitir_faltante: true },
+		);
+		expect(out.estado).toBe('por_surtir');
+		expect(String(out.observaciones ?? '')).toContain('Faltan 2 · hay 1');
+		const linea = (out.articulos as ImperiumDoc[])[0];
+		expect(String(linea.observaciones ?? '')).toBe('Faltan 2 · hay 1');
+		await after_pedido_mutate(store, 'create', { ...out, _id: PEDIDO }, null, {
+			permitir_faltante: true,
+		});
+		expect((await store.find_id('products', PRODUCTO))?.existenciaApartada).toBe(1);
+		expect(store.data['inventory-movement']).toHaveLength(1);
+		expect(store.data['inventory-movement'][0]).toMatchObject({
+			tipo_movimiento: 'apartado_logistica',
+			cantidad: 1,
+			documento_id: PEDIDO,
+		});
+	});
+
+	test('con permitir_faltante y existencia 0 crea por_surtir sin apartar', async () => {
+		const store = store_con([quant(ALM_RUTA, 0)]);
+		const out = await prepare_pedido_create(
+			store,
+			{ estado: 'por_surtir', articulos: [{ product: PRODUCTO, cantidad: 2, precio: 10 }] },
+			vendedor,
+			{ permitir_faltante: true },
+		);
+		expect(out.estado).toBe('por_surtir');
+		expect(String(out.observaciones ?? '')).toContain('Faltan 2 · hay 0');
+		await after_pedido_mutate(store, 'create', { ...out, _id: PEDIDO }, null, {
+			permitir_faltante: true,
+		});
+		expect((await store.find_id('products', PRODUCTO))?.existenciaApartada ?? 0).toBe(0);
+		expect(store.data['inventory-movement'] ?? []).toHaveLength(0);
+	});
+});
+
 describe('A5: almacén de canal externo', () => {
 	test('scope_stock no cuenta el canal en otro almacén y sí en el suyo', async () => {
 		const store = store_con([quant(ALM_CENTRO_A1, 3), quant(CANAL_FULL_A1, 10), quant(GENERAL, 50)]);

@@ -4,7 +4,7 @@
   "kit": "@opus-perpetuus/imperium-core-kit",
   "core": "ghcr.io/opus-perpetuus/imperium-core:13.67.0",
   "forked_from": "@opus-perpetuus/kirel-nox-kit@0.5.18",
-  "count": 30,
+  "count": 31,
   "subjects": [
     {
       "slug": "almacen",
@@ -303,6 +303,38 @@
               "label": "componentes del kit"
             },
             {
+              "name": "lista_maquila",
+              "mongo": "lista_maquila",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "lista de maquila"
+            },
+            {
+              "name": "peso_pieza_kg",
+              "mongo": "peso_pieza_kg",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "peso por pieza kg"
+            },
+            {
+              "name": "costo_maquila",
+              "mongo": "costo_maquila",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-money",
+              "label": "Costo de maquila por pieza"
+            },
+            {
+              "name": "piezas_por_lote_peso",
+              "mongo": "piezas_por_lote_peso",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "piezas por lote de peso"
+            },
+            {
               "name": "categoria",
               "mongo": "categoria",
               "pg": "text",
@@ -376,6 +408,22 @@
               "crud": "boolean",
               "component": "input-checkbox",
               "label": "mostrar en POS"
+            },
+            {
+              "name": "parent_id",
+              "mongo": "parent_id",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "categoría padre"
+            },
+            {
+              "name": "parent_nombre",
+              "mongo": "parent_nombre",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "nombre de la categoría padre"
             }
           ]
         },
@@ -1939,6 +1987,82 @@
           ]
         },
         {
+          "resource": "orden-fabricacion",
+          "table": "orden_fabricacion",
+          "name": "Órdenes de fabricación",
+          "path": "/orden-fabricacion",
+          "collection": "orden-fabricacion",
+          "menu_ref": "almacen-maquila-menu-0",
+          "columns": [
+            {
+              "name": "producto",
+              "mongo": "producto",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto"
+            },
+            {
+              "name": "producto_nombre",
+              "mongo": "producto_nombre",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto nombre"
+            },
+            {
+              "name": "cantidad_pedida",
+              "mongo": "cantidad_pedida",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "cantidad pedida"
+            }
+          ]
+        },
+        {
+          "resource": "abono-fabricacion",
+          "table": "abono_fabricacion",
+          "name": "Abonos de fabricación",
+          "path": "/abono-fabricacion",
+          "collection": "abono-fabricacion",
+          "menu_ref": "almacen-abono-fabricacion-menu-0",
+          "columns": [
+            {
+              "name": "orden",
+              "mongo": "orden",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "orden"
+            },
+            {
+              "name": "orden_nombre",
+              "mongo": "orden_nombre",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "orden nombre"
+            },
+            {
+              "name": "cantidad",
+              "mongo": "cantidad",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "cantidad"
+            },
+            {
+              "name": "fecha",
+              "mongo": "fecha",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "fecha"
+            }
+          ]
+        },
+        {
           "resource": "inventory-stock-level",
           "table": "inventory_stock_level",
           "name": "Mínimos y máximos por almacén",
@@ -2038,10 +2162,25 @@
           "resources": [
             "pedidos-surtir"
           ]
+        },
+        {
+          "name": "Órdenes de fabricación",
+          "menu_ref": "almacen-maquila-menu-0",
+          "path": "/orden-fabricacion",
+          "icon": "buildings",
+          "parent_ref": "menu-management-inventory"
+        },
+        {
+          "name": "Abonos de fabricación",
+          "menu_ref": "almacen-abono-fabricacion-menu-0",
+          "path": "/abono-fabricacion",
+          "icon": "buildings",
+          "parent_ref": "menu-management-inventory"
         }
       ],
       "renamed_menu_paths": {
-        "/pedidos-surtir": "/pedidos/surtir"
+        "/pedidos-surtir": "/pedidos/surtir",
+        "/inventory-internal-location/maquila": "/orden-fabricacion"
       }
     },
     {
@@ -8920,6 +9059,65 @@
               "crud": "string",
               "component": "input-text",
               "label": "currency"
+            }
+          ]
+        },
+        {
+          "resource": "consulta-publica",
+          "table": "consulta_publica",
+          "name": "Consulta pública",
+          "path": "/consulta-publica",
+          "collection": "consulta-publica",
+          "model_file": "plugins/consulta-publica/consulta-publica.model.ts",
+          "menu_ref": "consulta-publica-menu",
+          "columns": [
+            {
+              "name": "folio",
+              "mongo": "folio",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "folio"
+            },
+            {
+              "name": "concepto",
+              "mongo": "concepto",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "concepto"
+            },
+            {
+              "name": "precio",
+              "mongo": "precio",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "precio"
+            },
+            {
+              "name": "ciudadano",
+              "mongo": "ciudadano",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ciudadano"
+            },
+            {
+              "name": "saldo",
+              "mongo": "saldo",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "saldo"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
             }
           ]
         }
@@ -16237,6 +16435,30 @@
               "crud": "json",
               "component": "input-json",
               "label": "componentes del kit"
+            },
+            {
+              "name": "lista_maquila",
+              "mongo": "lista_maquila",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "lista de maquila"
+            },
+            {
+              "name": "peso_pieza_kg",
+              "mongo": "peso_pieza_kg",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "peso por pieza kg"
+            },
+            {
+              "name": "piezas_por_lote_peso",
+              "mongo": "piezas_por_lote_peso",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "piezas por lote de peso"
             }
           ]
         },
@@ -17087,7 +17309,26 @@
             }
           ]
         }
-      ]
+      ],
+      "menus": [
+        {
+          "name": "Órdenes de fabricación",
+          "menu_ref": "ventas-maquila-menu-0",
+          "path": "/orden-fabricacion",
+          "icon": "buildings",
+          "parent_ref": "pedidos_menu_root"
+        },
+        {
+          "name": "Abonos de fabricación",
+          "menu_ref": "ventas-abono-fabricacion-menu-0",
+          "path": "/abono-fabricacion",
+          "icon": "buildings",
+          "parent_ref": "pedidos_menu_root"
+        }
+      ],
+      "renamed_menu_paths": {
+        "/inventory-internal-location/maquila": "/orden-fabricacion"
+      }
     },
     {
       "slug": "tienda",
@@ -20058,6 +20299,604 @@
               "label": "origen"
             }
           ]
+        }
+      ]
+    },
+    {
+      "slug": "maquila",
+      "name": "Maquila",
+      "path": "/maquila-solicitud",
+      "kind": "module",
+      "menu_ref": "maquila-root",
+      "catalog_id": "SUBJECT-maquila",
+      "technical_id": "subject-maquila",
+      "depends_on": [
+        "subject-almacen",
+        "subject-ventas"
+      ],
+      "image": "ghcr.io/opus-perpetuus/subject-maquila:0.1.0",
+      "repo": "Opus-Perpetuus/imperium-subject-maquila",
+      "dir": "workspace/imperium-subject-maquila",
+      "modules": [
+        {
+          "resource": "maquila-solicitud",
+          "table": "maquila_solicitud",
+          "name": "Solicitudes de maquila",
+          "path": "/maquila-solicitud",
+          "collection": "maquila-solicitud",
+          "menu_ref": "maquila-solicitud-menu-0",
+          "columns": [
+            {
+              "name": "folio",
+              "mongo": "folio",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "folio"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "maquilador",
+              "mongo": "maquilador",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "maquilador"
+            },
+            {
+              "name": "maquilador_nombre",
+              "mongo": "maquilador_nombre",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "maquilador nombre"
+            },
+            {
+              "name": "ubicacion_mp",
+              "mongo": "ubicacion_mp",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ubicacion mp"
+            },
+            {
+              "name": "ubicacion_pt",
+              "mongo": "ubicacion_pt",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ubicacion pt"
+            },
+            {
+              "name": "ubicacion_apartado",
+              "mongo": "ubicacion_apartado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ubicacion apartado"
+            },
+            {
+              "name": "ubicacion_transito",
+              "mongo": "ubicacion_transito",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ubicacion transito"
+            },
+            {
+              "name": "ubicacion_destino",
+              "mongo": "ubicacion_destino",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ubicacion destino"
+            },
+            {
+              "name": "total_piezas_pedidas",
+              "mongo": "total_piezas_pedidas",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "total piezas pedidas"
+            },
+            {
+              "name": "total_piezas_abonadas",
+              "mongo": "total_piezas_abonadas",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "total piezas abonadas"
+            },
+            {
+              "name": "total_piezas_recibidas",
+              "mongo": "total_piezas_recibidas",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "total piezas recibidas"
+            },
+            {
+              "name": "lineas",
+              "mongo": "lineas",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "lineas"
+            },
+            {
+              "name": "explosion",
+              "mongo": "explosion",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "explosion"
+            },
+            {
+              "name": "ordenes_compra",
+              "mongo": "ordenes_compra",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "ordenes compra"
+            },
+            {
+              "name": "notas",
+              "mongo": "notas",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "notas"
+            }
+          ]
+        },
+        {
+          "resource": "maquilador",
+          "table": "maquila_maquilador",
+          "name": "Maquiladores",
+          "path": "/maquila-solicitud",
+          "collection": "maquilador",
+          "columns": [
+            {
+              "name": "contacto",
+              "mongo": "contacto",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "contacto"
+            },
+            {
+              "name": "contacto_nombre",
+              "mongo": "contacto_nombre",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "contacto nombre"
+            },
+            {
+              "name": "ubicacion_mp",
+              "mongo": "ubicacion_mp",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ubicacion mp"
+            },
+            {
+              "name": "ubicacion_pt",
+              "mongo": "ubicacion_pt",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ubicacion pt"
+            },
+            {
+              "name": "ubicacion_transito",
+              "mongo": "ubicacion_transito",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ubicacion transito"
+            },
+            {
+              "name": "ubicacion_destino",
+              "mongo": "ubicacion_destino",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ubicacion destino"
+            }
+          ]
+        },
+        {
+          "resource": "maquila-abono",
+          "table": "maquila_abono",
+          "name": "Abonos de maquila",
+          "path": "/maquila-abono",
+          "collection": "maquila-abono",
+          "menu_ref": "maquila-abono-menu-0",
+          "columns": [
+            {
+              "name": "solicitud",
+              "mongo": "solicitud",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "solicitud"
+            },
+            {
+              "name": "solicitud_nombre",
+              "mongo": "solicitud_nombre",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "solicitud nombre"
+            },
+            {
+              "name": "producto",
+              "mongo": "producto",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto"
+            },
+            {
+              "name": "producto_nombre",
+              "mongo": "producto_nombre",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto nombre"
+            },
+            {
+              "name": "cantidad",
+              "mongo": "cantidad",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "cantidad"
+            },
+            {
+              "name": "fecha",
+              "mongo": "fecha",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "fecha"
+            },
+            {
+              "name": "ubicacion_mp",
+              "mongo": "ubicacion_mp",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ubicacion mp"
+            },
+            {
+              "name": "ubicacion_pt",
+              "mongo": "ubicacion_pt",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "ubicacion pt"
+            },
+            {
+              "name": "importe_maquila",
+              "mongo": "importe_maquila",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "importe maquila"
+            },
+            {
+              "name": "movimientos",
+              "mongo": "movimientos",
+              "pg": "json",
+              "crud": "json",
+              "component": "input-json",
+              "label": "movimientos"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            }
+          ]
+        },
+        {
+          "resource": "maquila-costal",
+          "table": "maquila_costal",
+          "name": "Costales",
+          "path": "/maquila-costal",
+          "collection": "maquila-costal",
+          "menu_ref": "maquila-costal-menu-0",
+          "columns": [
+            {
+              "name": "solicitud",
+              "mongo": "solicitud",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "solicitud"
+            },
+            {
+              "name": "codigo",
+              "mongo": "codigo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "codigo"
+            },
+            {
+              "name": "producto",
+              "mongo": "producto",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto"
+            },
+            {
+              "name": "producto_nombre",
+              "mongo": "producto_nombre",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto nombre"
+            },
+            {
+              "name": "producto_codigo",
+              "mongo": "producto_codigo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto codigo"
+            },
+            {
+              "name": "piezas",
+              "mongo": "piezas",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "piezas"
+            },
+            {
+              "name": "peso_teorico_kg",
+              "mongo": "peso_teorico_kg",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "peso teorico kg"
+            },
+            {
+              "name": "peso_bascula_kg",
+              "mongo": "peso_bascula_kg",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "peso bascula kg"
+            },
+            {
+              "name": "diferencia_kg",
+              "mongo": "diferencia_kg",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "diferencia kg"
+            },
+            {
+              "name": "piezas_derivadas",
+              "mongo": "piezas_derivadas",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "piezas derivadas"
+            },
+            {
+              "name": "estado",
+              "mongo": "estado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "estado"
+            },
+            {
+              "name": "lote_codigo",
+              "mongo": "lote_codigo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "lote codigo"
+            },
+            {
+              "name": "fecha_etiqueta",
+              "mongo": "fecha_etiqueta",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "fecha etiqueta"
+            },
+            {
+              "name": "fecha_salida",
+              "mongo": "fecha_salida",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "fecha salida"
+            },
+            {
+              "name": "fecha_recepcion",
+              "mongo": "fecha_recepcion",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "fecha recepcion"
+            },
+            {
+              "name": "recibido_por",
+              "mongo": "recibido_por",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "recibido por"
+            }
+          ]
+        },
+        {
+          "resource": "maquila-variacion",
+          "table": "maquila_variacion",
+          "name": "Variaciones de maquila",
+          "path": "/maquila-variacion",
+          "collection": "maquila-variacion",
+          "menu_ref": "maquila-variacion-menu-0",
+          "columns": [
+            {
+              "name": "solicitud",
+              "mongo": "solicitud",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "solicitud"
+            },
+            {
+              "name": "costal",
+              "mongo": "costal",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "costal"
+            },
+            {
+              "name": "tipo",
+              "mongo": "tipo",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "tipo"
+            },
+            {
+              "name": "producto_esperado",
+              "mongo": "producto_esperado",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto esperado"
+            },
+            {
+              "name": "producto_recibido",
+              "mongo": "producto_recibido",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "producto recibido"
+            },
+            {
+              "name": "cantidad_esperada",
+              "mongo": "cantidad_esperada",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "cantidad esperada"
+            },
+            {
+              "name": "cantidad_real",
+              "mongo": "cantidad_real",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "cantidad real"
+            },
+            {
+              "name": "peso_esperado_kg",
+              "mongo": "peso_esperado_kg",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "peso esperado kg"
+            },
+            {
+              "name": "peso_real_kg",
+              "mongo": "peso_real_kg",
+              "pg": "real",
+              "crud": "number",
+              "component": "input-number",
+              "label": "peso real kg"
+            },
+            {
+              "name": "resolucion",
+              "mongo": "resolucion",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "resolucion"
+            },
+            {
+              "name": "comentario",
+              "mongo": "comentario",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "comentario"
+            },
+            {
+              "name": "reportado_por",
+              "mongo": "reportado_por",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "reportado por"
+            },
+            {
+              "name": "fecha",
+              "mongo": "fecha",
+              "pg": "text",
+              "crud": "string",
+              "component": "input-text",
+              "label": "fecha"
+            }
+          ]
+        }
+      ],
+      "menus": [
+        {
+          "name": "Maquila",
+          "menu_ref": "maquila-root",
+          "icon": "buildings"
+        },
+        {
+          "name": "Solicitudes de maquila",
+          "menu_ref": "maquila-solicitud-menu-0",
+          "path": "/maquila-solicitud",
+          "icon": "file-earmark-text",
+          "parent_ref": "maquila-root"
+        },
+        {
+          "name": "Abonos de maquila",
+          "menu_ref": "maquila-abono-menu-0",
+          "path": "/maquila-abono",
+          "icon": "buildings",
+          "parent_ref": "maquila-root"
+        },
+        {
+          "name": "Costales",
+          "menu_ref": "maquila-costal-menu-0",
+          "path": "/maquila-costal",
+          "icon": "box",
+          "parent_ref": "maquila-root"
+        },
+        {
+          "name": "Variaciones",
+          "menu_ref": "maquila-variacion-menu-0",
+          "path": "/maquila-variacion",
+          "icon": "scales",
+          "parent_ref": "maquila-root"
         }
       ]
     },

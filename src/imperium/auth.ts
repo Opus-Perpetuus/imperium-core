@@ -2072,7 +2072,7 @@ function apply_declared_subject_menus(
 			};
 			menus.push(row);
 			by_ref.set(ref, row);
-		} else {
+		} else if (String(row._id) !== String(root._id)) {
 			row.name = spec.name || row.name;
 			if (spec.path != null) row.path = spec.path;
 			row.parent_id = parent._id;

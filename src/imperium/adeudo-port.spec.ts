@@ -198,6 +198,53 @@ describe('puerto de adeudos', () => {
 		expect(Number(store.data.cobranza[0].balance)).toBe(0);
 	});
 
+	test('el POS liquida la infracción con el monto de pronto pago', async () => {
+		const store = base();
+		const paid = await cobrar_desde_pos(store, ADMIN, {
+			proveedor: 'violation',
+			origen_id: VIO,
+			monto: 75,
+			forma_pago: 'efectivo',
+			sesion_id: SESSION,
+		});
+		expect(paid.adeudo.saldo).toBe(0);
+		expect(store.data.cobranza[0]).toMatchObject({
+			total_amount: 75,
+			status: 'PAGADO',
+			pronto_pago_applied: true,
+		});
+		expect(store.data.violation[0].status).toBe('PAGADA');
+	});
+
+	test('la clave de contribuyente cobra el importe del adeudo de ingresos', async () => {
+		const store = base();
+		store.data.adeudo = [
+			{
+				_id: '507f1f77bcf86cd7994390d1',
+				contribuyente_clave: 'C-1',
+				concepto_clave: 'LIC',
+				importe: 90,
+				is_active: true,
+			},
+		];
+		const hits = await buscar_adeudos(
+			store,
+			ADMIN,
+			{ numero: 'C-1' },
+			{ sesion_id: SESSION, proveedor: 'adeudo' },
+		);
+		expect(hits).toHaveLength(1);
+		expect(hits[0]).toMatchObject({ monto: 90, saldo: 90 });
+		const paid = await cobrar_desde_pos(store, ADMIN, {
+			proveedor: 'adeudo',
+			origen_id: '507f1f77bcf86cd7994390d1',
+			monto: 90,
+			forma_pago: 'efectivo',
+			sesion_id: SESSION,
+		});
+		expect(paid.adeudo.saldo).toBe(0);
+	});
+
 	test('abono parcial y el resto por el mostrador no dejan saldo negativo', async () => {
 		const store = base();
 		const looked = await lookup_cobranza(store, ADMIN, 'JLS42');

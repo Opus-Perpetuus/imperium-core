@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { apply_cobranza_payment } from './cobranza-payment-flow.ts';
+import { apply_cobranza_payment, cancel_cobranza_payment } from './cobranza-payment-flow.ts';
 import { lookup_cobranza } from './cobranza-lookup-flow.ts';
 import type { ImperiumDoc } from './envelope.ts';
 import type { ImperiumStore } from './store.ts';
@@ -242,6 +242,50 @@ describe('cobro de infracción (#485)', () => {
 		const paid = await pay(store, found.charge._id, 282.85);
 		expect(paid.charge).toMatchObject({ total_amount: 282.85, balance: 0, status: 'PAGADO', pronto_pago_applied: true });
 		expect(await store.find_id('violation', VIOLATION_ID)).toMatchObject({ status: 'PAGADA' });
+	});
+
+	test('una infracción impugnada no aparece en el cobro', async () => {
+		const store = violation_store(new Date().toISOString(), 565.7);
+		await store.update('violation', VIOLATION_ID, { status: 'IMPUGNADA', estado: 'IMPUGNADA' });
+		const res = await lookup_cobranza(store, ADMIN, 'QA485A');
+		expect(res.data).toHaveLength(0);
+	});
+
+	test('las placas sin guion encuentran la infracción emitida y no la pagada', async () => {
+		const store = violation_store(new Date().toISOString(), 565.7);
+		await store.update('violation', VIOLATION_ID, { plates: 'ABC-123', status: 'PAGADA' });
+		await store.insert('violation', {
+			_id: '507f1f77bcf86cd7994390bb',
+			plates: 'abc123',
+			has_plates: true,
+			status: 'EMITIDA',
+			createdAt: new Date().toISOString(),
+			broken_laws: [{ article: '1', fraction: 'I', uma_qty: 1, uma_price: 10, uma_total: 10 }],
+			is_active: true,
+		});
+		const res = await lookup_cobranza(store, ADMIN, 'ABC123');
+		const row = res.data[0] as { source: { status: string } };
+		expect(row.source.status).toBe('EMITIDA');
+	});
+
+	test('cancelar el pronto pago devuelve el total original', async () => {
+		const store = violation_store(new Date().toISOString(), 565.7);
+		const found = (await lookup_cobranza(store, ADMIN, 'QA485A')).data[0] as { charge: ImperiumDoc };
+		const paid = await pay(store, found.charge._id, 282.85);
+		const payment_id = String((paid.data[0] as ImperiumDoc)._id);
+		await cancel_cobranza_payment({
+			store,
+			actor: ADMIN,
+			params: { id: payment_id },
+			body: {},
+		});
+		const again = (await lookup_cobranza(store, ADMIN, 'QA485A')).data[0] as { charge: ImperiumDoc };
+		expect(again.charge).toMatchObject({
+			total_amount: 565.7,
+			balance: 565.7,
+			status: 'PENDIENTE',
+			pronto_pago_applied: false,
+		});
 	});
 });
 

@@ -19,11 +19,17 @@ import { plan_reuniones_menu } from './reuniones-menu-seed.ts';
 import { plan_server_admin_group_menu, plan_server_admin_menu } from './server-admin-menu-seed.ts';
 import { ensure_almacen_pedidos_access } from './almacen-pedidos-acceso-seed.ts';
 import { ensure_vendedores_pedidos_propios } from './vendedores-pedidos-propios-seed.ts';
+import { ensure_vendedores_piso } from './vendedores-piso-seed.ts';
 import { ensure_vista_pedidos_vendedores } from './vendedores-vista-pedidos-seed.ts';
 import { ensure_devoluciones_access } from './devoluciones-acceso-seed.ts';
 import { ensure_extras_venta_access } from './extras-venta.ts';
 import { ensure_system_locations } from './system-locations.ts';
 import { ensure_almacen_traslado_access } from './inventario-traslado-acceso-seed.ts';
+import { ensure_maquila_maquilador_access } from './maquila-maquilador-acceso-seed.ts';
+import {
+	ensure_maquila_almacenista_access,
+	ensure_maquila_solicitante_access,
+} from './maquila-solicitante-almacenista-acceso-seed.ts';
 import { ensure_installed_subject_menus } from './subject-menu-seed.ts';
 import { ensure_turnos_lectura_access } from './turnos-lectura-acceso-seed.ts';
 import { catalog_modules } from './catalog-modules.ts';
@@ -196,6 +202,21 @@ export async function apply_missing_configuration_seeds(
 		);
 	}
 	try {
+		await ensure_maquila_maquilador_access(store);
+	} catch (err) {
+		console.warn(
+			`No se pudieron sembrar los permisos del grupo Maquilador: ${err instanceof Error ? err.message : String(err)}`,
+		);
+	}
+	try {
+		await ensure_maquila_solicitante_access(store);
+		await ensure_maquila_almacenista_access(store);
+	} catch (err) {
+		console.warn(
+			`No se pudieron sembrar los permisos de Solicitante/Almacenista de maquila: ${err instanceof Error ? err.message : String(err)}`,
+		);
+	}
+	try {
 		await ensure_almacen_pedidos_access(store);
 	} catch (err) {
 		console.warn(
@@ -214,6 +235,13 @@ export async function apply_missing_configuration_seeds(
 	} catch (err) {
 		console.warn(
 			`No se pudieron sembrar los permisos de pedidos de Vendedores: ${err instanceof Error ? err.message : String(err)}`,
+		);
+	}
+	try {
+		await ensure_vendedores_piso(store);
+	} catch (err) {
+		console.warn(
+			`No se pudo sembrar el grupo Vendedores de piso: ${err instanceof Error ? err.message : String(err)}`,
 		);
 	}
 	try {

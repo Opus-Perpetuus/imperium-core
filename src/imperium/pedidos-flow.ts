@@ -16,6 +16,8 @@ import { campos_salida_canal, consume_exit_quants, type CanalSalida } from './in
 import {
 	apartado_logistica_por_almacen,
 	sync_pedido_status_reservation,
+	texto_faltante_apartado,
+	type ApartadoFaltante,
 } from './inventory-logistics-flow.ts';
 import {
 	disponible_propio,
@@ -124,11 +126,37 @@ async function recompute_totals(store: ImperiumStore, doc: ImperiumDoc) {
 	doc.total = round_money(importe + iva);
 }
 
+function aplicar_faltantes_en_pedido(doc: ImperiumDoc, faltantes: ApartadoFaltante[]): void {
+	if (!faltantes.length) return;
+	const by_id = new Map(faltantes.map((row) => [row.product_id, row]));
+	doc.articulos = as_array(doc.articulos).map((raw) => {
+		const articulo = as_object(raw);
+		const product_id = ref_id(articulo.product);
+		const faltante = by_id.get(product_id);
+		if (!faltante) return articulo;
+		const nota = texto_faltante_apartado(faltante.requerido, faltante.disponible);
+		if (!nota) return articulo;
+		const prev = text(articulo.observaciones);
+		return {
+			...articulo,
+			observaciones: prev && prev !== nota ? `${prev} · ${nota}` : nota,
+		};
+	});
+	const detalle = faltantes
+		.map((f) => `${f.nombre} (${texto_faltante_apartado(f.requerido, f.disponible)})`)
+		.filter((row) => row.includes('Faltan'))
+		.join(', ');
+	if (!detalle) return;
+	const aviso = `Se creó sin existencia suficiente: ${detalle}.`;
+	const prev = text(doc.observaciones);
+	doc.observaciones = prev ? `${prev} ${aviso}` : aviso;
+}
+
 export async function prepare_pedido_create(
 	store: ImperiumStore,
 	doc: ImperiumDoc,
 	actor: ImperiumDoc | null,
-	opciones: { validar_confirmacion?: boolean } = {},
+	opciones: { validar_confirmacion?: boolean; permitir_faltante?: boolean } = {},
 ): Promise<ImperiumDoc> {
 	const out: ImperiumDoc = { ...doc };
 	delete out._id;
@@ -145,7 +173,11 @@ export async function prepare_pedido_create(
 	if (text(out.estado) === 'confirmado' && opciones.validar_confirmacion !== false) {
 		await assert_pedido_confirmable(store, out);
 	}
-	await sync_pedido_status_reservation(store, out, { dry_run: true });
+	const faltantes = await sync_pedido_status_reservation(store, out, {
+		dry_run: true,
+		permitir_faltante: opciones.permitir_faltante === true,
+	});
+	aplicar_faltantes_en_pedido(out, faltantes);
 	const folio_base = build_folio(actor);
 	out.folio = folio_base;
 	out.folio_interno = await store.next_auto_increment('Pedidos', 'folio_interno', {
@@ -342,6 +374,7 @@ export async function after_pedido_mutate(
 	kind: 'create' | 'update' | 'delete',
 	current: ImperiumDoc | null,
 	previous?: ImperiumDoc | null,
+	opts?: { permitir_faltante?: boolean },
 ): Promise<void> {
 	const pedido = kind === 'delete' ? previous : current;
 	if (pedido) {
@@ -356,6 +389,7 @@ export async function after_pedido_mutate(
 		await sync_pedido_status_reservation(store, con_lineas, {
 			deleted: kind === 'delete',
 			articulos_previos: previous?.articulos,
+			permitir_faltante: opts?.permitir_faltante === true,
 		});
 	}
 	if (

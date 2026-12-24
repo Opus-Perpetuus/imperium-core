@@ -85,6 +85,7 @@ const MATRIZ: Array<{ transicion: string; permitidos: Actor[] }> = [
 	{ transicion: 'surtiendo->por_surtir', permitidos: ALMACEN_SURTIDORES },
 	{ transicion: 'surtiendo->surtido', permitidos: ALMACEN_SURTIDORES },
 	{ transicion: 'surtido->surtiendo', permitidos: ALMACEN_SURTIDORES },
+	{ transicion: 'surtido->por_enviar', permitidos: ACTORES },
 	{ transicion: 'surtido->enviado', permitidos: ALMACEN_LOGISTICA },
 	{ transicion: 'enviado->surtido', permitidos: ALMACEN_LOGISTICA },
 	{ transicion: 'surtido->cancelado', permitidos: ACTORES },

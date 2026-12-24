@@ -328,15 +328,36 @@ export async function sync_order_logistics_reservation(
 	}
 }
 
+export type ApartadoFaltante = {
+	product_id: string;
+	nombre: string;
+	requerido: number;
+	disponible: number;
+};
+
+export function texto_faltante_apartado(requerido: number, disponible: number): string {
+	const hay = Math.max(round_qty(disponible), 0);
+	const faltan = round_qty(requerido - hay);
+	if (!(faltan > 0)) return '';
+	return `Faltan ${faltan} · hay ${hay}`;
+}
+
 export async function sync_pedido_status_reservation(
 	store: ImperiumStore,
 	pedido: ImperiumDoc,
-	opts?: { deleted?: boolean; dry_run?: boolean; articulos_previos?: unknown },
-): Promise<void> {
+	opts?: {
+		deleted?: boolean;
+		dry_run?: boolean;
+		articulos_previos?: unknown;
+		permitir_faltante?: boolean;
+	},
+): Promise<ApartadoFaltante[]> {
 	const pedido_id = text(pedido._id);
 	const dry_run = opts?.dry_run === true;
-	if (!store.has('products')) return;
-	if (!dry_run && (!pedido_id || !is_id(pedido_id))) return;
+	const permitir_faltante = opts?.permitir_faltante === true;
+	const faltantes: ApartadoFaltante[] = [];
+	if (!store.has('products')) return faltantes;
+	if (!dry_run && (!pedido_id || !is_id(pedido_id))) return faltantes;
 
 	const estado = opts?.deleted ? '' : text(pedido.estado);
 	const should_hold = estado === 'por_surtir' || estado === 'surtiendo';
@@ -355,7 +376,7 @@ export async function sync_pedido_status_reservation(
 		? await get_order_reserved_quantities(store, pedido_id)
 		: new Map<string, number>();
 	const affected = [...new Set([...desired.keys(), ...current.keys()])];
-	if (!affected.length) return;
+	if (!affected.length) return faltantes;
 	const existentes = new Set(
 		as_array(opts?.articulos_previos).map((raw) => {
 			const articulo = as_object(raw);
@@ -389,6 +410,7 @@ export async function sync_pedido_status_reservation(
 
 		const stock_total_previo = round_qty(Number(product.existencia ?? 0));
 		const stock_apartado_previo = round_qty(Number(product.existenciaApartada ?? 0));
+		let delta = difference;
 		if (difference > 0) {
 			const available = await disponible_para_apartar(
 				store,
@@ -399,13 +421,24 @@ export async function sync_pedido_status_reservation(
 				stock_apartado_previo,
 			);
 			if (difference > available && !permitir_negativos) {
-				throw new Error(
-					`No hay inventario suficiente para apartar ${difference} de ${product.name}` +
-						(await detalle_faltante(store, product, scope, pedido_id)),
-				);
+				if (!permitir_faltante) {
+					throw new Error(
+						`No hay inventario suficiente para apartar ${difference} de ${product.name}` +
+							(await detalle_faltante(store, product, scope, pedido_id)),
+					);
+				}
+				const hay = Math.max(round_qty(available), 0);
+				delta = hay;
+				faltantes.push({
+					product_id,
+					nombre: String(product.name ?? product_id),
+					requerido: desired_quantity,
+					disponible: round_qty(current_quantity + hay),
+				});
 			}
 		}
-		const stock_apartado_resultante = round_qty(stock_apartado_previo + difference);
+		if (delta === 0) continue;
+		const stock_apartado_resultante = round_qty(stock_apartado_previo + delta);
 		if (stock_apartado_resultante < 0) {
 			throw new Error(
 				`El apartado de ${product.name} quedaría negativo al sincronizar el pedido`,
@@ -420,7 +453,7 @@ export async function sync_pedido_status_reservation(
 			producto_id: product_id,
 			producto_nombre: product.name,
 			producto_codigo: product.codigo,
-			tipo_movimiento: difference > 0 ? RESERVATION : RELEASE,
+			tipo_movimiento: delta > 0 ? RESERVATION : RELEASE,
 			ubicacion_origen: warehouse?._id,
 			ubicacion_origen_id: warehouse?._id,
 			ubicacion_origen_nombre: warehouse?.name,
@@ -434,10 +467,10 @@ export async function sync_pedido_status_reservation(
 			documento_nombre: text(pedido.name),
 			documento_referencia: folio_referencia,
 			description:
-				difference > 0
+				delta > 0
 					? 'Apartado automático al pasar a Por surtir'
 					: 'Liberación automática al salir de Por surtir',
-			cantidad: Math.abs(difference),
+			cantidad: Math.abs(delta),
 			stock_total_previo,
 			stock_total_resultante: stock_total_previo,
 			stock_apartado_previo,
@@ -445,6 +478,7 @@ export async function sync_pedido_status_reservation(
 			fecha_movimiento: new Date().toISOString(),
 		});
 	}
+	return faltantes;
 }
 
 export async function register_package_delivery_exit(

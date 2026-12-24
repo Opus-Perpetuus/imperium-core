@@ -37,7 +37,7 @@ import {
 	serialize_user_pin_record,
 	type UserPinWriteNotice,
 } from './user-pin.ts';
-import { after_lectura_create, prepare_lectura_write } from './agua-importe.ts';
+import { after_lectura_create, after_lectura_update, prepare_lectura_write } from './agua-importe.ts';
 import { prepare_violation_create, prepare_violation_update } from './violation-write.ts';
 import {
 	apply_uploads,
@@ -961,6 +961,7 @@ async function handle_crud_resource(
 		assert_inventory_ledger_write(resource, 'create');
 		let turn_claim: TurnCreateClaim<ImperiumDoc> | null = null;
 		let confirmar_inventario_inconsistente = false;
+		let permitir_faltante_pedido = false;
 		let incoming = await prepare_user_write(
 			resource,
 			await apply_uploads(store, resource, await body(), actor, {
@@ -969,7 +970,12 @@ async function handle_crud_resource(
 			true,
 		);
 		if (resource === 'pedidos') {
-			incoming = await prepare_pedido_create(store, incoming, actor);
+			const raw_faltante = incoming.permitir_faltante_existencia;
+			permitir_faltante_pedido = raw_faltante === true || raw_faltante === 'true';
+			delete incoming.permitir_faltante_existencia;
+			incoming = await prepare_pedido_create(store, incoming, actor, {
+				permitir_faltante: permitir_faltante_pedido,
+			});
 		}
 		if (resource === 'contacto') {
 			incoming = strip_contacto_rutas(incoming);
@@ -1162,7 +1168,11 @@ async function handle_crud_resource(
 		if (is_pattern_condition_resource(resource)) {
 			await after_pattern_condition_create(store, created);
 		}
-		if (resource === 'pedidos') await after_pedido_mutate(store, 'create', created);
+		if (resource === 'pedidos') {
+			await after_pedido_mutate(store, 'create', created, null, {
+				permitir_faltante: permitir_faltante_pedido,
+			});
+		}
 		if (resource === 'access-rights') await link_access_right_to_group(store, created);
 		if (resource === 'ticketing-system-turn') {
 			schedule_ticketing_room_notice(() => notify_ticketing_rooms(store));
@@ -1403,6 +1413,7 @@ async function handle_crud_resource(
 		}
 		if (updated) await link_attachments_to_record(store, resource, updated);
 		if (!updated) return json(resource, fail('No encontrado', 404).body, 404);
+		if (resource === 'lectura') await after_lectura_update(store, previous, updated);
 		if (resource === 'pos-tickets') await after_pos_ticket_mutate(store, previous, updated);
 		if (resource === 'pedidos') await after_pedido_mutate(store, 'update', updated, previous);
 		if (resource === 'access-rights') await link_access_right_to_group(store, updated);

@@ -17,6 +17,10 @@ type Bracket = {
 	costo_mt3_excedente?: number;
 };
 
+function round_money(value: number): number {
+	return Math.round(value * 100) / 100;
+}
+
 export function importe_from_bracket(consumo_mts3: number, bracket: Bracket): number {
 	const consumo_minimo = Number(bracket.consumo_minimo ?? 0);
 	const cuota_minima = Number(bracket.cuota_minima ?? 0);
@@ -90,4 +94,40 @@ export async function after_lectura_create(
 		sincronizada: true,
 		adeudo: Number(contrato.adeudo ?? 0) + importe,
 	});
+}
+
+async function contrato_por_numero(store: ImperiumStore, numero: string): Promise<ImperiumDoc | null> {
+	if (!numero || !store.has('contrato')) return null;
+	return (
+		(await store.find_where('contrato', { contrato: numero })) ??
+		(await store.find_where('contrato', { name: numero }))
+	);
+}
+
+/** Al corregir el importe de una lectura, el adeudo del contrato sigue la diferencia. */
+export async function after_lectura_update(
+	store: ImperiumStore,
+	previous: ImperiumDoc | null | undefined,
+	updated: ImperiumDoc,
+): Promise<void> {
+	const before = Number(previous?.importe ?? 0);
+	const after = Number(updated.importe ?? 0);
+	const delta = round_money(after - before);
+	if (!delta) return;
+	const numero = String(updated.contrato ?? previous?.contrato ?? '').trim();
+	const contrato = await contrato_por_numero(store, numero);
+	if (!contrato?._id) return;
+	await store.update('contrato', String(contrato._id), {
+		adeudo: round_money(Number(contrato.adeudo ?? 0) + delta),
+	});
+}
+
+/** La pestaña «Por sincronizar» lee la bandera del contrato, no la de la lectura. */
+export async function marcar_contrato_sincronizado(
+	store: ImperiumStore,
+	numero: string,
+): Promise<void> {
+	const contrato = await contrato_por_numero(store, numero);
+	if (!contrato?._id) return;
+	await store.update('contrato', String(contrato._id), { sincronizado_simapa: true });
 }

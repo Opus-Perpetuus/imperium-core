@@ -34,6 +34,7 @@ export const TRANSITION_GROUPS: Readonly<Record<string, readonly string[]>> = {
 	'surtiendo->por_surtir': [GROUP_REF_ALMACEN, GROUP_REF_SURTIDORES],
 	'surtiendo->surtido': [GROUP_REF_ALMACEN, GROUP_REF_SURTIDORES],
 	'surtido->surtiendo': [GROUP_REF_ALMACEN, GROUP_REF_SURTIDORES],
+	'surtido->por_enviar': ANY_GROUP,
 	'surtido->enviado': [GROUP_REF_ALMACEN, GROUP_REF_LOGISTICA],
 	'enviado->surtido': [GROUP_REF_ALMACEN, GROUP_REF_LOGISTICA],
 	'borrador->cancelado': ANY_GROUP,
@@ -229,7 +230,7 @@ export async function assert_pedido_create_estado(
 	requested_estado?: string,
 ): Promise<void> {
 	if (!requested_estado) return;
-	if (['borrador', 'confirmado'].includes(requested_estado)) return;
+	if (['borrador', 'confirmado', 'por_surtir'].includes(requested_estado)) return;
 	if (is_seed_admin(actor)) return;
 	const refs = await actor_group_refs(store, actor);
 	if (!refs.includes(GROUP_REF_VENTAS) && !refs.includes(GROUP_REF_ALMACEN)) {

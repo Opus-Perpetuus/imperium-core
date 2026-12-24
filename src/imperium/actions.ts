@@ -66,7 +66,7 @@ import { postgres_table_tracker_field_values } from './postgres-table-tracker-fi
 import { TRACKER_RESOURCE } from './postgres-table-tracker.ts';
 import { debug_filter_values, debug_read_logs, debug_read_related, debug_statistics } from './debug-log-flow.ts';
 import { AguaMssqlService } from './agua-mssql.ts';
-import { after_lectura_create, calcular_importe } from './agua-importe.ts';
+import { after_lectura_create, calcular_importe, marcar_contrato_sincronizado } from './agua-importe.ts';
 import { looks_like_canonical, serialize_cfdi_to_xml, type CfdiCanonical } from './cfdi-xml.ts';
 import { has_cfdi_errors, run_cfdi_validation } from './cfdi-validator.ts';
 import { create_cfdi_from_invoice_request } from './cfdi-from-invoice.ts';
@@ -4219,6 +4219,20 @@ async function violation_challenge(ctx: Ctx) {
 	if (status === 'CANCELADA') {
 		throw new Error('La infracción está cancelada.');
 	}
+	const charge = await ctx.store.find_where('cobranza', {
+		source_module: 'violation',
+		source_id: String(rec._id),
+	});
+	const charge_status = String(charge?.status ?? charge?.estado ?? '').toUpperCase();
+	if (
+		charge?._id &&
+		!['PAGADO', 'PAID', 'CANCELADO', 'CANCELED'].includes(charge_status)
+	) {
+		await ctx.store.update('cobranza', String(charge._id), {
+			status: 'CANCELADO',
+			estado: 'cancelado',
+		});
+	}
 	return patch_doc(
 		ctx,
 		'violation',
@@ -5021,6 +5035,7 @@ async function reclamar_surtir(ctx: Ctx) {
 		}
 		await sync_pedido_status_reservation(ctx.store, pedido, {
 			articulos_previos: pedido.articulos,
+			permitir_faltante: true,
 		});
 		if (!assigned) {
 			const updated = await ctx.store.update('pedidos', id, {
@@ -5048,6 +5063,7 @@ async function reclamar_surtir(ctx: Ctx) {
 	}
 	await sync_pedido_status_reservation(ctx.store, { ...pedido, estado: 'surtiendo' }, {
 		articulos_previos: pedido.articulos,
+		permitir_faltante: true,
 	});
 	const updated = await ctx.store.update('pedidos', id, {
 		estado: 'surtiendo',
@@ -7423,6 +7439,7 @@ async function agua_push_lectura(ctx: Ctx) {
 	const updated = await ctx.store.update('lectura', String(lectura._id), {
 		sincronizado_simapa: true,
 	});
+	await marcar_contrato_sincronizado(ctx.store, String(lectura.contrato ?? ''));
 	return ok(updated ? [updated] : [lectura], 'Lectura enviada a MSSQL');
 }
 

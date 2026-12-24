@@ -17,6 +17,7 @@ export const SYSTEM_LOCATION_REFS = {
 	adjustment: 'inventory-internal-location-adjustment',
 	receptions: 'inventory-internal-location-receptions',
 	in_transit_in: 'inventory-internal-location-in-transit-in',
+	maquila_in_transit: 'inventory-internal-location-in-transit-maquila',
 } as const;
 
 type SystemLocationSeed = {
@@ -75,6 +76,14 @@ export const SYSTEM_LOCATION_SEEDS: Record<string, SystemLocationSeed> = {
 		codigo: 'EN-CAMINO',
 		tipo: 'transito',
 		permite_almacenaje: false,
+		secuencia_surtido: 0,
+	},
+	[SYSTEM_LOCATION_REFS.maquila_in_transit]: {
+		name: 'Tránsito de maquila',
+		description: 'Producto terminado en camino desde el maquilador (almacena hasta la recepción por peso)',
+		codigo: 'TRANSITO-MAQ',
+		tipo: 'transito',
+		permite_almacenaje: true,
 		secuencia_surtido: 0,
 	},
 };

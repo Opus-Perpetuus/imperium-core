@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
 	after_lectura_create,
+	after_lectura_update,
 	calcular_importe,
 	prepare_lectura_write,
 } from './agua-importe.ts';
@@ -103,4 +104,15 @@ test('after_lectura_create marks the contract taken and adds adeudo', async () =
 		sincronizada: true,
 		adeudo: 95.5,
 	});
+});
+
+test('after_lectura_update mueve el adeudo con la diferencia de importe', async () => {
+	const contratos = [{ _id: 'c1', contrato: 'A-1001', adeudo: 95.5 }];
+	const store = mock_store({ contratos });
+	await after_lectura_update(
+		store,
+		{ contrato: 'A-1001', importe: 85.5 },
+		{ contrato: 'A-1001', importe: 100 },
+	);
+	expect(contratos[0].adeudo).toBe(110);
 });

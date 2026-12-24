@@ -126,6 +126,69 @@
 		"value": true
 	},
 	{
+		"_ref": "configuration-pos-mandar-a-surtir",
+		"description": "Apagado, el POS cobra la venta. Encendido, el pie ofrece mandar las líneas a surtir y no cobra.",
+		"is_system": true,
+		"module_id": "NA",
+		"name": "POS · Mandar a surtir",
+		"type": "switch",
+		"value": false
+	},
+	{
+		"_ref": "configuration-productos-lista-maquila",
+		"description": "Apagado, la ficha de producto no muestra la pestaña de maquila. Encendido, la muestra. La lista no se descuenta al vender.",
+		"is_system": true,
+		"module_id": "NA",
+		"name": "Productos · Lista de maquila",
+		"type": "switch",
+		"value": false
+	},
+	{
+		"_ref": "configuration-maquila-apartar-material",
+		"description": "Encendido, la solicitud puede apartar material a una sububicación antes del abono. Apagado, el material se consume al abonar.",
+		"is_system": true,
+		"module_id": "NA",
+		"name": "Maquila · Apartar material",
+		"type": "switch",
+		"value": false
+	},
+	{
+		"_ref": "configuration-maquila-comprar-faltante",
+		"description": "Encendido, la solicitud puede generar orden de compra del material faltante con destino el maquilador.",
+		"is_system": true,
+		"module_id": "NA",
+		"name": "Maquila · Comprar faltante",
+		"type": "switch",
+		"value": true
+	},
+	{
+		"_ref": "configuration-maquila-recepcion-por-peso",
+		"description": "Encendido, al recibir un costal se pide el peso en báscula y se aplica la regla de una pieza. Apagado, entran las piezas de la etiqueta sin báscula.",
+		"is_system": true,
+		"module_id": "NA",
+		"name": "Maquila · Recepción por peso",
+		"type": "switch",
+		"value": true
+	},
+	{
+		"_ref": "configuration-maquila-lote-peso-piezas",
+		"description": "Piezas del lote con el que se calibra el peso de una pieza cuando el producto no trae otro valor.",
+		"is_system": true,
+		"module_id": "NA",
+		"name": "Maquila · Piezas del lote de peso",
+		"type": "number",
+		"value": 10
+	},
+	{
+		"_ref": "configuration-maquila-transito-obligatorio",
+		"description": "Encendido, el producto terminado sale del maquilador directo al almacén destino sin pasar por tránsito de maquila.",
+		"is_system": true,
+		"module_id": "NA",
+		"name": "Maquila · Sin tránsito",
+		"type": "switch",
+		"value": false
+	},
+	{
 		"_ref": "configuration-login-badge",
 		"description": "Muestra el botón de entrar con gafete en el login y la opción de emitirlo. Apagado los oculta.",
 		"is_system": true,

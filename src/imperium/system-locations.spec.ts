@@ -73,11 +73,15 @@ describe('ubicaciones del sistema (#385)', () => {
 		expect(store.data['inventory-internal-location']).toHaveLength(1);
 	});
 
-	test('ensure_system_locations siembra las 6 una sola vez', async () => {
+	test('ensure_system_locations siembra las 7 una sola vez', async () => {
 		const store = memory_store();
-		expect(await ensure_system_locations(store)).toHaveLength(6);
+		expect(await ensure_system_locations(store)).toHaveLength(7);
 		expect(await ensure_system_locations(store)).toHaveLength(0);
 		const cliente = store.data['inventory-internal-location'].find((l) => l._ref === SYSTEM_LOCATION_REFS.customer);
 		expect(cliente).toMatchObject({ codigo: 'CLIENTE', tipo: 'cliente', is_system: true });
+		const transito_maq = store.data['inventory-internal-location'].find(
+			(l) => l._ref === SYSTEM_LOCATION_REFS.maquila_in_transit,
+		);
+		expect(transito_maq).toMatchObject({ codigo: 'TRANSITO-MAQ', permite_almacenaje: true, is_system: true });
 	});
 });

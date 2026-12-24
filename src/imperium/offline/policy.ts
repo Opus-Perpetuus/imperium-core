@@ -201,6 +201,12 @@ const APP_OVERRIDES: Record<
 		primary: { name: "recibir_solicitud", policy: "provisional" },
 		explanation: "La solicitud queda provisional hasta que el servidor la reciba.",
 	},
+	maquila: {
+		create: "no",
+		edit: "no",
+		primary: { name: "solicitar_maquila", policy: "no" },
+		explanation: "Apartar material, comprar el faltante y abonar la maquila requieren servidor.",
+	},
 	restaurante: {
 		create: "no",
 		edit: "no",

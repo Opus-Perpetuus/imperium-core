@@ -4,6 +4,12 @@
       "ubicacion_preferida": "InventoryInternalLocation",
       "unidad": "UnitOfMeasure"
     },
+    "maquila-solicitud": {
+      "ubicacion_mp": "InventoryInternalLocation",
+      "ubicacion_pt": "InventoryInternalLocation",
+      "ubicacion_transito": "InventoryInternalLocation",
+      "ubicacion_destino": "InventoryInternalLocation"
+    },
     "inventory-internal-location": {
       "parent": "InventoryInternalLocation",
       "sucursal": "Branchoffice"

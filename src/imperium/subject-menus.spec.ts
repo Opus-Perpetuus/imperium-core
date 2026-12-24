@@ -308,6 +308,75 @@ describe('reshape_subject_menus tienda icons', () => {
 		],
 	};
 
+	test('a declared copy of the subject root does not parent the root to itself', () => {
+		const maquila = {
+			subjects: [
+				{
+					slug: 'maquila',
+					name: 'Maquila',
+					path: '/maquila-solicitud',
+					menu_ref: 'maquila-root',
+					technical_id: 'subject-maquila',
+					image: '',
+					modules: [
+						{
+							resource: 'maquila-solicitud',
+							path: '/maquila-solicitud',
+							menu_ref: 'maquila-solicitud-menu-0',
+							name: 'Solicitudes de maquila',
+						},
+					],
+					menus: [
+						{
+							name: 'Maquila',
+							menu_ref: 'maquila-root',
+							icon: 'buildings',
+						},
+						{
+							name: 'Solicitudes de maquila',
+							menu_ref: 'maquila-solicitud-menu-0',
+							path: '/maquila-solicitud',
+							icon: 'file-earmark-text',
+							parent_ref: 'maquila-root',
+						},
+						{
+							name: 'Abonos de maquila',
+							menu_ref: 'maquila-abono-menu-0',
+							path: '/maquila-abono',
+							icon: 'buildings',
+							parent_ref: 'maquila-root',
+						},
+					],
+				},
+			],
+		};
+		const out = reshape_subject_menus(maquila, [
+			{
+				_id: 'root-maq',
+				_ref: 'maquila-root',
+				name: 'Maquila',
+				path: '/maquila-solicitud',
+				parent_id: 'root-maq',
+				icon: 'buildings',
+			},
+			{
+				_id: 'abono',
+				_ref: 'maquila-abono-menu-0',
+				name: 'Abonos',
+				path: '/maquila-abono',
+				parent_id: 'root-maq',
+			},
+		]);
+		const root = out.find((m) => m._ref === 'maquila-root');
+		expect(root?.parent_id ?? null).toBeNull();
+		expect(root?.icon).toBe('subject:maquila');
+		const abono = out.find((m) => m._ref === 'maquila-abono-menu-0');
+		const solicitudes = out.find((m) => m._ref === 'maquila-solicitud-menu-0');
+		expect(String(abono?.parent_id)).toBe(String(root?._id));
+		expect(String(solicitudes?.parent_id)).toBe(String(root?._id));
+		expect(solicitudes?.path).toBe('/maquila-solicitud');
+	});
+
 	test('root is subject:tienda and every child has a distinct paintable icon', () => {
 		const out = reshape_subject_menus(store, []);
 		const by_ref = Object.fromEntries(
@@ -1002,6 +1071,7 @@ describe('reshape_subject_menus: /pedidos en Almacén, Logística y Ventas (tick
 	// Árbol de admin con el código previo a este arreglo (93a41c7fa).
 	const before_empty = [
 		'Almacén /almacen',
+		'Almacén > Abonos de fabricación /abono-fabricacion',
 		'Almacén > Categorías de producto /product-category',
 		'Almacén > Conteo físico /inventory-physical-count',
 		'Almacén > Entradas de costo /inventory-cost-entry',
@@ -1017,6 +1087,7 @@ describe('reshape_subject_menus: /pedidos en Almacén, Logística y Ventas (tick
 		'Almacén > Traslados /inventory-movement/traslado',
 		'Almacén > Ubicaciones internas /inventory-internal-location',
 		'Almacén > Unidades de medida /unit-of-measure',
+		'Almacén > Órdenes de fabricación /orden-fabricacion',
 		'Logística /logistica',
 		'Logística > Bultos /delivery-package',
 		'Logística > Cola chofer (carga/entrega) /entregas',
@@ -1027,6 +1098,7 @@ describe('reshape_subject_menus: /pedidos en Almacén, Logística y Ventas (tick
 		'Logística > Rutas de entrega /delivery-route',
 		'Rastreador/Catálogo de tablas SQL /postgres-table-tracker',
 		'Ventas /ventas',
+		'Ventas > Abonos de fabricación /abono-fabricacion',
 		'Ventas > Contacto /contacto',
 		'Ventas > Envíos a comercial /comercial-envio',
 		'Ventas > Extras en venta /extras-venta',
@@ -1038,6 +1110,7 @@ describe('reshape_subject_menus: /pedidos en Almacén, Logística y Ventas (tick
 		'Ventas > Solicitudes de compra /purchase-request',
 		'Ventas > Solicitudes de facturación /invoice-request',
 		'Ventas > Órdenes de compra /purchase-order',
+		'Ventas > Órdenes de fabricación /orden-fabricacion',
 	];
 	const before_seeded = before_empty.map((line) =>
 		line === 'Ventas > Pedidos /pedidos' ? 'Ventas > Pedidos (almacén) /pedidos' : line,

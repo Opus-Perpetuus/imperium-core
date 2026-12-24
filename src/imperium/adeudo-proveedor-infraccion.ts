@@ -17,10 +17,14 @@ import {
 } from './adeudo-port.ts';
 import type { ImperiumDoc } from './envelope.ts';
 import type { ImperiumStore } from './store.ts';
-import { price_broken_laws, read_uma_value } from './violation-write.ts';
+import { normalize_plates, price_broken_laws, read_uma_value } from './violation-write.ts';
 
 const ID = 'violation';
 const TERMINAL = new Set(['CANCELADA', 'CONDONADA', 'IMPUGNADA', 'ARCHIVADO']);
+
+export function infraccion_no_admite_cobro(doc: ImperiumDoc | null | undefined): boolean {
+	return TERMINAL.has(text(doc?.status ?? doc?.estado).toUpperCase());
+}
 
 function text(value: unknown): string {
 	return String(value ?? '').trim();
@@ -206,22 +210,38 @@ async function exacta(store: ImperiumStore, reference: string): Promise<Imperium
 	if (!store.has('violation')) return null;
 	if (/^\d{6}$/.test(reference)) {
 		const by_code = await store.find_where('violation', { code: reference });
-		if (by_code) return by_code;
+		if (by_code) return infraccion_no_admite_cobro(by_code) ? null : by_code;
 	}
 	if (/^\d+$/.test(reference)) {
 		const by_folio =
 			(await store.find_where('violation', { folio: Number(reference) })) ??
 			(await store.find_where('violation', { folio: reference }));
-		if (by_folio) return by_folio;
+		if (by_folio) return infraccion_no_admite_cobro(by_folio) ? null : by_folio;
 	}
 	if (is_id(reference)) {
 		const by_id = await store.find_id('violation', reference);
-		if (by_id) return by_id;
+		if (by_id) return infraccion_no_admite_cobro(by_id) ? null : by_id;
 	}
-	const plates =
-		(await store.find_where('violation', { plates: reference })) ??
-		(await store.find_where('violation', { plates: reference.toUpperCase() }));
-	return plates;
+	return por_placas(store, reference);
+}
+
+async function por_placas(store: ImperiumStore, reference: string): Promise<ImperiumDoc | null> {
+	const wanted = normalize_plates(reference);
+	if (wanted.length < 2 || !store.has('violation')) return null;
+	const hits: ImperiumDoc[] = [];
+	for await (const page of store.scan('violation', {})) {
+		for (const row of page) {
+			if (row.is_active === false) continue;
+			if (normalize_plates(row.plates) !== wanted) continue;
+			hits.push(row);
+		}
+	}
+	const abierta = hits.filter((row) => {
+		const status = text(row.status ?? row.estado).toUpperCase();
+		return !TERMINAL.has(status) && status !== 'PAGADA';
+	});
+	if (abierta.length) return abierta[0] ?? null;
+	return hits.find((row) => text(row.status ?? row.estado).toUpperCase() === 'PAGADA') ?? null;
 }
 
 async function por_nombre(
@@ -303,6 +323,34 @@ async function buscar(
 	return hits.slice(0, tope);
 }
 
+/** El POS cobra el monto con descuento y el cargo queda liquidado, igual que el mostrador. */
+async function cargo_con_pronto_pago(
+	store: ImperiumStore,
+	violation: ImperiumDoc,
+	charge: ImperiumDoc,
+	monto: number,
+): Promise<ImperiumDoc> {
+	if (charge.pronto_pago_applied) return charge;
+	const original = Number(charge.total_amount ?? 0);
+	const hint = pronto_pago_hint(
+		(violation.createdAt ?? violation.created_at) as string | undefined,
+		original,
+	);
+	if (!hint) return charge;
+	const paid = Number(charge.paid_amount ?? 0);
+	if (Math.abs(paid + monto - hint.amount) > 0.009) return charge;
+	const balance = round_money(hint.amount - paid);
+	const updated = await store.update('cobranza', String(charge._id), {
+		total_amount: hint.amount,
+		balance,
+		original_amount: charge.original_amount ?? original,
+		discount_amount: round_money(original - hint.amount),
+		pronto_pago_applied: true,
+		pronto_pago_label: hint.label,
+	});
+	return updated ?? { ...charge, total_amount: hint.amount, balance };
+}
+
 register_proveedor_adeudo({
 	servicio: {
 		id: ID,
@@ -327,7 +375,10 @@ register_proveedor_adeudo({
 	async liquidar(store, _actor, orden: OrdenCobro) {
 		const violation = await store.find_id('violation', orden.origen_id);
 		if (!violation) throw new Error('No se encontró el adeudo.');
-		const charge = await charge_for(store, violation);
+		if (infraccion_no_admite_cobro(violation)) {
+			throw new Error('La infracción no admite cobro.');
+		}
+		const charge = await cargo_con_pronto_pago(store, violation, await charge_for(store, violation), orden.monto);
 		const updated = await aplicar_monto_en_caja(store, charge, orden.monto);
 		await sincronizar(store, updated);
 		return empaquetar(store, violation);

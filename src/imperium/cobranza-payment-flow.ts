@@ -3,6 +3,7 @@
  * Status/provider son los enums originales (APLICADO, EFECTIVO).
  */
 import { ok, type ImperiumDoc } from './envelope.ts';
+import { infraccion_no_admite_cobro } from './adeudo-proveedor-infraccion.ts';
 import { pronto_pago_hint, sync_cobranza_sources } from './cobranza-lookup-flow.ts';
 import { is_pos_session_open } from './pos-session-flow.ts';
 import type { ImperiumStore } from './store.ts';
@@ -183,6 +184,12 @@ export async function apply_cobranza_payment(ctx: CobranzaPaymentCtx) {
 	if (cobranza_charge_is_canceled(charge)) {
 		throw new Error('El cargo está cancelado; no admite pagos.');
 	}
+	if (text(charge.source_module) === 'violation' && ctx.store.has('violation')) {
+		const violation = await ctx.store.find_id('violation', ref_id(charge.source_id));
+		if (infraccion_no_admite_cobro(violation)) {
+			throw new Error('La infracción no admite cobro.');
+		}
+	}
 	const balance = Number(charge.balance ?? 0);
 	if (balance <= 0) throw new Error('El cargo ya está pagado.');
 	const discount = await pronto_pago_discount(ctx.store, charge, amount);
@@ -246,6 +253,18 @@ export async function cancel_cobranza_payment(ctx: CobranzaPaymentCtx) {
 		estado: 'cancelado',
 	});
 	const charge_id = ref_id(payment.charge_id);
+	if (charge_id) {
+		const charge = await ctx.store.find_id('cobranza', charge_id);
+		const original = Number(charge?.original_amount ?? 0);
+		if (charge?.pronto_pago_applied && original > 0) {
+			await ctx.store.update('cobranza', charge_id, {
+				total_amount: original,
+				pronto_pago_applied: false,
+				discount_amount: 0,
+				pronto_pago_label: null,
+			});
+		}
+	}
 	const updated_charge = charge_id ? await recompute_cobranza_charge(ctx.store, charge_id) : null;
 	return {
 		...ok([updated ?? payment], 'Pago cancelado correctamente.'),
