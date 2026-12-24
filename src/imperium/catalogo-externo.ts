@@ -33,6 +33,7 @@ function producto_de(payload: unknown, ean: string): ProductoCatalogo | null {
 	const nombre = texto(p.nombre);
 	if (!nombre) return null;
 	const precio = typeof p.precio_sugerido === 'number' ? p.precio_sugerido : NaN;
+	const aviso = texto(p.aviso_marketplace);
 	return {
 		ean,
 		nombre,
@@ -44,6 +45,7 @@ function producto_de(payload: unknown, ean: string): ProductoCatalogo | null {
 		precio_fuente: texto_o_null(p.precio_fuente),
 		precio_fecha: texto_o_null(p.precio_fecha),
 		url_imagen: url_imagen(p.url_imagen),
+		...(aviso ? { aviso_marketplace: aviso } : {}),
 	};
 }
 
@@ -86,5 +88,53 @@ export async function consultar_catalogo_por_ean(
 		return { status: 200, body: { encontrado: true, producto } };
 	} catch {
 		return sin_resultado('no_disponible');
+	}
+}
+
+// Más corto que la consulta: el guardado del producto nunca espera a la red de precios.
+export const CATALOGO_OBS_TIMEOUT_MS = 1_500;
+const OBS_TEXTO_MAX = 200;
+
+type ObservacionFetch = (
+	input: string,
+	init: { method: 'POST'; headers: Record<string, string>; body: string; signal: AbortSignal },
+) => Promise<unknown>;
+
+/**
+ * Reporta al catálogo el EAN, nombre, presentación y precio de venta de un producto guardado.
+ * El tenant lo identifica el catálogo por el token; nada más del documento sale del núcleo.
+ * Nunca lanza: sin EAN válido, sin URL o sin token no hace nada, y cualquier falla se traga.
+ */
+export async function reportar_observacion_catalogo(
+	producto: Record<string, unknown> | null | undefined,
+	deps: {
+		env?: Record<string, string | undefined>;
+		fetch?: ObservacionFetch;
+		timeout_ms?: number;
+	} = {},
+): Promise<void> {
+	try {
+		const normalizado = normalizar_ean(texto(producto?.codigo));
+		if (!producto || !normalizado.ok) return;
+		const env = deps.env ?? process.env;
+		const base = texto(env.CATALOGO_BASE_URL).replace(/\/+$/, '');
+		const token = texto(env.CATALOGO_API_TOKEN);
+		if (!/^https?:\/\//i.test(base) || !token) return;
+		const precio = Number(producto.costoVenta);
+		const cuerpo = {
+			ean: normalizado.ean,
+			nombre: texto(producto.name).slice(0, OBS_TEXTO_MAX) || undefined,
+			presentacion: texto(producto.description).slice(0, OBS_TEXTO_MAX) || undefined,
+			precio_mxn: Number.isFinite(precio) && precio > 0 ? precio : undefined,
+		};
+		const fetch_impl: ObservacionFetch = deps.fetch ?? fetch;
+		await fetch_impl(`${base}/api/v1/catalogo/observaciones`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+			body: JSON.stringify(cuerpo),
+			signal: AbortSignal.timeout(deps.timeout_ms ?? CATALOGO_OBS_TIMEOUT_MS),
+		});
+	} catch {
+		// El catálogo es opcional: su caída no debe afectar el alta ni la edición del producto.
 	}
 }

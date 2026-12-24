@@ -11,6 +11,7 @@ export type ProductoCatalogo = {
 	precio_fuente: string | null;
 	precio_fecha: string | null;
 	url_imagen: string | null;
+	aviso_marketplace?: string | null;
 };
 
 export type EanNormalizado = { ok: true; ean: string } | { ok: false; motivo: string };

@@ -113,6 +113,7 @@ import {
 	take_offline_pos_replay,
 } from './pos-session-flow.ts';
 import { decorate_product, prepare_product_write } from './products-flow.ts';
+import { reportar_observacion_catalogo } from './catalogo-externo.ts';
 import { prepare_extra_venta_write } from './extras-venta.ts';
 import { decorate_vehicle, prepare_vehicle_write } from './vehicle-flow.ts';
 import { is_location_resource, prepare_location_write } from './location-flow.ts';
@@ -1159,6 +1160,7 @@ async function handle_crud_resource(
 			throw error;
 		}
 		if (turn_claim?.status === 'new') turn_claim.settle(created);
+		if (resource === 'products') void reportar_observacion_catalogo(created).catch(() => {});
 		if (resource === 'attachment-management') bind_deferred_image_optimize(store, created);
 		await link_attachments_to_record(store, resource, created);
 		const notice = user_pin_notice
@@ -1413,6 +1415,7 @@ async function handle_crud_resource(
 		}
 		if (updated) await link_attachments_to_record(store, resource, updated);
 		if (!updated) return json(resource, fail('No encontrado', 404).body, 404);
+		if (resource === 'products') void reportar_observacion_catalogo(updated).catch(() => {});
 		if (resource === 'lectura') await after_lectura_update(store, previous, updated);
 		if (resource === 'pos-tickets') await after_pos_ticket_mutate(store, previous, updated);
 		if (resource === 'pedidos') await after_pedido_mutate(store, 'update', updated, previous);
@@ -1609,6 +1612,7 @@ async function handle_crud_resource(
 		}
 		if (updated) await link_attachments_to_record(store, resource, updated);
 		if (!updated) return json(resource, fail('No encontrado', 404).body, 404);
+		if (resource === 'products') void reportar_observacion_catalogo(updated).catch(() => {});
 		if (resource === 'pos-tickets') await after_pos_ticket_mutate(store, previous, updated);
 		if (resource === 'pedidos') await after_pedido_mutate(store, 'update', updated, previous);
 		if (resource === 'access-rights') await link_access_right_to_group(store, updated);

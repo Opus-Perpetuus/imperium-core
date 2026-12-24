@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { assert_http_access, HttpAccessDeniedError, HttpAuthRequiredError } from './auth.ts';
 import { normalizar_ean } from './catalogo-ean.ts';
-import { consultar_catalogo_por_ean } from './catalogo-externo.ts';
+import { consultar_catalogo_por_ean, reportar_observacion_catalogo } from './catalogo-externo.ts';
 import extra_routes from './extra-routes.json';
 import type { ImperiumStore } from './store.ts';
 
@@ -82,6 +82,18 @@ describe('consultar_catalogo_por_ean', () => {
 		expect(llamadas[0]!.signal).toBeInstanceOf(AbortSignal);
 	});
 
+	test('propaga aviso_marketplace solo si el catálogo lo manda', async () => {
+		const aviso = 'Precio de referencia de marketplace (Mercado Libre MLM); puede variar respecto al precio de tienda.';
+		const { impl } = fetch_que(
+			respuesta(200, { nombre: 'Café', precio_sugerido: 129.5, precio_fuente: 'ml_mlm', aviso_marketplace: aviso }),
+		);
+		const r = await consultar_catalogo_por_ean(EAN, { env: ENV, fetch: impl });
+		expect(r.body).toMatchObject({ producto: { precio_fuente: 'ml_mlm', aviso_marketplace: aviso } });
+		const { impl: sin } = fetch_que(respuesta(200, { nombre: 'Café', aviso_marketplace: null }));
+		const r2 = await consultar_catalogo_por_ean(EAN, { env: ENV, fetch: sin });
+		expect('aviso_marketplace' in (r2.body as { producto: object }).producto).toBe(false);
+	});
+
 	test('UPC-A se consulta ya como EAN-13', async () => {
 		const { impl, llamadas } = fetch_que(respuesta(404, { error: 'no_encontrado' }));
 		await consultar_catalogo_por_ean('036000291452', { env: ENV, fetch: impl });
@@ -157,6 +169,92 @@ describe('consultar_catalogo_por_ean', () => {
 			const r = await consultar_catalogo_por_ean(EAN, { env: ENV, fetch: impl });
 			expect(r).toEqual({ status: 200, body: { encontrado: false, motivo: 'no_disponible' } });
 		}
+	});
+});
+
+describe('reportar_observacion_catalogo', () => {
+	type Envio = { url: string; method: string; headers: Record<string, string>; body: string; signal: AbortSignal };
+
+	function registro(responde: (envio: Envio) => Promise<unknown> = async () => ({ ok: true })) {
+		const envios: Envio[] = [];
+		const impl = async (url: string, init: Omit<Envio, 'url'>) => {
+			const envio = { url, ...init };
+			envios.push(envio);
+			return responde(envio);
+		};
+		return { impl, envios };
+	}
+
+	const PRODUCTO = {
+		_id: '64f0c0ffee0000000000abcd',
+		codigo: EAN,
+		name: ' Refresco cola 600 ml ',
+		description: '600 ml',
+		costoVenta: 18.5,
+		costoCompraPromedio: 11.2,
+		ultimoCostoCompra: 11,
+		existencia: 40,
+		codigos_proveedor: [{ proveedor: 'prov-1', proveedor_nombre: 'Distribuidora', codigo: 'X-1' }],
+		etiquetas: ['bebidas'],
+		created_by: 'usuario-1',
+	};
+
+	test('EAN válido: POST con el token y solo EAN, nombre, presentación y precio de venta', async () => {
+		const { impl, envios } = registro();
+		await reportar_observacion_catalogo(PRODUCTO, { env: ENV, fetch: impl });
+		expect(envios).toHaveLength(1);
+		const envio = envios[0]!;
+		expect(envio.url).toBe('http://catalogo.test/api/v1/catalogo/observaciones');
+		expect(envio.method).toBe('POST');
+		expect(envio.headers.authorization).toBe('Bearer tok-tenant');
+		expect(JSON.parse(envio.body)).toEqual({
+			ean: EAN,
+			nombre: 'Refresco cola 600 ml',
+			presentacion: '600 ml',
+			precio_mxn: 18.5,
+		});
+		for (const privado of ['64f0c0ffee', 'Distribuidora', '11.2', 'usuario-1', 'existencia']) {
+			expect(envio.body).not.toContain(privado);
+		}
+	});
+
+	test('UPC-A va como EAN-13 y un precio 0 o inválido no se manda', async () => {
+		const { impl, envios } = registro();
+		await reportar_observacion_catalogo({ codigo: '036000291452', name: 'X', costoVenta: 0 }, { env: ENV, fetch: impl });
+		await reportar_observacion_catalogo({ codigo: EAN, costoVenta: 'abc' }, { env: ENV, fetch: impl });
+		expect(envios.map((e) => JSON.parse(e.body))).toEqual([{ ean: '0036000291452', nombre: 'X' }, { ean: EAN }]);
+	});
+
+	test('EAN inválido, SKU alfanumérico o sin config: no hace fetch', async () => {
+		const { impl, envios } = registro();
+		for (const codigo of ['', 'SKU-0001', '7501055363279', undefined]) {
+			await reportar_observacion_catalogo({ ...PRODUCTO, codigo }, { env: ENV, fetch: impl });
+		}
+		await reportar_observacion_catalogo(null, { env: ENV, fetch: impl });
+		await reportar_observacion_catalogo(PRODUCTO, { env: {}, fetch: impl });
+		await reportar_observacion_catalogo(PRODUCTO, { env: { CATALOGO_BASE_URL: 'http://catalogo.test' }, fetch: impl });
+		expect(envios).toHaveLength(0);
+	});
+
+	test('error de red, HTTP de error o timeout: no lanza y termina a tiempo', async () => {
+		const caido = registro(async () => {
+			throw new TypeError('fetch failed');
+		});
+		await expect(reportar_observacion_catalogo(PRODUCTO, { env: ENV, fetch: caido.impl })).resolves.toBeUndefined();
+		const error = registro(async () => ({ ok: false, status: 500 }));
+		await expect(reportar_observacion_catalogo(PRODUCTO, { env: ENV, fetch: error.impl })).resolves.toBeUndefined();
+
+		const colgado = registro(
+			({ signal }) =>
+				new Promise((_, reject) => {
+					signal.addEventListener('abort', () => reject(signal.reason));
+				}),
+		);
+		const inicio = Date.now();
+		await expect(
+			reportar_observacion_catalogo(PRODUCTO, { env: ENV, fetch: colgado.impl, timeout_ms: 20 }),
+		).resolves.toBeUndefined();
+		expect(Date.now() - inicio).toBeLessThan(1_000);
 	});
 });
 
