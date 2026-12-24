@@ -12,6 +12,10 @@ describe('pg_boolean', () => {
 		expect(pg_boolean('true')).toBe(true);
 		expect(pg_boolean('TRUE')).toBe(true);
 		expect(pg_boolean('false')).toBe(false);
+		expect(pg_boolean('verdadero')).toBe(true);
+		expect(pg_boolean('VERDADERO')).toBe(true);
+		expect(pg_boolean('falso')).toBe(false);
+		expect(pg_boolean('FALSO')).toBe(false);
 		expect(pg_boolean('')).toBe(false);
 		expect(pg_boolean(null)).toBe(null);
 	});

@@ -308,7 +308,7 @@ async function prepare_batch_row(
 	const processed: ImperiumDoc = { ...raw };
 	normalize_code_fields(processed);
 	if (opts.derive_variant_from_name) apply_variant_from_name(store, resource, processed);
-	for (const field of ['is_active', 'permite_almacenaje'] as const) {
+	for (const field of boolean_import_fields(store, resource)) {
 		if (processed[field] === undefined) continue;
 		const parsed = parse_excel_boolean(processed[field]);
 		if (parsed === null) {
@@ -322,6 +322,8 @@ async function prepare_batch_row(
 			processed[field] = parsed;
 		}
 	}
+
+	await normalize_contacto_id_lists(store, resource, processed, row_errors, row_warnings);
 
 	const refs = store.field_refs(resource);
 	const processed_from_helper = new Set<string>();
@@ -369,6 +371,132 @@ async function prepare_batch_row(
 		}
 	}
 	return processed;
+}
+
+/** El formulario lee estas columnas de texto como lista JSON (`["id"]`). */
+const CONTACTO_ID_LISTS: Record<string, string> = {
+	usuariosAsignados: 'User',
+	rutas: 'DeliveryRoute',
+};
+
+async function normalize_contacto_id_lists(
+	store: ImperiumStore,
+	resource: string,
+	processed: ImperiumDoc,
+	row_errors: string[],
+	row_warnings: string[],
+) {
+	if (resource !== 'contacto') return;
+	for (const [field, model] of Object.entries(CONTACTO_ID_LISTS)) {
+		const helper = `${field}_name*`;
+		const has_field = Object.prototype.hasOwnProperty.call(processed, field);
+		const has_helper = Object.prototype.hasOwnProperty.call(processed, helper);
+		if (!has_field && !has_helper) continue;
+		const base_value = processed[field];
+		const helper_value = processed[helper];
+		if (has_helper) delete processed[helper];
+		const use_helper = has_helper && !is_blank_cell(helper_value);
+		if (use_helper && has_field && !is_blank_cell(base_value)) {
+			row_warnings.push(
+				`⚠️ Conflicto detectado en campo '${field}': ` +
+					`Tiene valor en columna sin asterisco Y en columna con asterisco ('${text(helper_value)}'). ` +
+					`Se dará prioridad a la columna con asterisco (${helper}).`,
+			);
+		}
+		const value = use_helper ? helper_value : has_field ? base_value : helper_value;
+		const tokens = list_tokens(value);
+		if (!tokens.length) {
+			processed[field] = '[]';
+			continue;
+		}
+		const target = list_target(store, model);
+		if (!target) {
+			row_errors.push(
+				`❌ Error de configuración: El modelo '${model}' referenciado en campo '${field}' no existe en el sistema.`,
+			);
+			continue;
+		}
+		const ids: string[] = [];
+		let failed = false;
+		for (const token of tokens) {
+			const resolved = await resolve_list_token(store, target, field, model, token);
+			if (resolved.error) {
+				row_errors.push(resolved.error);
+				failed = true;
+				continue;
+			}
+			if (resolved.id && !ids.includes(resolved.id)) ids.push(resolved.id);
+		}
+		if (!failed) processed[field] = JSON.stringify(ids);
+	}
+}
+
+function list_target(store: ImperiumStore, model: string): string | null {
+	const resource = store.resource_for_model(model);
+	if (!resource || !store.has(resource)) return null;
+	if (!store.is_resource_installed(resource)) return null;
+	return resource;
+}
+
+function is_blank_cell(value: unknown) {
+	if (value == null) return true;
+	if (typeof value === 'string') return value.trim() === '';
+	if (Array.isArray(value)) return value.length === 0;
+	return false;
+}
+
+function list_tokens(value: unknown): string[] {
+	if (Array.isArray(value)) return value.flatMap((item) => list_tokens(item));
+	if (value == null) return [];
+	const raw = String(value).trim();
+	if (!raw) return [];
+	if (raw.startsWith('[')) {
+		try {
+			const parsed = JSON.parse(raw) as unknown;
+			if (Array.isArray(parsed)) return parsed.flatMap((item) => list_tokens(item));
+		} catch {
+			// texto con corchete que no es JSON
+		}
+	}
+	if (raw.includes(',')) return raw.split(',').flatMap((part) => list_tokens(part));
+	const token = raw.replace(/^["']+|["']+$/g, '').trim();
+	return token ? [token] : [];
+}
+
+async function resolve_list_token(
+	store: ImperiumStore,
+	resource: string,
+	field: string,
+	model: string,
+	token: string,
+): Promise<{ id: string | null; error: string | null }> {
+	if (looks_like_id(token)) {
+		const by_id = await store.find_id(resource, token);
+		if (by_id?._id) return { id: String(by_id._id), error: null };
+		return {
+			id: null,
+			error: `❌ Campo '${field}': No se encontró registro con ID '${token}' en '${model}'.`,
+		};
+	}
+	const { rows } = await store.find_many(resource, {
+		where: { name: token },
+		take: 2,
+		include_inactive: true,
+		populate: false,
+	});
+	if (rows.length > 1) {
+		return {
+			id: null,
+			error: `❌ Campo '${field}': Se encontraron múltiples registros con el nombre '${token}' en '${model}'.`,
+		};
+	}
+	if (rows[0]?._id) return { id: String(rows[0]._id), error: null };
+	return {
+		id: null,
+		error:
+			`❌ Campo '${field}': No se encontró registro con nombre '${token}' en '${model}'. ` +
+			'Verifica que el nombre sea exacto (sensible a mayúsculas/minúsculas).',
+	};
 }
 
 async function resolve_reference(
@@ -619,10 +747,22 @@ function is_empty_value(value: unknown) {
 	return value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
 }
 
+/**
+ * `is_active` es columna general: `bool_cols` solo lista las `pg: boolean` del catálogo.
+ */
+function boolean_import_fields(store: ImperiumStore, resource: string): string[] {
+	const fields = new Set<string>(['is_active', 'permite_almacenaje']);
+	if (typeof store.bool_cols === 'function') {
+		for (const name of store.bool_cols(resource)) fields.add(name);
+	}
+	return [...fields];
+}
+
 function parse_excel_boolean(value: unknown): boolean | null | undefined {
 	if (typeof value === 'boolean') return value;
-	if (value === null || value === undefined || value === '') return undefined;
+	if (value === null || value === undefined) return undefined;
 	const raw = String(value).trim().toLowerCase();
+	if (!raw) return undefined;
 	if (['true', 'verdadero', 'si', 'sí', '1'].includes(raw)) return true;
 	if (['false', 'falso', 'no', '0'].includes(raw)) return false;
 	return null;

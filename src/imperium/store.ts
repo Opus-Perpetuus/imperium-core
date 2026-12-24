@@ -8413,7 +8413,8 @@ export function pg_boolean(v: unknown): unknown {
 			text === '1' ||
 			text === 'yes' ||
 			text === 'si' ||
-			text === 'sí'
+			text === 'sí' ||
+			text === 'verdadero'
 		) {
 			return true;
 		}
@@ -8422,6 +8423,7 @@ export function pg_boolean(v: unknown): unknown {
 			text === 'f' ||
 			text === '0' ||
 			text === 'no' ||
+			text === 'falso' ||
 			text === ''
 		) {
 			return false;

@@ -14,11 +14,12 @@ import { fail, ok } from './envelope.ts';
 export const PRODUCT_BATCH_TASK_KIND = 'product-batch';
 
 /**
- * Hasta esta cantidad, `PUT /products/batch` sigue respondiendo el resumen en
- * la misma petición. Por encima, contesta 202: ~4 300 filas no caben en el
- * plazo HTTP (30 s + 5 s) y la respuesta se pierde con el 503.
+ * Hasta esta cantidad, `PUT /products/batch` responde el resumen en la misma
+ * petición. La pantalla manda partes de 500 (~12 s, dentro del plazo). Por
+ * encima, una sola petición contesta 202: ~4 300 filas de un solo golpe no
+ * caben en el plazo HTTP (30 s + 5 s).
  */
-export const PRODUCT_BATCH_SYNC_MAX_ROWS = 200;
+export const PRODUCT_BATCH_SYNC_MAX_ROWS = 500;
 
 export type ProductBatchEstado = 'en_curso' | 'terminado' | 'fallido';
 
