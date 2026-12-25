@@ -125,6 +125,7 @@ describe('Mercado Pago Point (Orders API)', () => {
 		expect(r.error).toContain('400');
 		expect(r.error).toContain('terminal inválida');
 		expect(r.error).not.toContain(TOKEN);
+		expect(r.error).toBe(`Mercado Pago respondió 400: terminal inválida para Bearer ***`);
 
 		const down = create_mercadopago_point({
 			access_token: TOKEN,
@@ -136,6 +137,32 @@ describe('Mercado Pago Point (Orders API)', () => {
 		const d = await down.fetch_charge('ORD01');
 		expect(d).toMatchObject({ ok: false, status_code: null });
 		expect(JSON.stringify(d)).not.toContain(TOKEN);
+	});
+
+	test('un 400 incluye errors[0].details en el mensaje, sin duplicar ni exponer el token', async () => {
+		const fail = async (first: Record<string, unknown>) => {
+			const { provider } = point({}, { status: 400, body: { errors: [first] } });
+			const r = await provider.create_charge(input);
+			if (r.ok) throw new Error('debía fallar');
+			return r.error;
+		};
+		expect(
+			await fail({
+				code: 'invalid_property',
+				message: 'Invalid value for property',
+				details: ['transactions.payments[0].amount must be at least 5.00', { message: 'monto mínimo de Point' }],
+			}),
+		).toBe('Mercado Pago respondió 400: Invalid value for property: transactions.payments[0].amount must be at least 5.00; monto mínimo de Point');
+		expect(await fail({ code: 'invalid_property', message: 'Invalid value for property', details: 'amount below minimum' })).toBe(
+			'Mercado Pago respondió 400: Invalid value for property: amount below minimum',
+		);
+		expect(await fail({ details: ['amount below minimum', ''] })).toBe('Mercado Pago respondió 400: amount below minimum');
+		expect(await fail({ message: 'Invalid value for property', details: ['Invalid value for property', null] })).toBe(
+			'Mercado Pago respondió 400: Invalid value for property',
+		);
+		const secret = await fail({ message: 'Invalid value for property', details: [`token ${TOKEN} sin permiso`] });
+		expect(secret).toBe('Mercado Pago respondió 400: Invalid value for property: token *** sin permiso');
+		expect(secret).not.toContain(TOKEN);
 	});
 
 	test('valida referencia externa, monto y token antes de llamar', async () => {

@@ -51,10 +51,31 @@ type MpOrder = {
 	transactions?: { payments?: Array<{ id?: unknown; amount?: unknown }>; refunds?: Array<{ amount?: unknown }> };
 };
 
+function mp_detail_text(item: unknown): string {
+	if (item == null) return '';
+	if (typeof item === 'object') {
+		const o = item as { message?: unknown; description?: unknown };
+		const text = o.message ?? o.description;
+		return typeof text === 'string' ? text.trim() : JSON.stringify(item);
+	}
+	return String(item).trim();
+}
+
 function mp_error(data: unknown): string {
-	const body = (data ?? {}) as { errors?: Array<{ code?: unknown; message?: unknown }>; message?: unknown; error?: unknown };
+	const body = (data ?? {}) as {
+		errors?: Array<{ code?: unknown; message?: unknown; details?: unknown }>;
+		message?: unknown;
+		error?: unknown;
+	};
 	const first = body.errors?.[0];
-	return String(first?.message ?? first?.code ?? body.message ?? body.error ?? '');
+	const base = String(first?.message ?? first?.code ?? body.message ?? body.error ?? '').trim();
+	const raw = first?.details;
+	const details = (Array.isArray(raw) ? raw : [raw])
+		.map(mp_detail_text)
+		.filter((d) => d && d !== base)
+		.join('; ');
+	if (!details) return base;
+	return base ? `${base}: ${details}` : details;
 }
 
 export function create_mercadopago_point(opts: MercadoPagoPointOptions): CardTerminalProvider {
