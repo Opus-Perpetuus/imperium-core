@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import './adeudo-registro.ts';
+import { proveedores_adeudo } from './adeudo-port.ts';
 import { apply_cobranza_payment, cancel_cobranza_payment } from './cobranza-payment-flow.ts';
 import { lookup_cobranza } from './cobranza-lookup-flow.ts';
 import type { ImperiumDoc } from './envelope.ts';
@@ -20,6 +22,24 @@ function memory_store(seed: Record<string, Row[]>) {
 	let n = 0;
 	const matches = (row: Row, where?: Record<string, unknown>) =>
 		!where || Object.entries(where).every(([key, value]) => value === undefined || row[key] === value);
+	const closed = (row: Row) =>
+		['PAGADO', 'PAID', 'CANCELADO', 'CANCELED'].includes(
+			String(row.status ?? row.estado ?? '')
+				.trim()
+				.toUpperCase(),
+		);
+	const assert_cobranza_unique = (doc: Row, except_id?: string) => {
+		const source_module = String(doc.source_module ?? '').trim();
+		const source_id = String(doc.source_id ?? '').trim();
+		if (!source_module || !source_id) return;
+		const clash = (data.cobranza ?? []).find((row) => {
+			if (String(row._id) === String(except_id ?? '')) return false;
+			if (String(row.source_module) !== source_module || String(row.source_id) !== source_id) return false;
+			if (source_module === 'agua') return !closed(doc) && !closed(row);
+			return true;
+		});
+		if (clash) throw new Error(`Ya existe un registro con el campo source_module "${source_module}".`);
+	};
 	const store = {
 		data,
 		has: (resource: string) => Object.hasOwn(data, resource),
@@ -30,7 +50,11 @@ function memory_store(seed: Record<string, Row[]>) {
 			return (data[resource] ?? []).find((row) => String(row._id) === String(id)) ?? null;
 		},
 		async find_where(resource: string, where: Record<string, unknown>) {
-			return (data[resource] ?? []).find((row) => matches(row, where)) ?? null;
+			return (
+				(data[resource] ?? [])
+					.filter((row) => matches(row, where))
+					.sort((a, b) => String(a._id).localeCompare(String(b._id)))[0] ?? null
+			);
 		},
 		async find_many(
 			resource: string,
@@ -66,7 +90,9 @@ function memory_store(seed: Record<string, Row[]>) {
 			const row = {
 				...doc,
 				_id: doc._id ?? `507f1f77bcf86cd79943${String(n).padStart(4, '0')}`,
+				created_at: doc.created_at ?? doc.createdAt ?? `2026-01-01T00:00:${String(n).padStart(2, '0')}.000Z`,
 			};
+			if (resource === 'cobranza') assert_cobranza_unique(row);
 			data[resource] = data[resource] ?? [];
 			data[resource].push(row);
 			return row;
@@ -75,7 +101,9 @@ function memory_store(seed: Record<string, Row[]>) {
 			const rows = data[resource] ?? [];
 			const index = rows.findIndex((row) => String(row._id) === String(id));
 			if (index < 0) return null;
-			rows[index] = { ...rows[index], ...patch, _id: id };
+			const merged = { ...rows[index], ...patch, _id: id };
+			if (resource === 'cobranza') assert_cobranza_unique(merged, id);
+			rows[index] = merged;
 			return rows[index];
 		},
 		async next_auto_increment() {
@@ -251,6 +279,122 @@ describe('contrato alfanumérico (#487)', () => {
 			balance: 0,
 			status: 'PAGADO',
 		});
+	});
+
+	test('cargo PAGADO + lectura nueva con importe > 0 abre un PENDIENTE sin chocar unicidad', async () => {
+		const store = contrato_alfa(250);
+		const first = (await lookup_cobranza(store, ADMIN, 'P487-001')).data[0] as { charge: ImperiumDoc };
+		await pay(store, first.charge._id, 250);
+		await store.update('contrato', CONTRATO_ID, { adeudo: 250 });
+		const again = (await lookup_cobranza(store, ADMIN, 'P487-001')).data[0] as { charge: ImperiumDoc };
+		expect(String(again.charge._id)).not.toBe(String(first.charge._id));
+		expect(again.charge).toMatchObject({
+			source_module: 'agua',
+			source_id: CONTRATO_ID,
+			status: 'PENDIENTE',
+			balance: 250,
+		});
+		expect(store.data.cobranza).toHaveLength(2);
+	});
+
+	test('un segundo cargo abierto del mismo contrato de agua se rechaza', async () => {
+		const store = contrato_alfa(250);
+		await lookup_cobranza(store, ADMIN, 'P487-001');
+		const err = await store
+			.insert('cobranza', {
+				name: 'Cobro agua P487-001',
+				source_module: 'agua',
+				source_id: CONTRATO_ID,
+				reference: 'P487-001',
+				concept: 'Servicio de agua',
+				total_amount: 250,
+				paid_amount: 0,
+				balance: 250,
+				status: 'PENDIENTE',
+				is_active: true,
+			})
+			.catch((error: Error) => error);
+		expect(err).toBeInstanceOf(Error);
+		expect((err as Error).message).toBe('Ya existe un registro con el campo source_module "agua".');
+		expect(store.data.cobranza).toHaveLength(1);
+	});
+
+	test('contrato pagado sin lectura nueva devuelve el último cargo sin duplicar', async () => {
+		const store = contrato_alfa(250);
+		const first = (await lookup_cobranza(store, ADMIN, 'P487-001')).data[0] as { charge: ImperiumDoc };
+		await pay(store, first.charge._id, 250);
+		await store.update('contrato', CONTRATO_ID, { adeudo: 0 });
+		const again = (await lookup_cobranza(store, ADMIN, 'P487-001')).data[0] as { charge: ImperiumDoc };
+		expect(String(again.charge._id)).toBe(String(first.charge._id));
+		expect(again.charge).toMatchObject({ status: 'PAGADO', balance: 0 });
+		expect(store.data.cobranza).toHaveLength(1);
+	});
+
+	test('liquidar, empaquetar y revertir usan el cargo abierto cuando hay historial pagado', async () => {
+		const store = contrato_alfa(250);
+		const first = (await lookup_cobranza(store, ADMIN, 'P487-001')).data[0] as { charge: ImperiumDoc };
+		await pay(store, first.charge._id, 250);
+		await store.update('contrato', CONTRATO_ID, { adeudo: 250 });
+		const open = (await lookup_cobranza(store, ADMIN, 'P487-001')).data[0] as { charge: ImperiumDoc };
+		expect(String(open.charge._id)).not.toBe(String(first.charge._id));
+
+		const agua = proveedores_adeudo().find((row) => row.servicio.id === 'agua');
+		expect(agua).toBeTruthy();
+		const settled = await agua!.liquidar(store, ADMIN, {
+			proveedor: 'agua',
+			origen_id: CONTRATO_ID,
+			monto: 250,
+			forma_pago: 'efectivo',
+			sesion_id: 'caja',
+		});
+		expect(String((settled.legado as { charge: ImperiumDoc }).charge._id)).toBe(String(open.charge._id));
+		expect(settled).toMatchObject({ saldo: 0, estado: 'PAGADO' });
+		expect(await store.find_id('cobranza', String(first.charge._id))).toMatchObject({ status: 'PAGADO' });
+
+		await agua!.revertir(store, CONTRATO_ID, 250);
+		expect(await store.find_id('cobranza', String(open.charge._id))).toMatchObject({
+			status: 'PENDIENTE',
+			balance: 250,
+		});
+		expect(await store.find_id('cobranza', String(first.charge._id))).toMatchObject({ status: 'PAGADO' });
+	});
+
+	test('la unicidad de source_module distinto de agua sigue bloqueando el mismo origen', async () => {
+		const store = memory_store({ cobranza: [], 'cobranza-payment': [] });
+		await store.insert('cobranza', {
+			name: 'Cobro infracción',
+			source_module: 'violation',
+			source_id: VIOLATION_ID,
+			reference: 'QA487',
+			concept: 'Infracción',
+			total_amount: 100,
+			paid_amount: 0,
+			balance: 100,
+			status: 'PENDIENTE',
+			is_active: true,
+		});
+		await store.update('cobranza', String(store.data.cobranza[0]!._id), {
+			status: 'PAGADO',
+			estado: 'pagado',
+			balance: 0,
+			paid_amount: 100,
+		});
+		const err = await store
+			.insert('cobranza', {
+				name: 'Cobro infracción 2',
+				source_module: 'violation',
+				source_id: VIOLATION_ID,
+				reference: 'QA487',
+				concept: 'Infracción',
+				total_amount: 100,
+				paid_amount: 0,
+				balance: 100,
+				status: 'PENDIENTE',
+				is_active: true,
+			})
+			.catch((error: Error) => error);
+		expect((err as Error).message).toBe('Ya existe un registro con el campo source_module "violation".');
+		expect(store.data.cobranza).toHaveLength(1);
 	});
 });
 

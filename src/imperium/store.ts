@@ -244,7 +244,6 @@ const UNIQUE_FIELDS_ACTIVE: Record<string, string[]> = {
 
 /** Unique compuesto que el original imponía con índice multi-campo. */
 const UNIQUE_COMPOSITES: Record<string, string[][]> = {
-	cobranza: [['source_module', 'source_id']],
 	'cfdi-catalog': [['catalog', 'code']],
 	'custom-user-themes': [['user_id', 'theme_name']],
 	'documentation-page': [['slug', 'folder_path']],
@@ -355,6 +354,30 @@ export function unique_index_sqls(input: {
 		);
 	}
 	return out;
+}
+
+export const COBRANZA_SOURCE_UNIQUE_OLD = 'uq_cobranza_source_module_source_id';
+export const COBRANZA_SOURCE_UNIQUE_OTHER = 'uq_cobranza_source_no_agua';
+export const COBRANZA_SOURCE_UNIQUE_AGUA_OPEN = 'uq_cobranza_agua_open_source';
+const COBRANZA_CLOSED_STATUS_SQL = `'PAGADO', 'PAID', 'CANCELADO', 'CANCELED'`;
+const COBRANZA_STATUS_SQL = `upper(btrim(COALESCE(NULLIF(status, ''), payload ->> 'estado', '')))`;
+
+export function cobranza_charge_is_closed(doc: { status?: unknown; estado?: unknown }): boolean {
+	const status = String(doc.status ?? doc.estado ?? '')
+		.trim()
+		.toUpperCase();
+	return ['PAGADO', 'PAID', 'CANCELADO', 'CANCELED'].includes(status);
+}
+
+export function cobranza_source_unique_migration_sqls(quoted_table: string): string[] {
+	const schema = quoted_table.includes('.')
+		? quoted_table.slice(0, quoted_table.lastIndexOf('.'))
+		: '"public"';
+	return [
+		`CREATE UNIQUE INDEX IF NOT EXISTS ${qident(COBRANZA_SOURCE_UNIQUE_OTHER)} ON ${quoted_table} (source_module, source_id) WHERE source_module IS DISTINCT FROM 'agua'`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS ${qident(COBRANZA_SOURCE_UNIQUE_AGUA_OPEN)} ON ${quoted_table} (source_module, source_id) WHERE source_module = 'agua' AND ${COBRANZA_STATUS_SQL} NOT IN (${COBRANZA_CLOSED_STATUS_SQL})`,
+		`DROP INDEX IF EXISTS ${schema}.${qident(COBRANZA_SOURCE_UNIQUE_OLD)}`,
+	];
 }
 
 /** Lookup no-único: el UNIQUE puede fallar si ya hay duplicados; el btree igual acelera el login. */
@@ -3594,6 +3617,17 @@ export class ImperiumStore {
 					);
 				}
 			}
+			if (loc.resource === 'cobranza') {
+				try {
+					const body = cobranza_source_unique_migration_sqls(this.qt(loc.resource)).join(';\n');
+					await this.sql.unsafe(`DO $$ BEGIN ${body}; END $$;`);
+				} catch (err) {
+					if (is_undefined_table(err)) continue;
+					console.warn(
+						`[índices] No se pudo migrar la unicidad de cobranza: ${err instanceof Error ? err.message : String(err)}`,
+					);
+				}
+			}
 		}
 	}
 
@@ -6708,6 +6742,33 @@ export class ImperiumStore {
 			const label = field === '_ref' ? 'la referencia' : `el campo ${field}`;
 			throw new Error(`Ya existe un registro con ${label} "${value}".`);
 		}
+		await this.assert_cobranza_source_unique(resource, doc, except_id);
+	}
+
+	private async assert_cobranza_source_unique(
+		resource: string,
+		doc: ImperiumDoc,
+		except_id?: string,
+	) {
+		if (resource !== 'cobranza' && RESOURCE_ALIASES[resource] !== 'cobranza') return;
+		const source_module = String(doc.source_module ?? '').trim();
+		const source_id = String(doc.source_id ?? '').trim();
+		if (!source_module || !source_id) return;
+		const agua = source_module === 'agua';
+		if (agua && cobranza_charge_is_closed(doc)) return;
+		const rows = (await this.sql.unsafe(
+			agua
+				? `SELECT id FROM ${this.qt('cobranza')}
+           WHERE source_module = $1 AND source_id = $2 AND id <> $3
+             AND ${COBRANZA_STATUS_SQL} NOT IN (${COBRANZA_CLOSED_STATUS_SQL})
+           LIMIT 1`
+				: `SELECT id FROM ${this.qt('cobranza')}
+           WHERE source_module = $1 AND source_id = $2 AND id <> $3
+           LIMIT 1`,
+			[source_module, source_id, String(except_id ?? '')],
+		)) as Array<{ id?: unknown }>;
+		if (!rows[0]?.id) return;
+		throw new Error(`Ya existe un registro con el campo source_module "${source_module}".`);
 	}
 
 	private async usuarios_que_cuentan(resource: string, excluir_id: string): Promise<number> {

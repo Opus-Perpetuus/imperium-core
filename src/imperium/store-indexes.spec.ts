@@ -26,6 +26,8 @@ import {
 	payload_field_eq_sql,
 	payload_lookup_index_sqls,
 	unique_index_sqls,
+	cobranza_source_unique_migration_sqls,
+	COBRANZA_SOURCE_UNIQUE_OLD,
 	unwrap_jsonb_string_sql,
 	payload_text_expr,
 	debug_payload_expr,
@@ -98,6 +100,21 @@ describe('unique_index_sqls', () => {
 
 const RECEPTION_IDX = 'inventory_reception_unique_open_purchase_order';
 
+describe('cobranza_source_unique_migration_sqls', () => {
+	test('crea los dos únicos parciales y tira el unique viejo en el mismo paso', () => {
+		const sqls = cobranza_source_unique_migration_sqls('"subject_control_municipal"."cobranza"');
+		expect(sqls).toHaveLength(3);
+		expect(sqls[0]).toContain('CREATE UNIQUE INDEX IF NOT EXISTS "uq_cobranza_source_no_agua"');
+		expect(sqls[0]).toContain("WHERE source_module IS DISTINCT FROM 'agua'");
+		expect(sqls[1]).toContain('CREATE UNIQUE INDEX IF NOT EXISTS "uq_cobranza_agua_open_source"');
+		expect(sqls[1]).toContain("source_module = 'agua'");
+		expect(sqls[1]).toContain("'PAGADO', 'PAID', 'CANCELADO', 'CANCELED'");
+		expect(sqls[2]).toBe(
+			`DROP INDEX IF EXISTS "subject_control_municipal"."${COBRANZA_SOURCE_UNIQUE_OLD}"`,
+		);
+	});
+});
+
 describe('named_partial_unique_index_sqls', () => {
 	test('recepción abierta única por orden de compra, con el nombre del índice de Mongoose', () => {
 		expect(
@@ -121,13 +138,15 @@ describe('ensure_unique_indexes: únicos parciales con nombre', () => {
 
 	function store_with(fail: (sql: string) => unknown) {
 		const sqls: string[] = [];
+		const unsafe = async (text: string) => {
+			sqls.push(text);
+			const err = fail(text);
+			if (err) throw err;
+			return [];
+		};
 		const sql = {
-			unsafe: async (text: string) => {
-				sqls.push(text);
-				const err = fail(text);
-				if (err) throw err;
-				return [];
-			},
+			unsafe,
+			begin: async (fn: (tx: { unsafe: typeof unsafe }) => Promise<unknown>) => fn({ unsafe }),
 		} as unknown as Bun.SQL;
 		return { store: new ImperiumStore(sql, load_catalog_path()), sqls };
 	}

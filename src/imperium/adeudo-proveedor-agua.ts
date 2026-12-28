@@ -69,6 +69,7 @@ async function charges_of_source(store: ImperiumStore, source_id: string): Promi
 	const { rows } = await store.find_many('cobranza', {
 		where: { source_module: ID, source_id },
 		take: 200,
+		sort: 'created_at:desc',
 		include_inactive: true,
 		populate: false,
 		skip_total: true,
@@ -78,6 +79,11 @@ async function charges_of_source(store: ImperiumStore, source_id: string): Promi
 		.sort((a, b) =>
 			String(b.createdAt ?? b.created_at ?? '').localeCompare(String(a.createdAt ?? a.created_at ?? '')),
 		);
+}
+
+async function cargo_de_contrato(store: ImperiumStore, source_id: string): Promise<ImperiumDoc | null> {
+	const charges = await charges_of_source(store, source_id);
+	return charges.find((row) => !is_closed_charge(row)) ?? charges[0] ?? null;
 }
 
 /**
@@ -161,10 +167,7 @@ async function empaquetar(
 ): Promise<AdeudoListo> {
 	const charge = refrescar
 		? await charge_for(store, contrato)
-		: ((await store.find_where('cobranza', {
-				source_module: ID,
-				source_id: String(contrato._id),
-			})) ?? (await charge_for(store, contrato)));
+		: ((await cargo_de_contrato(store, String(contrato._id))) ?? (await charge_for(store, contrato)));
 	const payments = await abonos_del_cargo(store, String(charge._id));
 	const ciudadano = text(contrato.contribuyente);
 	return {
@@ -272,7 +275,7 @@ register_proveedor_adeudo({
 		return empaquetar(store, contrato, 'Cargo de agua obtenido correctamente.', false);
 	},
 	async revertir(store, origen_id, monto) {
-		const charge = await store.find_where('cobranza', { source_module: ID, source_id: origen_id });
+		const charge = await cargo_de_contrato(store, origen_id);
 		if (!charge?._id) return;
 		await revertir_monto_en_caja(store, String(charge._id), monto);
 	},
