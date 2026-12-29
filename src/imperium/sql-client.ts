@@ -33,6 +33,17 @@ export async function request_with_received_body(req: Request): Promise<Request>
 	return new Request(req, { body: bytes });
 }
 
+export function align_socket_timeout_to_deadline(
+	raw_req: Request,
+	server: { timeout(req: Request, seconds: number): void },
+	deadline_ms: number,
+	idle_timeout_seconds: number,
+): boolean {
+	if (deadline_ms <= idle_timeout_seconds * 1000) return false;
+	server.timeout(raw_req, 0);
+	return true;
+}
+
 function deadline_error(): Error & { status: number; code: string } {
 	return Object.assign(new Error('La solicitud no terminó a tiempo'), {
 		status: 503,

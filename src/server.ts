@@ -126,6 +126,7 @@ import {
 } from './imperium/app-proxy-body.ts';
 import { caught_http_error } from './imperium/envelope.ts';
 import {
+	align_socket_timeout_to_deadline,
 	http_deadline_ms,
 	open_core_sql,
 	request_with_received_body,
@@ -726,8 +727,11 @@ const server = Bun.serve({
 		let shared = { kind: 'none' } as ShareGate;
 		let res: Response;
 		try {
+			const raw_req = req;
 			req = await request_with_received_body(req);
 			remember_socket_ip(req, socket_ip);
+			const deadline_ms = http_deadline_ms();
+			align_socket_timeout_to_deadline(raw_req, server, deadline_ms, SOCKET_IO_IDLE_TIMEOUT_SECONDS);
 			// Corrida de feature map: lo que esta petición inserte queda `feature_map_test`.
 			res = await with_deadline(run_with_feature_map_test(feature_map_test_requested(req.headers), async (): Promise<Response> => {
 			if (
@@ -1108,7 +1112,7 @@ const server = Bun.serve({
 			if (compat) return compat;
 
 			return Response.json({ error: 'not found' }, { status: 404 });
-			}), http_deadline_ms());
+			}), deadline_ms);
 		} catch (err) {
 			const mapped = caught_http_error(err);
 			const raw = err instanceof Error ? err.message : String(err);

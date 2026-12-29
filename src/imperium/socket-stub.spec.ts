@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { remember_socket_ip } from './auth-rate-limit.ts';
 import { sign_realtime_token } from './realtime-tokens.ts';
+import { align_socket_timeout_to_deadline } from './sql-client.ts';
 import {
 	bind_socket_identity_resolver,
 	disconnect_sockets_for_auth_sid,
@@ -94,6 +95,51 @@ describe('socket.io stub', () => {
 			fetch_body.indexOf('request_with_received_body(req)'),
 		);
 		expect(fetch_body).toContain("if (upgraded === 'upgraded') return undefined;");
+	});
+
+	test('tras leer el cuerpo alinea el timeout del socket al plazo', async () => {
+		const src = await Bun.file(new URL('../server.ts', import.meta.url)).text();
+		const fetch_body = src.slice(src.indexOf('async fetch(req, server)'));
+		const raw = fetch_body.indexOf('const raw_req = req;');
+		const receive = fetch_body.indexOf('await request_with_received_body(req)');
+		const align = fetch_body.indexOf(
+			'align_socket_timeout_to_deadline(raw_req, server, deadline_ms, SOCKET_IO_IDLE_TIMEOUT_SECONDS)',
+		);
+		const deadline = fetch_body.indexOf('with_deadline(');
+		expect(fetch_body).toContain('const deadline_ms = http_deadline_ms()');
+		expect(raw).toBeGreaterThan(-1);
+		expect(receive).toBeGreaterThan(raw);
+		expect(align).toBeGreaterThan(receive);
+		expect(deadline).toBeGreaterThan(align);
+		expect(fetch_body).toContain('}), deadline_ms);');
+	});
+
+	test('align_socket_timeout_to_deadline no toca el socket si el plazo cabe en idleTimeout', () => {
+		const raw_req = new Request('http://imperium.test/api/subir');
+		for (const deadline_ms of [35_000, 120_000]) {
+			const calls: Array<[Request, number]> = [];
+			const server = {
+				timeout(req: Request, seconds: number) {
+					calls.push([req, seconds]);
+				},
+			};
+			expect(align_socket_timeout_to_deadline(raw_req, server, deadline_ms, 120)).toBe(false);
+			expect(calls).toEqual([]);
+		}
+	});
+
+	test('align_socket_timeout_to_deadline desactiva el cierre cuando el plazo supera idleTimeout', () => {
+		const raw_req = new Request('http://imperium.test/api/subir');
+		const calls: Array<[Request, number]> = [];
+		const server = {
+			timeout(req: Request, seconds: number) {
+				calls.push([req, seconds]);
+			},
+		};
+		expect(align_socket_timeout_to_deadline(raw_req, server, 300_000, 120)).toBe(true);
+		expect(calls).toHaveLength(1);
+		expect(calls[0]?.[0]).toBe(raw_req);
+		expect(calls[0]?.[1]).toBe(0);
 	});
 
 	test('handshake returns sid', async () => {
