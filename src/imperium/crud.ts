@@ -54,6 +54,7 @@ import {
 	prepare_pedido_update,
 } from './pedidos-flow.ts';
 import { computed_distinct_counts, resolve_list_filters } from './list-computed-fields.ts';
+import { con_consecutivo_vendedor } from './pedido-consecutivo-vendedor.ts';
 import {
 	after_delivery_package_mutate,
 	prepare_delivery_package_create,
@@ -1855,7 +1856,10 @@ async function finalize_rows(
 ): Promise<ImperiumDoc[]> {
 	const project = mode === 'list';
 	if (is_pedido_resource(resource) && mode !== 'detail') {
-		const flat = store.flatten_list_docs(resource, await enrich_pedidos_list(store, rows));
+		const flat = store.flatten_list_docs(
+			resource,
+			await con_consecutivo_vendedor(store, await enrich_pedidos_list(store, rows)),
+		);
 		return project ? project_list_docs(resource, flat) : flat;
 	}
 	if (resource === 'contacto') {
@@ -1887,7 +1891,10 @@ async function finalize_rows(
 	const decorated = decorate_rows(resource, rows);
 	if (mode === 'detail') {
 		const with_pedido = is_pedido_resource(resource)
-			? await Promise.all(decorated.map((row) => hydrate_pedido_detail(store, row)))
+			? await con_consecutivo_vendedor(
+				store,
+				await Promise.all(decorated.map((row) => hydrate_pedido_detail(store, row))),
+			)
 			: decorated;
 		return populate_shared_tags(store, with_pedido);
 	}

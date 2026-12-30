@@ -45,7 +45,6 @@ import { RecordRuleDeniedError } from './record-rules.ts';
 import { sign_realtime_token } from './realtime-tokens.ts';
 import { emit_messages_refresh, emit_to_session, emit_to_users, online_user_ids } from './socket-stub.ts';
 import {
-	CHAT_SERVER_KINDS,
 	is_unique_violation,
 	type ChatInboxFilter,
 	type ChatInboxRow,
@@ -58,6 +57,8 @@ import {
 	type ChatUserBrief,
 	type ImperiumStore,
 } from './store.ts';
+import { CHAT_SERVER_KINDS } from './chat-kinds.ts';
+export { CHAT_SERVER_KINDS } from './chat-kinds.ts';
 import {
 	is_upload,
 	persist_upload_as_attachment,

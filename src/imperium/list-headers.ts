@@ -24,6 +24,7 @@ const COLUMNS: Record<string, Record<string, ColumnSpec>> = {
 	'record-rules': { ...PERMISOS, domain: { label: 'Dominio' } },
 	pedidos: {
 		folio_interno: { label: 'Folio interno' },
+		consecutivo_vendedor: { label: 'Consecutivo del vendedor', tipo: 'Number' },
 		fecha: { label: 'Fecha', tipo: FECHA },
 		usuario: { label: 'Vendedor' },
 		ruta: { label: 'Ruta' },
@@ -117,7 +118,10 @@ function is_default_header(key: string, header: string) {
 }
 
 export function decorate_list_instance_type(resource: string, instance: InstanceType): InstanceType {
-	const specs = COLUMNS[resource] ?? {};
+	const specs =
+		resource === 'pedidos-surtir'
+			? { consecutivo_vendedor: COLUMNS.pedidos.consecutivo_vendedor }
+			: (COLUMNS[resource] ?? {});
 	const out: InstanceType = {};
 	for (const [key, value] of Object.entries(instance)) {
 		const spec: ColumnSpec = specs[key] ??

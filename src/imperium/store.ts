@@ -9,6 +9,8 @@ import {
 	in_feature_map_test,
 } from './feature-map-test.ts';
 import { existsSync, readFileSync } from 'node:fs';
+import { CHAT_SERVER_KINDS } from './chat-kinds.ts';
+export { CHAT_SERVER_KINDS };
 import { join } from 'node:path';
 import {
 	pg_schema_name,
@@ -846,8 +848,6 @@ export type ChatUserBrief = { _id: string; name: string; email?: string; img?: s
 
 export type ChatPageDirection = 'tail' | 'before' | 'after' | 'from';
 
-/** Los tipos que escribe el servidor (mensajes de sistema y de llamada): nunca los manda una persona. */
-export const CHAT_SERVER_KINDS = ['system', 'call'] as const;
 const USER_KIND_SQL = `COALESCE(kind, '') NOT IN (${CHAT_SERVER_KINDS.map((kind) => `'${kind}'`).join(', ')})`;
 
 /** Lo que alguien ocultó para sí («borrar para mí») no le sale a esa persona. */
@@ -6225,6 +6225,47 @@ export class ImperiumStore {
 				return Number(row.current_sequence);
 			},
 		});
+	}
+
+	/**
+	 * #528: consecutivo de cada pedido dentro de los de su vendedor.
+	 * Se calcula en orden del folio interno general e incluye archivados para
+	 * que archivar un pedido no renumere a los demás. No guarda nada.
+	 */
+	async consecutivos_vendedor_pedidos(ids: string[]): Promise<Map<string, number>> {
+		const out = new Map<string, number>();
+		if (!ids.length || !this.sql || !this.has('pedidos')) return out;
+		const cols = this.column_names('pedidos');
+		const campo = (name: string) =>
+			cols.has(name)
+				? qident(name) + '::text'
+				: "(payload ->> " + literal(name) + ")";
+		const sql = [
+			'WITH base AS (',
+			' SELECT id::text AS id,',
+			" COALESCE(NULLIF(" + campo('usuario') + ", ''), NULLIF(" + campo('created_by') + ", ''), '') AS vendedor,",
+			' ' + campo('folio_interno') + ' AS general,',
+			' created_at',
+			' FROM ' + this.qt('pedidos'),
+			'),',
+			' pedidos_ids AS (SELECT jsonb_array_elements_text($1::text::jsonb) AS id),',
+			' numerados AS (',
+			'  SELECT b.id, ROW_NUMBER() OVER (',
+			'    PARTITION BY b.vendedor',
+			"    ORDER BY CASE WHEN b.general ~ '^[0-9]+([.][0-9]+)?$' THEN b.general::numeric END ASC NULLS FIRST,",
+			'             b.created_at ASC NULLS FIRST, b.id ASC',
+			'  ) AS consecutivo',
+			'  FROM base b',
+			"  WHERE b.vendedor <> ''",
+			'    AND b.vendedor IN (SELECT s.vendedor FROM base s JOIN pedidos_ids p ON p.id = s.id)',
+			' )',
+			' SELECT n.id, n.consecutivo FROM numerados n JOIN pedidos_ids p ON p.id = n.id',
+		].join('\n');
+		const rows = await this.sql.unsafe(sql, [JSON.stringify(ids)]);
+		for (const row of rows as { id: string; consecutivo: number | string }[]) {
+			out.set(String(row.id), Number(row.consecutivo));
+		}
+		return out;
 	}
 
 	/** `MAX` de un campo numérico (columna o `payload ->>`). Una fila, no N docs. */

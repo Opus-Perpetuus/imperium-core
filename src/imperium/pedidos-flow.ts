@@ -161,6 +161,7 @@ export async function prepare_pedido_create(
 	const out: ImperiumDoc = { ...doc };
 	delete out._id;
 	delete out.folio_interno;
+	delete out.consecutivo_vendedor;
 	normalize_articulos_product(out);
 	normalize_lista_de_precios_id(out);
 	await recompute_totals(store, out);
@@ -208,6 +209,7 @@ export async function prepare_pedido_update(
 	delete out.folio_interno;
 	// La ruta se deriva de delivery-route.contacts al leer (#275): no se guarda.
 	delete out.ruta;
+	delete out.consecutivo_vendedor;
 	normalize_articulos_product(out, previous?.articulos);
 	normalize_lista_de_precios_id(out);
 	await recompute_totals(store, out);

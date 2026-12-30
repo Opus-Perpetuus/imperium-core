@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { is_base_subject_slug } from './subject-runtime.ts';
 import { ImperiumStore, load_catalog_path } from './store.ts';
 import {
 	SubjectDependencyError,
@@ -317,6 +318,18 @@ describe('grafo del catálogo', () => {
 		expect(deps.ventas).toEqual(['subject-almacen']);
 		expect(deps.pos).toEqual(['subject-almacen', 'subject-rh']);
 		expect(deps.logistica).toEqual(['subject-almacen', 'subject-vehiculos', 'subject-ventas']);
+	});
+
+	test('#465: tienda y pagos no dependen de otras apps; POS usa Configuración como app base', () => {
+		const store = new ImperiumStore(null as unknown as Bun.SQL, load_catalog_path());
+		const by = new Map(store.subjects.map((s) => [s.slug, s]));
+		for (const slug of ['tienda', 'pagos']) {
+			expect(by.get(slug)).toBeDefined();
+			expect(by.get(slug)?.depends_on ?? []).toEqual([]);
+		}
+		expect(by.get('pos')?.depends_on).toEqual(['subject-almacen', 'subject-rh']);
+		expect(by.get('configuracion')?.technical_id).toBe('subject-configuracion');
+		expect(is_base_subject_slug('configuracion')).toBe(true);
 	});
 
 	test('dependency_graph_problems explica cada error', () => {

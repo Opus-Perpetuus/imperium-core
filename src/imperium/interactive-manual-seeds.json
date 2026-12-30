@@ -7973,6 +7973,104 @@
     ]
   },
   {
+    "_ref": "interactive-manual-flow-ventas-menus-lista-movil-safe-area",
+    "name": "«Por página» y «Acciones» se alcanzan en el celular",
+    "description": "En un celular de 360×740, las hojas «Por página» y «Acciones» de la lista de pedidos permiten desplazar hasta la última opción, que queda arriba de la barra de navegación de Android (#533).",
+    "icon": "fa-cart-shopping",
+    "module_model_id": "Pedidos",
+    "is_default_for_module": true,
+    "is_active": true,
+    "steps": [
+      {
+        "order": 1,
+        "step_id": "menus-lista-movil-safe-area-paso-1",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El paginador de la lista muestra el selector «Por página».",
+        "route": "/internal/pedidos",
+        "route_kind": "inicio",
+        "anchor_attr": "paginador-tamano-lista",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 2,
+        "step_id": "menus-lista-movil-safe-area-paso-2",
+        "title": "Haz clic en el control señalado",
+        "body": "Abre la hoja inferior con los tamaños de página.",
+        "route": "/internal/pedidos",
+        "route_kind": "confirmada",
+        "anchor_attr": "paginador-tamano-lista",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "menus-lista-movil-safe-area-paso-3",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Con la barra de navegación de 48 px, la última opción (100) se alcanza y recibe el toque.",
+        "route": "/internal/pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "paginador-tamano-menu",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "menus-lista-movil-safe-area-paso-4",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "Si cambia el alto de la barra con la hoja abierta, la última opción sigue arriba de ella.",
+        "route": "/internal/pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "paginador-tamano-menu",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "menus-lista-movil-safe-area-paso-5",
+        "title": "Presiona Escape",
+        "body": "Cierra la hoja sin cambiar el tamaño de página.",
+        "route": "/internal/pedidos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 6,
+        "step_id": "menus-lista-movil-safe-area-paso-6",
+        "title": "Haz clic en «Acciones»",
+        "body": "Abre el menú de Acciones de la lista.",
+        "route": "/internal/pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "header-actions-menu",
+        "action_hint": "click",
+        "placement": "auto"
+      },
+      {
+        "order": 7,
+        "step_id": "menus-lista-movil-safe-area-paso-7",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "La última acción queda arriba de la barra de navegación y recibe el toque.",
+        "route": "/internal/pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "header-actions-menu-cuerpo",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 8,
+        "step_id": "menus-lista-movil-safe-area-paso-8",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El menú de Acciones también respeta un cambio en vivo del alto de la barra.",
+        "route": "/internal/pedidos",
+        "route_kind": "heredada",
+        "anchor_attr": "header-actions-menu-cuerpo",
+        "action_hint": "observe",
+        "placement": "auto"
+      }
+    ]
+  },
+  {
     "_ref": "interactive-manual-flow-ventas-pedido-por-surtir",
     "name": "Pasar un pedido confirmado a Por surtir (aparta existencia)",
     "description": "Ventas abre un pedido confirmado y lo pasa a «Por surtir» desde la barra de estatus; el núcleo aparta la existencia en el almacén del pedido y el pedido entra a la cola de surtido.",
@@ -8369,6 +8467,17 @@
       {
         "order": 2,
         "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-2",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El surtido rápido muestra el folio interno general y el consecutivo propio del vendedor (#528).",
+        "route": "/internal/pedidos/surtir/",
+        "route_kind": "confirmada",
+        "anchor_attr": "surtir-rapido-consecutivo-vendedor",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 3,
+        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-3",
         "title": "Haz clic en «Ver detalle clásico del pedido»",
         "body": "La flecha de arriba abre el detalle clásico, con la columna «Surtido» por partida",
         "route": "/internal/pedidos/surtir/",
@@ -8378,8 +8487,19 @@
         "placement": "auto"
       },
       {
-        "order": 3,
-        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-3",
+        "order": 4,
+        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-4",
+        "title": "Revisa esta parte de la pantalla",
+        "body": "El detalle de surtido conserva el folio interno y muestra además «Consecutivo del vendedor» (#528).",
+        "route": "/internal/pedidos/surtir/",
+        "route_kind": "heredada",
+        "anchor_attr": "surtir-pedido-consecutivo-vendedor",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 5,
+        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-5",
         "title": "Espera a que cargue la pantalla",
         "body": "El pedido quedó «Surtiendo»",
         "route": "/internal/pedidos/surtir/",
@@ -8388,8 +8508,8 @@
         "placement": "auto"
       },
       {
-        "order": 4,
-        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-4",
+        "order": 6,
+        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-6",
         "title": "Escribe en el campo señalado",
         "body": "Captura cuántas piezas surtió de cada partida (columna Surtido)",
         "route": "/internal/pedidos/surtir/",
@@ -8399,8 +8519,8 @@
         "placement": "auto"
       },
       {
-        "order": 5,
-        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-5",
+        "order": 7,
+        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-7",
         "title": "Haz clic en «Finalizar surtido»",
         "body": "Finalizar deja el pedido «Surtido» y descuenta del almacén lo surtido",
         "route": "/internal/pedidos/surtir/",
@@ -8410,8 +8530,8 @@
         "placement": "auto"
       },
       {
-        "order": 6,
-        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-6",
+        "order": 8,
+        "step_id": "pedidos-ventas-almacen-3-almacen-surte-paso-8",
         "title": "Espera a que cargue la pantalla",
         "body": "Espera a que cargue la pantalla.",
         "route": "/internal/pedidos/surtir/",
@@ -8662,6 +8782,16 @@
         "step_id": "tablero-surtido-paso-3",
         "title": "Presiona Enter",
         "body": "La búsqueda filtra el tablero por folio, cliente o producto",
+        "route": "/internal/pedidos",
+        "route_kind": "heredada",
+        "action_hint": "observe",
+        "placement": "auto"
+      },
+      {
+        "order": 4,
+        "step_id": "tablero-surtido-paso-4",
+        "title": "Revisa «Consecutivo del vendedor»",
+        "body": "El tablero de almacén muestra la columna «Consecutivo del vendedor» junto al folio interno general (#528).",
         "route": "/internal/pedidos",
         "route_kind": "heredada",
         "action_hint": "observe",

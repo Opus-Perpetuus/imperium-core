@@ -483,6 +483,7 @@ const LIST_PROJECTIONS: Record<string, ListProjection> = {
 		rows: [
 			'_id',
 			'folio_interno',
+			'consecutivo_vendedor',
 			'fecha',
 			'name',
 			'description',
@@ -508,6 +509,7 @@ const LIST_PROJECTIONS: Record<string, ListProjection> = {
 		tipo: [
 			'_id',
 			'folio_interno',
+			'consecutivo_vendedor',
 			'fecha',
 			'name',
 			'description',

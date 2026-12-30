@@ -24,6 +24,7 @@ import {
 } from './report-template-engine.ts';
 import type { ImperiumStore } from './store.ts';
 import { pedidos_con_ruta, routes_by_contact, type ContactoRuta } from './contacto-rutas.ts';
+import { con_consecutivo_vendedor } from './pedido-consecutivo-vendedor.ts';
 import { is_pedido_resource } from './pedidos-fecha.ts';
 import {
 	PHYSICAL_DEVICE_KARDEX_FIELDS,
@@ -594,8 +595,8 @@ function reference_fields(store: ImperiumStore, reference_model: string): Array<
  * Sin pedidos con observaciones, el formato oficial no se podía guardar.
  */
 const REPORT_PAYLOAD_FIELDS: Record<string, readonly string[]> = {
-	pedidos: ['observaciones', 'ruta'],
-	'pedidos-surtir': ['observaciones', 'ruta'],
+	pedidos: ['observaciones', 'ruta', 'consecutivo_vendedor'],
+	'pedidos-surtir': ['observaciones', 'ruta', 'consecutivo_vendedor'],
 };
 
 function fields_from_store(store: ImperiumStore, resource: string): ReportFieldLike[] {
@@ -710,7 +711,7 @@ async function report_rows(
 	if (resource === 'physical-device') return physical_device_report_rows(store, rows);
 	if (!is_pedido_resource(resource) || !rows.length) return rows;
 	memo.routes ??= routes_by_contact(store);
-	return pedidos_con_ruta(store, rows, await memo.routes);
+	return con_consecutivo_vendedor(store, await pedidos_con_ruta(store, rows, await memo.routes));
 }
 
 /**
