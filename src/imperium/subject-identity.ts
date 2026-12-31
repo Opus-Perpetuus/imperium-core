@@ -279,7 +279,7 @@ export async function resolve_subject_identity(input: {
 	let grants: KirletGrant[] = [];
 	let is_admin = false;
 	if (user_type === 'internal') {
-		const key = `${input.session_key}::${input.technical_id}`;
+		const key = `${input.session_key}::${String(user._id ?? '')}::${input.technical_id}`;
 		const built = await cached_query(
 			'permisos',
 			key,

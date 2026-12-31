@@ -586,12 +586,6 @@ async function dress_public_page(
 	}
 }
 
-/**
- * Clave de memoria de grants: la cookie de sesión, no el usuario.
- *
- * Dos pestañas del mismo usuario comparten entrada, y cerrar sesión invalida la
- * suya sin tocar la de nadie más.
- */
 function session_key_of(req: Request): string {
 	const binding = share_binding_of(req);
 	if (binding) return `share:${binding.share_id}`;
